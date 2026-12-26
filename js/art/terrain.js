@@ -93,6 +93,15 @@ const SHADE = {
 };
 export const MATERIALS = Object.keys(SHADE);
 const CHUNK = 512;
+const fakes = {};
+/** A piece of rock that looks solid from the right side; the picture is cut out of a bigger block. */
+export function fakeWall(w, h, m) {
+  return (fakes[`${m}${w}x${h}`] ||= (() => {
+    const src = bakeSolids({ w: 90 + w, h: h + 180, solids: [{ x: 0, y: 0, w: 90 + w, h: h + 180, m }] })[0].cv, cv = makeCanvas(w, h);
+    cv.getContext('2d').drawImage(src, -90, -90);
+    return cv;
+  })());
+}
 
 /**
  * Paint everything solid into canvases 512 pixels wide.

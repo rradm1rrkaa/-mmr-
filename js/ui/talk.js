@@ -11,7 +11,8 @@ import { save } from '../core/save.js';
  * In tests `talk.auto` answers instead of a person: it gets the options and returns an index.
  */
 export const talk = { auto: null, log: [], busy: false };
-const NAMES = { gennady: ['Пингвин Геннадий', 0.8], me: null };
+const NAMES = { gennady: ['Пингвин Геннадий', 0.8], stuffy: ['Снеговик-душнила', 0.6], troll: ['Тролль из комментов', 0.4], rex: ['T-Rex',
+  1.9] };
 const nameOf = who => (who === 'me' ? HEROES[save.hero].name : NAMES[who]?.[0] || CAST[who]?.name || '');
 const pitchOf = who => (who === 'me' ? HEROES[save.hero].voice : NAMES[who]?.[1] || CAST[who]?.pitch || 1);
 /** A line that belongs to the situation, spoken in the voice of the chosen hero. */

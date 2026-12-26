@@ -9,6 +9,7 @@ export class Level {
     this.solids = []; this.plats = []; this.ladders = []; this.walls = []; this.props = []; this.lights = []; this.uses = [];
       this.doors = {};
     this.npcs = []; this.foes = []; this.items = []; this.zones = []; this.spots = {}; this.floor = o.floor ?? this.h; this.tips = [];
+      this.fakes = [];
   }
   /** Snow line of an outdoor level: [x, y, x, y, ...]. */
   terrain(...pts) { this.ground = pts; return this; }
@@ -29,6 +30,9 @@ export class Level {
   ladder(x, y, h, style = 'wood') { this.ladders.push({ x: x - 9, y, w: 18, h, style }); return this; }
   wall(x, y, w, h, style) { this.walls.push({ x, y, w, h, style }); return this; }
   spot(id, x, y) { this.spots[id] = { x, y: y ?? this.groundAt(x) }; return this; }
+  /** A door that a fight or a story can shut: solid only while `off` is false. */
+  gate(x, y, w, h, o = {}) { return this.solid(x, y, w, h, 'metal', { gate: true, ghost: true, off: true, ...o }); }
+  fake(x, y, w, h, m = 'rock') { this.fakes.push({ x, y, w, h, m }); return this; }
   /** `x` is the centre, `y` the bottom edge; without `y` the prop stands on the ground, sunk a little into the snow. */
   prop(name, x, y, o = {}) {
     const d = PROPS[name];

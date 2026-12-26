@@ -15,7 +15,6 @@ import { hud } from './ui/hud.js';
 import { item } from './art/gear.js';
 import './story/title.js';
 import './modes/runner.js';
-import { bots } from './game/bots.js';
 
 const boot = document.getElementById('boot'), bar = boot.querySelector('b'), label = document.getElementById('boot-text');
 const query = new URLSearchParams(location.search);
@@ -63,7 +62,8 @@ async function run() {
   sheet(id).load().catch(() => {});
 }
 if (app.manual) {
-  window.mmr = { app, save: () => save, view, ui, talk, input, story, goto, play, music, tick, draw, flush, NS, pic, bots,
+  import('./game/bots.js').then(m => { window.mmr.bots = m.bots; });
+  window.mmr = { app, save: () => save, view, ui, talk, input, story, goto, play, music, tick, draw, flush, NS, pic,
     /** Turn time by hand: n steps of dt seconds, without waiting for frames. */
     step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); },
     seed(n) { let s = n >>> 0; Math.random = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1);

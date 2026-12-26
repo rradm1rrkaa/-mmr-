@@ -22,6 +22,7 @@ import { openJournal } from '../ui/journal.js';
 import { openShop } from '../ui/shop.js';
 import { openLocker } from '../ui/locker.js';
 import { fmt, hhmm } from '../core/util.js';
+import { isSnowDay } from '../data/calendar.js';
 
 const RATE = 17.3 / 840; // a day from 6:30 to 23:48 lasts fourteen minutes
 export const LEVELS = { story: { name: 'Просто хочу историю', k: 0.35 }, easy: { name: 'Легко', k: 0.7 }, normal: { name: 'Нормально',
@@ -31,6 +32,7 @@ export const LEVELS = { story: { name: 'Просто хочу историю', k
 class StoryScene {
   get stage() { return app.stage; }
   get hard() { return LEVELS[save.settings.level]?.k ?? 1; }
+  get snowDay() { return isSnowDay(); }
   get giftK() { return this.snowDay ? 2 : 1; }
   async enter({ fresh = false, resume = null } = {}) {
     if (!save.story || fresh) save.story = newStory();
@@ -63,6 +65,7 @@ class StoryScene {
     hud.build(h);
     if (!quiet || !s.flags.woke) hud.place(L.name, L.sub);
     play(L.music);
+    this.lastSpot = spot;
     this.wind?.(L.ground ? 0.05 : 0.012, L.ground ? 480 : 200);
     def.start?.(this, w, h);
     commit();
@@ -143,6 +146,25 @@ class StoryScene {
   claw() { this.pack(); goto('claw', { back: 'story' }); }
   runnerInside() { this.pack(); goto('runner', { back: 'story' }); }
   refresh() { this.reload(); }
+  /** Caught: out on the street, and a trap waits where it happened. */
+  caught(n, why) {
+    const s = S(), nb = s.nb, h = this.world.me, f = n.floorOf(h.y);
+    nb.caught++;
+    nb.wary = Math.min(5, nb.wary + 1);
+    nb.traps = [...nb.traps.filter(t => t.f !== f || Math.abs(t.x - h.x) > 60), { x: Math.round(h.x), f }].slice(-4);
+    const top = Object.entries(nb.routes).sort((a, b) => b[1] - a[1])[0];
+    if (nb.caught > 1 && top[1] > 1) nb.bell = top[0];
+    sfx('no');
+    n.speak('Попался!');
+    h.lock = Infinity;
+    music.heat = 0;
+    this.world.later(app.manual ? 0 : 0.7, async () => {
+      await this.travel('town', nb.now === 'attic' ? 'house' : nb.now === 'hole' ? 'hole' : 'house');
+      hud.toast(`Сосед ${why} и выставил тебя за дверь`, item('trap'));
+      think(nb.bell ? 'Там, где поймал, теперь капкан. А на твоём любимом входе висит колокольчик. Он учится.' : 'Там, где поймал, ' +
+        'теперь стоит капкан. Он всё запоминает.');
+    });
+  }
   hint(kind) {
     if (this.hinted?.[kind]) return;
     (this.hinted ||= {})[kind] = 1;
@@ -150,7 +172,7 @@ class StoryScene {
   }
 
   // ---- events of the world -------------------------------------------------------------------------
-  onKill(f) { save.stats.kills++; earn(f.d?.mmr || 5); if (f.key) this.taken.push(f.key); }
+  onKill(f) { if (f.barren) return; save.stats.kills++; earn(f.d?.mmr || 5); if (f.key) this.taken.push(f.key); }
   onGift(n, h, i) { addGifts(n); if (i.key >= 0) this.taken.push(i.key); }
   onArm(i) { if (i.key >= 0) this.taken.push(i.key); }
   onUse(i) { if (i.key >= 0) this.taken.push(i.key); }
@@ -166,9 +188,7 @@ class StoryScene {
     w.puff(h.x, h.y - 30, 30, '#ffffff', 160);
     const lost = this.hard < 0.5 ? 0 : Math.min(save.mmr, 8);
     save.mmr -= lost;
-    const wait = app.manual ? 0 : 1100;
-    setTimeout(() => this.lost(why, lost, boss), wait);
-    if (app.manual) this.lost(why, lost, boss);
+    if (app.manual) this.lost(why, lost, boss); else setTimeout(() => this.lost(why, lost, boss), 1100);
   }
   lost(why, mmr, boss) {
     if (this.over) return;
@@ -208,11 +228,16 @@ class StoryScene {
     if (free) {
       if (input.pressed('pause')) { this.pack(); openPause(this); return; }
       if (input.pressed('journal')) { openJournal(); return; }
+      if (h.hidden && ['use', 'jump', 'left', 'right', 'up', 'down'].some(a => input.pressed(a))) { h.hidden = null; sfx('door');
+        input.hit = {}; }
       const u = w.near;
       if (u && (u.hold ? input.down('use') : input.pressed('use'))) { if (u.hold) { this.holdT = (this.holdT || 0) - dt;
-        if (this.holdT <= 0) { this.holdT = 0.11; u.fn(w, h); } } else { hush(); save.stats.talks++; this.run(u.fn); } }
+        if (this.holdT <= 0) { this.holdT = 0.11; u.fn(w, h); } } else { hush(); if (u.now) u.fn(w, h); else { save.stats.talks++;
+          this.run(u.fn); } } }
     }
+    if (this.world !== w) return; // the action has just moved the hero to another place
     w.update(dt, free ? readControls(w) : IDLE);
+    if (this.world !== w) return;
     save.stats.time += dt;
     if (w.level.time && !talk.busy && !this.running) {
       s.hour += dt * RATE * (w.level.time === true ? 1 : w.level.time);
@@ -227,7 +252,8 @@ class StoryScene {
   showHud(h) {
     const s = S(), w = this.world, b = w.bosses.find(q => q.shown && !q.dead);
     hud.update(h, { clock: s.hour, goal: b ? '' : this.goalText(), boss: b ? [b.name, Math.max(0, Math.round(b.hp / b.max * 100))] : null,
-      extra: this.snowDay ? ['ДЕНЬ СНЕГА'] : null, clockText: w.level.clock ? '23:48' : hhmm(s.hour) });
+      extra: [this.snowDay ? 'ДЕНЬ СНЕГА' : '', s.place === 'house' ? `Сосед ${this.stealth || ''}` : ''].filter(Boolean),
+        clockText: w.level.clock ? '23:48' : hhmm(s.hour) });
   }
   goalText() {
     const g = goals()[0];

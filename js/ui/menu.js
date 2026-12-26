@@ -33,8 +33,8 @@ export function openTitle() {
         start, 'go'),
       mode(icons.run, 'Классический раннер', save.runner.best ? `Рекорд ${fmt(save.runner.best)} м` : 'Беги, прыгай, собирай', () => {
         closeTitle(); goto('runner', { back: 'title' }); }),
-      mode(icons.claw, 'Хватайка', `Жетонов: ${save.tokens}`, () => { closeTitle(); goto('claw', { back: 'title' }); }),
-      mode(icons.net, 'Мультиплеер', 'До четырёх друзей', () => { closeTitle(); goto('net'); })),
+      app.scenes.claw && mode(icons.claw, 'Хватайка', `Жетонов: ${save.tokens}`, () => { closeTitle(); goto('claw', { back: 'title' }); }),
+      app.scenes.net && mode(icons.net, 'Мультиплеер', 'До четырёх друзей', () => { closeTitle(); goto('net'); })),
     el('div.side',
       btn('Пасс', () => openPass(again), `quiet${passReady() ? ' dot' : ''}`), btn('Шкафчик', () => openLocker(again), 'quiet'),
         btn('Ларёк', () => openShop(again), 'quiet'),

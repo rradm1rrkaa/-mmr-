@@ -444,7 +444,7 @@ prop('bookshelf', 72, 70, q => { q.r(0, 0, 72, 70, '#6f4a36').r(3, 3, 66, 64, '#
   C.mint, '#b07cf0']); q.r(x, y - h, w, h, c).r(x, y - h, 1, h, light(c)).r(x + 1, y - h + 3, w - 2, 1, C.white); x += w + r.int(0, 2);
   } q.r(3, y, 66, 3, '#8a5a3c'); } q.out(); });
 prop('poster', 40, 52, (q, o) => { q.r(0, 0, 40, 52, o.c || C.navy).r(2, 2, 36, 48, light(o.c || C.navy, 0.12)).r(8, 14, 24, 20, C.gold)
-  .poly([20, 12, 32, 34, 8, 34], C.lemon); }, { text: o => [[o.t || 'MMR', 9, 46, C.white]] });
+  .poly([20, 12, 32, 34, 8, 34], C.lemon); }, { text: o => [[o.t || 'MMR', (o.t || 'MMR').length > 4 ? 2 : 9, 46, C.white]] });
 prop('exit', 50, 92, (q, o) => gate(q, 5, 5, 40, 87, o.c || '#2f6f7b'));
 prop('wallclock', 34, 34, q => q.e(17, 17, 15, 15, C.line).e(17, 17, 13, 13, C.white).l(17, 17, 11, 9, C.line, 2).l(17, 17, 16, 10,
   C.line, 2).e(17, 17, 2, 2, C.red));

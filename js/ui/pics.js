@@ -6,6 +6,12 @@ import { HEROES } from '../data/heroes.js';
 import { arm, item, gift, box } from '../art/gear.js';
 import { hash } from '../core/util.js';
 import { gennady } from '../art/gennady.js';
+import { bossArt, dinoArt } from '../art/bossart.js';
+
+/** Which part of a big drawing is the face. */
+const HEADS = { gennady: () => [gennady(0), 3, 0, 44], stuffy: () => [bossArt('stuffy', 'talk'), 26, 2, 64],
+  troll: () => [bossArt('troll', ''), 28, 6, 74],
+  rex: () => [dinoArt('b'), 30, 0, 54] };
 
 /** The logo is the game's own font, thickened, shaded and covered with snow. */
 export function logo() {
@@ -37,7 +43,11 @@ export function face(id, ny = false, size = 124) {
       cx.drawImage(im, 256 - s / 2, y, s, s, 0, 0, size, size); } else { cx.imageSmoothingEnabled = false; cx.drawImage(im, 8, 14, 48, 48,
       0, 0, size, size); }
   };
-  if (id === 'gennady') { cx.imageSmoothingEnabled = false; cx.drawImage(gennady(0), 3, 0, 44, 44, 0, 0, size, size); } else if (h?.png) {
+  if (HEADS[id]) {
+    const [im, x, y, s] = HEADS[id]();
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(im, x, y, s, s, 0, 0, size, size);
+  } else if (h?.png) {
     const dir = id === 'chroma' ? 'punk' : id;
     image(`sprites/heroes/${dir}${ny ? '_ny' : ''}/idle.png`).then(put, () => {});
   } else put(sheet(id).art.idle);

@@ -321,4 +321,10 @@ export const CAST = {
     hold(q, x, y, o) { if (o.frame.startsWith('idle') || o.talk) q.l(x + 3, y - 26, x + 5, 86, C.line, 4).l(x + 3, y - 26, x + 5, 86,
       C.wood, 2).rr(x - 2, 82, 15, 12, C.line).rr(x - 1, 83, 13, 10, C.mist); } },
 };
-CAST.ded.mad = true;
+/** The same man in the coat turned the right way out. */
+CAST.moroz = { ...CAST.ded, top: '#c23b47', gloves: C.white, name: 'Дед Мороз', wear(q, x, y, w) {
+  q.r(x + 6, y, 6, 50, C.white).r(x - 9, y + 13, w + 18, 4, C.gold).r(x + 7, y + 12, 5, 6, C.lemon).r(x - 10, y + 32, w + 20, 6, C.white);
+}, head(q, x, y, o) {
+  HEAD.ded(q, x, y, o);
+  q.rr(x - 14, y - 37, 28, 11, '#c23b47', 5).atop().r(x + 6, y - 37, 9, 11, '#8f2636').atop(false).rr(x - 16, y - 27, 32, 7, C.white, 2);
+} };

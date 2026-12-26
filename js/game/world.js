@@ -3,7 +3,7 @@ import { clamp, damp, dist, rnd, hash, pick, TAU, easeOut } from '../core/util.j
 import { sfx } from '../core/audio.js';
 import { save } from '../core/save.js';
 import { drawSky, skyAt } from '../art/sky.js';
-import { bakeSolids } from '../art/terrain.js';
+import { bakeSolids, fakeWall } from '../art/terrain.js';
 import { propArt, PROPS } from '../art/props.js';
 import { wallArt, platArt, ladderArt } from '../art/rooms.js';
 import { sprite } from '../art/paint.js';
@@ -14,6 +14,7 @@ import { write, bubble, textScale } from '../core/text.js';
 import { hintKey } from '../core/input.js';
 import { Foe } from './foes.js';
 import { drawShot } from './arms.js';
+import { ARMS, GUNS } from '../data/stuff.js';
 import { lineHit } from './java.js';
 
 const drawn = new Map();
@@ -43,6 +44,7 @@ export class World {
       heroes: [], npcs: [], timers: [], nextId: 1,
       hold: 0, slow: 1, chill: 0, shaking: 0, flashK: 0, redness: 0, wind: level.wind, cam: { x: 0, y: 0, look: 0 }, near: null,
         bag: save.bag, bosses: [] });
+    level.world = this;
     this.dust = level.ground ? C.white : '#8a90b0';
     this.soft = !level.ground;
     this.chunks = level.endless ? [] : bakeSolids(level);
@@ -175,6 +177,7 @@ export class World {
     this.stop(0.04);
     this.shake(0.12);
     this.puff(f.x, f.y - f.h / 2, 18, f.kind === 'beetle' ? '#7fdcff' : f.kind === 'crow' ? '#3a3a58' : C.white, 130);
+    f.fallen?.(this);
     if (!f.barren) this.loot(f.x, f.y - f.h / 2, f.d.loot);
     this.host.onKill?.(f, o);
   }
@@ -236,12 +239,13 @@ export class World {
     this.shaking = Math.max(0, this.shaking - dt * 1.7);
     this.flashK = Math.max(0, this.flashK - dt * 2);
     this.redness = Math.max(0, this.redness - dt * 1.6);
-    for (const p of this.level.plats) if (p.path) { const [x, y] = p.path(this.t); p.dx = x - p.x; p.dy = y - p.y; p.x = x; p.y = y; }
+    this.movers();
     this.heroes.forEach((h, i) => h.update(dt, h.brain ? h.brain(this, h, dt) : i === 0 ? controls : h.ctl));
     const mid = this.cam.x + view.vw / 2, midY = this.cam.y + view.vh / 2;
     for (const f of this.foes) if (this.awake || (Math.abs(f.x - mid) < view.vw / 2 + 170
       && Math.abs(f.y - midY) < view.vh / 2 + 260)) f.update(this, dt);
     for (const b of this.bosses) b.update(this, dt);
+    this.supply(dt);
     this.foes = this.foes.filter(f => !f.dead);
     for (const n of this.npcs) { n.t += dt; n.sayT -= dt; n.tick?.(this, n, dt); }
     this.updateShots(dt);
@@ -266,6 +270,11 @@ export class World {
     this.level.tick?.(this, dt);
     this.camera(dt);
   }
+  /** Platforms that follow a path; whoever stands on one is carried by World.move. */
+  movers() {
+    for (const p of this.level.plats) if (p.path) { const [x, y] = p.path(this.t); p.dx = x - p.x; p.dy = y - p.y; p.x = x; p.y = y; }
+  }
+  get fight() { return this.bosses.find(b => b.shown && !b.dead); }
   findUse(me) {
     let best = null, d0 = 1e9;
     for (const u of this.uses) {
@@ -289,6 +298,18 @@ export class World {
     this.host.onArm?.(i, h);
   }
 
+  /** Boss fights never leave the hero empty-handed: a new weapon lands every dozen seconds. */
+  supply(dt) {
+    const a = this.level.arena;
+    if (!a || !this.bosses.some(b => b.shown && !b.dead)) return;
+    this.supplyT = (this.supplyT ?? 3) - dt;
+    if (this.supplyT > 0 || this.items.filter(i => i.kind === 'arm').length > 1) return;
+    this.supplyT = 11;
+    const id = pick(a.guns || GUNS), x = rnd(a.x0 + 60, a.x1 - 60);
+    this.put({ kind: 'arm', id, ammo: ARMS[id].mag, label: ARMS[id].name, x, y: a.ceil + 20, fall: true, key: -1 });
+    if (Math.random() < 0.55) this.put({ kind: 'heart', id: 'heart', x: rnd(a.x0 + 60, a.x1 - 60), y: a.ceil + 20, fall: true });
+    this.puff(x, a.ceil + 24, 12, C.lemon, 90);
+  }
   updateShots(dt) {
     for (const s of this.shots) {
       s.t += dt;
@@ -339,7 +360,7 @@ export class World {
   }
   shotHits(s) {
     for (const f of this.targets(s.team)) {
-      if (f === s.skip || f.y < s.y - s.r || f.y - f.h > s.y + s.r || Math.abs(f.x - s.x) > f.w / 2 + s.r) continue;
+      if (f === s.skip || f.y < s.y - s.r || f.y - f.h > s.y + s.r || Math.abs(f.x - s.x) > f.w / 2 + (s.rw || s.r)) continue;
       const seen = s.hits.get(f);
       if (seen !== undefined && !(s.rehit && s.t - seen > s.rehit)) continue;
       if (f.info && (f.inv > 0 || f.hidden)) continue;
@@ -411,7 +432,9 @@ export class World {
     const me = this.camTo || this.me, L = this.level, c = this.cam;
     if (!me) return;
     c.look = damp(c.look, this.camTo ? 0 : me.dir * 34 + clamp((me.vx || 0) * 0.16, -40, 40), 2.6, dt || 1);
-    const tx = me.x + c.look - view.vw / 2, ty = me.y - view.vh * (view.touch
+    // In a boss fight the picture leans towards the boss so that both stay in sight.
+    const foe = this.camTo ? null : this.fight, lean = foe ? clamp((foe.x - me.x) * 0.45, -view.vw * 0.27, view.vw * 0.27) : c.look;
+    const tx = me.x + lean - view.vw / 2, ty = me.y - view.vh * (view.touch
       && !view.portrait ? 0.64 : L.ground ? 0.76 : 0.72) + (me.ctl?.down && me.onGround ? 24 : 0);
     const first = c.cold === undefined;
     c.cold = 0;
@@ -453,6 +476,7 @@ export class World {
       if (h > 0) cx.drawImage(c.cv, 0, sy, c.cv.width, h, c.x, sy, c.cv.width, h); }
     L.paintGround?.(cx, x0, x1, st);
     for (const s of L.solids) if (s.crack && !s.off && inView(s)) cx.drawImage(crackArt(s.w, s.h), s.x, s.y);
+    for (const s of L.solids) if (s.gate && !s.off && inView(s)) this.drawGate(cx, s);
     for (const p of L.props) if (p.z === 1) prop(cx, p);
     for (const p of this.prints) { const a = 1 - (this.t - p.t) / 22; if (a > 0 && p.x > x0 && p.x < x1) { cx.globalAlpha = a * 0.5;
       cx.fillStyle = C.mist; cx.fillRect(p.x - 3, p.y, 5, 2); } }
@@ -478,10 +502,27 @@ export class World {
     fr.globalAlpha = 1;
     this.drawFx(fr, st);
     for (const p of L.props) if (p.z > 1) prop(fr, p);
+    for (const f of L.fakes) if (inView(f)) this.drawFake(fr, f);
     if (L.snow) this.weather(fr, st, real, L.snow);
     this.overlay(st, real);
     st.end();
     this.finish(view.cx);
+  }
+  drawGate(cx, s) {
+    cx.fillStyle = C.line;
+    cx.fillRect(s.x, s.y, s.w, s.h);
+    for (let y = 2; y < s.h - 2; y += 14) { cx.fillStyle = '#8a4650'; cx.fillRect(s.x + 2, s.y + y, s.w - 4, 11);
+      cx.fillStyle = '#c25a5f'; cx.fillRect(s.x + 2, s.y + y, s.w - 4, 2); }
+  }
+  /** A wall that is only a picture: it melts when the hero steps behind it. */
+  drawFake(cx, f) {
+    const me = this.me, inside = me && me.x > f.x - 4 && me.x < f.x + f.w + 6 && me.y > f.y && me.y - me.h < f.y + f.h;
+    f.a = damp(f.a ?? 1, inside || f.found ? 0 : 1, 6, 1 / 60);
+    if (inside) f.found = true;
+    if (f.a < 0.02) return;
+    cx.globalAlpha = f.a;
+    cx.drawImage(fakeWall(f.w, f.h, f.m), f.x, f.y);
+    cx.globalAlpha = 1;
   }
   floorUnder(x, y) {
     let g = this.level.ground ? this.level.groundAt(x) : this.level.h;
@@ -568,7 +609,7 @@ export class World {
       for (const p of this.pops) write(m, p.text, st.sx(p.x), st.sy(p.y), { color: p.c, k: p.k * (p.life > 0.85 ? 1.25 : 1),
         alpha: clamp(p.life * 3, 0, 1) });
       const u = this.near, me = this.me;
-      if (me && !this.peaceful) {
+      if (me && !this.peaceful && !this.fight) {
         const far = q => Math.abs(me.x - q.x), tip = this.level.tips.filter(q => far(q) < 200 && (!q.if || q.if())).sort((a,
           b) => far(a) - far(b))[0];
         if (tip) this.drawTip(m, st, tip, clamp(1.6 - far(tip) / 130, 0, 1));

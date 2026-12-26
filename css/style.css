@@ -99,6 +99,7 @@ button:focus { outline: none; }
 @keyframes blinky { 50% { filter: brightness(1.35); } }
 .hud-buffs { display: flex; gap: 8px; min-height: 0; }
 .hud-top { right: max(12px, env(safe-area-inset-right)); top: 12px; display: grid; justify-items: end; gap: 4px; }
+.hud-top > div:last-child { display: grid; justify-items: end; gap: 4px; }
 .hud-top .n { display: inline-flex; align-items: center; gap: 8px; } .hud-top canvas { width: 27px; height: 27px; object-fit: contain; }
 .hud-goal { left: 50%; top: 10px; transform: translateX(-50%); max-width: 44%; text-align: center; color: var(--white); } .hud-goal b { color: var(--lemon); font-weight: normal; }
 .hud-arms { left: max(12px, env(safe-area-inset-left)); bottom: 12px; display: flex; gap: 10px; align-items: flex-end; }
@@ -123,3 +124,6 @@ input[type=range] { accent-color: var(--mint); height: 32px; width: 100%; }
 .journal { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; } .portrait .journal { grid-template-columns: 1fr; }
 .memo { padding: 10px 14px; background: rgba(21, 19, 31, .6); color: var(--mist); } .memo b { font-weight: normal; } .memo.on { color: var(--snow); box-shadow: inset 4px 0 0 var(--mint); } .memo.on b { color: var(--glow); }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; } .cal .day { background: var(--line); min-height: 64px; padding: 8px 2px; } .cal .day.on { background: var(--steel); color: var(--white); } .cal .day.past { opacity: .45; } .cal .day.now { box-shadow: 0 0 0 4px var(--lemon); } .cal small { display: block; font-size: inherit; color: var(--glow); }
+.code { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .code b { font-weight: normal; font-size: calc(var(--fs) * 2.5); color: var(--glow); background: var(--line); padding: 10px 0; }
+.gauge { position: relative; height: 44px; background: var(--line); box-shadow: 0 0 0 4px var(--steel); overflow: hidden; } .gauge i { position: absolute; top: 0; bottom: 0; } .gauge .zone { background: var(--teal); } .gauge .best { background: var(--glow); } .gauge .mark { width: 8px; margin-left: -4px; background: var(--white); box-shadow: 0 0 0 3px var(--line); }
+.rep { width: 26px; height: 26px; background: var(--line); display: inline-block; } .rep.ok { background: var(--mint); } .rep.gold { background: var(--lemon); } .rep.no { background: var(--red); }

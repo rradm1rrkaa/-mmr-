@@ -113,7 +113,7 @@ export class Hero {
       this.inv = Math.max(this.inv, 0.26);
       w.sfx('dash', this.x);
       w.puff(this.x, this.y - 6, 8, C.white, 90);
-      w.noise?.(this.x, this.y, 150 * this.st.quiet, this);
+      w.noise?.(this.x, this.y, 150 * this.st.quiet, this, false, 'step');
     }
     if (this.dashT > 0) {
       this.dashT -= dt;
@@ -144,7 +144,7 @@ export class Hero {
       this.squash = Math.min(1, fall / 520);
       w.puff(this.x, this.y, Math.min(12, fall / 50), w.dust, 60);
       w.sfx('land', this.x, 1, Math.min(1, fall / 420));
-      if (fall > 300) w.noise?.(this.x, this.y, 170 * this.st.quiet, this);
+      if (fall > 300) w.noise?.(this.x, this.y, 170 * this.st.quiet, this, false, 'jump');
     }
     if (this.onGround && Math.abs(this.vx) > 20) {
       this.stride += Math.abs(this.vx) * dt;
@@ -152,7 +152,7 @@ export class Hero {
         this.stepN = Math.floor(this.stride / 34);
         w.sfx(w.soft ? 'stepWood' : 'step', this.x, this.crouch ? 0.8 : 1, this.crouch ? 0.3 : 0.8);
         if (w.level.ground && !this.ride) w.print(this.x - this.dir * 6, this.y);
-        if (!this.crouch) w.noise?.(this.x, this.y, 105 * this.st.quiet, this);
+        if (!this.crouch) w.noise?.(this.x, this.y, 118 * this.st.quiet, this, false, 'step');
       }
     }
   }
@@ -198,7 +198,7 @@ export class Hero {
       this.nextUp = nextLine(this.line); }
     else shoot(w, this, s.kind, this.aim, this.pow);
     w.onFire?.(this, s.kind);
-    w.noise?.(this.x, this.y, 300, this);
+    w.noise?.(this.x, this.y, 300, this, false, 'shot');
     if (s.ammo <= 0 && this.cur > 0) {
       this.slots[this.cur] = null;
       w.pop(this.x, this.y - 84, `${d.name}: всё`, C.mist);
@@ -379,7 +379,8 @@ export class Hero {
     const glow = this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
     st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : 0), flip: this.dir < 0, rot, sx: 1 + sq - breath,
       sy: 1 - sq + breath, flash: this.flash, alpha: this.gone ? 0 : blink, hat, tint: glow,
-      extra: this.climb || w.peace || this.gone ? null : (x, S) => this.drawArm(x, S), z: this === w.me ? 2 : 1 });
+      [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: this.climb || w.peace || this.gone ? null : (x, S) => this.drawArm(x, S),
+        z: this === w.me ? 2 : 1 });
     if (this.shield > 0 || this.has('guard')) { st.over(m => { const k = view(st); m.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.12;
       m.strokeStyle = '#a9d8ff'; m.lineWidth = 2 * k; m.beginPath(); m.ellipse(st.sx(this.x), st.sy(this.y - 34), 30 * k, 42 * k, 0, 0,
       TAU); m.stroke(); m.globalAlpha = 0.12; m.fillStyle = '#5aa7f2'; m.fill(); }); }

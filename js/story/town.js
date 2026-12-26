@@ -284,8 +284,7 @@ export default {
     L.prop('clock', 2640); L.prop('lamp', 2530); L.prop('lamp', 2750); L.prop('bench', 2790);
     L.npc('tik', 2566, { talk: tik, quest: () => (!S().flags.tik ? '!' : gears() >= 3 && !S().flags.tower ? '?' : '') });
     L.spot('tik', 2566).spot('nyura', 3170).spot('tolik', 3650);
-    if (gears() >= 3 || f.tower) L.door('tower', 2640, G, ['tower', 'in'], f.tower ? 'войти в башню' : 'вставить шестерни', {
-      fn: undefined });
+    if (gears() >= 3 || f.tower) L.door('tower', 2640, G, ['tower', 'in'], f.tower ? 'войти в башню' : 'вставить шестерни');
     else L.use(2640, G, 'дверь башни', () => think(`Дверь башни. В замке три гнезда под шестерни. Заполнено: ${gears()}.`));
     L.spot('tower', 2640, G);
     L.npc('janitor', 2860, { talk: janitor }); L.prop('drift', 2894, undefined, { z: 1 });

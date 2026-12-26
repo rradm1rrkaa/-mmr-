@@ -171,12 +171,13 @@ export class Px {
 
 const store = new Map();
 /** Paint once, reuse forever. */
-export function sprite(key, w, h, draw) {
+export function sprite(key, w, h, draw, post) {
   let cv = store.get(key);
   if (!cv) {
     const px = new Px(w, h);
     draw(px);
     cv = px.canvas();
+    post?.(cv.getContext('2d'));
     store.set(key, cv);
   }
   return cv;
