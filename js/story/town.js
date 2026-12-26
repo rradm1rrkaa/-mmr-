@@ -231,9 +231,16 @@ function neighborScene(L, s) {
       for (let i = 1; i < 4; i++) w.later(0.35 * i, () => w.sfx('lock', 900)); flag('sawDed'); w.later(1.2,
       () => think(mine('neighbor'))); } }
   } });
-  L.draw = (cx, fr, w) => { const n = w.npcs.find(q => q.id === 'ded'); if (n && !n.away) { cx.fillStyle = C.line;
-    cx.fillRect(Math.round(n.x) - 17, n.y - 31, 34, 22); cx.fillStyle = '#9fdcf0'; cx.fillRect(Math.round(n.x) - 15, n.y - 29, 30, 18);
-    cx.fillStyle = C.white; cx.fillRect(Math.round(n.x) - 15, n.y - 29, 30, 3); } };
+  // The ice is the whole point of the scene: it slides behind him on a rope and nothing covers it.
+  L.draw = (cx, fr, w) => {
+    const n = w.npcs.find(q => q.id === 'ded');
+    if (!n || n.away) return;
+    const x = Math.round(n.x) + 34, y = Math.round(n.y) - 30;
+    fr.fillStyle = C.line; fr.fillRect(x - 25, y + 11, 10, 2); fr.fillRect(x - 17, y - 2, 38, 32);
+    fr.fillStyle = '#9fdcf0'; fr.fillRect(x - 15, y, 34, 28);
+    fr.fillStyle = '#6fb9d8'; fr.fillRect(x - 15, y + 20, 34, 8); fr.fillRect(x + 11, y, 8, 28);
+    fr.fillStyle = C.white; fr.fillRect(x - 15, y, 34, 4); fr.fillRect(x - 11, y + 8, 3, 9); fr.fillRect(x - 6, y + 8, 2, 5);
+  };
 }
 
 export default {
@@ -335,6 +342,7 @@ export default {
 
     // The panel block
     L.prop('panel', 3340); L.plats.push({ x: 3306, y: G + 4 - 470 + 371, w: 82, style: 'none', dx: 0, dy: 0 });
+    for (const [x, y] of [[3262, 306], [3420, 306], [3340, 222], [3262, 474], [3420, 474]]) L.prop('garland', x, y, { w: 150 });
     L.prop('bench', 3190); L.prop('lamp', 3120); L.npc('nyura', 3170, { talk: nyura, home: true, route: () => [3150, 3200],
       quest: () => (!S().flags.nyura ? '!' : S()
       .flags.catFound && !S().items.crowbar ? '?' : '') });

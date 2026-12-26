@@ -18,7 +18,7 @@ const TV = [
 ];
 
 export default {
-  meta: () => ({ name: 'Дом', w: 960, h: 350, sky: 'town', skyY: 60, amb: '#7a7fb2', bg: '#15131f', music: 'home', time: true,
+  meta: () => ({ name: 'Дом', w: 960, h: 350, sky: 'town', skyY: 60, amb: '#8f84a8', bg: '#15131f', music: 'home', time: true,
     floor: 290 }),
   start(scene, w) { w.peace = w.calm = true; },
   build(L, s) {
