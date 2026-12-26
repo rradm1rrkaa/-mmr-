@@ -15,8 +15,8 @@ const HERO_COST = { common: 540, rare: 960, super: 1680, epic: 3000, myth: 5100,
 /** A repeat turns into gifts: roughly a third of what the thing costs in the stall. */
 export const REPEAT = { common: 90, rare: 150, super: 260, epic: 520, myth: 950, legend: 1800, chroma: 3900 };
 export const CRATES = {
-  box: { name: 'Ящик', cost: 300, coin: 'gifts', about: 'Любая вещь: герой, шапка, питомец, доска или обувь.' },
-  heroBox: { name: 'Ящик героев', cost: 800, coin: 'gifts', about: 'Всегда герой.' },
+  box: { name: 'Ящик', cost: 330, coin: 'gifts', about: 'Любая вещь: герой, шапка, питомец, доска или обувь.' },
+  heroBox: { name: 'Ящик героев', cost: 900, coin: 'gifts', about: 'Всегда герой.' },
   rankBox: { name: 'Ранговый ящик', cost: 400, coin: 'mmr', about: 'Любая вещь за MMR. Рейтинг уменьшится: такова цена.' },
 };
 export const PITY = 20;
@@ -86,7 +86,7 @@ export function wear(kind, id) {
 }
 
 // ---- battle pass ---------------------------------------------------------------------------------
-export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 540, PREMIUM = 2100;
+export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 540, PREMIUM = 2300;
 const g = n => ({ gifts: n }), b = (n = 1) => ({ box: n }), t = n => ({ tokens: n }), u = (id, n = 2) => ({ use: id, n });
 export const PASS = {
   free: [g(90), u('mandarin'), b(), t(1), g(120), { pet: 'penguin' }, u('cocoa'), b(), g(150), { hero: 'zaya' }, t(2), u('petard', 3), b(),

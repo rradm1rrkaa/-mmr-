@@ -41,7 +41,7 @@ export default {
     await room(list, check);
     await list[0].eval(() => { mmr.app.scenes.net.mode = 'battle'; mmr.app.scenes.net.launch(); });
     for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'game', 5000);
-      await p.eval(`(() => { const s = mmr.app.scenes.net; s.world.free = true; s.world.me.buff('tempo', 2.4, 999); s.bot = ` +
+      await p.eval(`(() => { const s = mmr.app.scenes.net; window.purse = [mmr.save().gifts, mmr.save().earned]; s.bot = ` +
       `${battler}; })()`); }
     const t0 = Date.now();
     await race(list);
@@ -53,7 +53,15 @@ export default {
     check(all.every(a => a.state === 'over'), `не закончили: ${JSON.stringify(all)}`);
     check(all.every(a => a.kills.join() === all[0].kills.join()) && all[0].kills.some(k => k.endsWith(' 10')),
       `счёт разошёлся: ${JSON.stringify(all.map(a => a.kills))}`);
-    note(`счёт у всех одинаковый: ${all[0].kills.join(', ')}`);
+    const pay = [];
+    for (const p of list) pay.push(await p.eval(() => [mmr.save().gifts - window.purse[0], mmr.save().earned - window.purse[1],
+      mmr.app.scenes.net.world.t / 60]));
+    const snow = await list[0].eval(async () => (await import('./js/data/calendar.js')).isSnowDay()), avg = k => pay.reduce((n,
+      a) => n + a[k] / a[2], 0) / pay.length;
+    const gifts = avg(0), mmr1 = avg(1) / (snow ? 5 : 1);
+    check(gifts > 51 && gifts < 95, `битва приносит ${gifts.toFixed(1)} подарков в минуту`);
+    note(`счёт у всех одинаковый: ${all[0].kills.join(', ')}; матч ${pay[0][2].toFixed(1)} мин, в среднем ${gifts.toFixed(1)} подарков ` +
+      `и ${mmr1.toFixed(1)} MMR в минуту`);
   },
   async 'оборона ёлки вдвоём, обрыв гостя не ломает игру'({ open, check, note }) {
     const list = await tabs(open, 2);

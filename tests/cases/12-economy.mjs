@@ -48,11 +48,11 @@ export default {
       `ящик героев ${(r.costs.hero / avg).toFixed(1)} мин, премиум ${(r.costs.prem / avg).toFixed(0)} мин, весь пасс ` +
       `${(r.costs.pass / m / 60).toFixed(1)} ч; волна обороны ${r.wave}`];
     api.note(lines.join('\n    '));
-    for (const k of modes) api.check(r.costs.box / r[k].g >= 3.6 && r.costs.box / r[k].g <= 6.4,
+    for (const k of modes) api.check(r.costs.box / r[k].g >= 4 && r.costs.box / r[k].g <= 6,
       `${k}: ящик за ${(r.costs.box / r[k].g).toFixed(1)} мин`);
     api.check(Math.max(...g) / Math.min(...g) <= 1.5, `разница режимов ${(Math.max(...g) / Math.min(...g)).toFixed(2)}`);
-    api.check(r.costs.hero / avg >= 11 && r.costs.hero / avg <= 16, 'ящик героев'); api.check(r.costs.prem / avg >= 28
-      && r.costs.prem / avg <= 42, 'премиум');
+    api.check(r.costs.hero / avg >= 12 && r.costs.hero / avg <= 15, 'ящик героев'); api.check(r.costs.prem / avg >= 30
+      && r.costs.prem / avg <= 40, 'премиум');
     api.check(r.costs.pass / m / 60 >= 5 && r.costs.pass / m / 60 <= 7, `пасс ${(r.costs.pass / m / 60).toFixed(1)} ч`);
   },
 };
