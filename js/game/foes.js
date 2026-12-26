@@ -1,6 +1,7 @@
 import { clamp, dist, rnd, chance, approach, TAU } from '../core/util.js';
 import { C } from '../art/palette.js';
 import { foeArt, flashArt } from '../art/foeart.js';
+import { rim } from '../art/paint.js';
 
 /** hp, body size, contact damage, MMR and gifts for a win. */
 export const FOES = {
@@ -56,13 +57,15 @@ export class Foe {
         const p = this.prey;
         if (p && this.touches(p) && !(this.biteT > 0)) { this.biteT = 0.5; w.damage(p, this.d.dmg, { x: this.x, y: this.y, kick: 160 }); }
         this.biteT = Math.max(0, (this.biteT || 0) - dt);
-      } else for (const h of w.heroes) if (this.touches(h) && !this.stomped(w, h)) h.hurt(this.d.dmg, this.x, this.d.name, this);
+      } else for (const h of w.heroes) if (this.touches(h) && !this.stomped(w, h, dt)) h.hurt(this.d.dmg, this.x, this.d.name, this);
     }
   }
   touches(o) { return Math.abs(o.x - this.x) < (o.w + this.w) / 2 - 3 && o.y > this.y - this.h + 3 && o.y - o.h < this.y - 3; }
   /** Landing on a head hurts the enemy and tosses the hero up. Crystals are the exception: they are sharp. */
-  stomped(w, h) {
-    if (this.kind === 'beetle' || w.pace || h.remote || h.vy < 90 || h.y > this.y - this.h * 0.55) return false;
+  stomped(w, h, dt) {
+    // What counts is where the feet were a frame ago: above the head it is a jump on it, however fast the fall was.
+    const feet = h.y - h.vy * dt, top = this.y - this.h - (this.fly ? this.vy * dt : 0);
+    if (this.kind === 'beetle' || w.pace || h.remote || h.vy < 40 || feet > top + 9) return false;
     h.vy = -350;
     h.rising = false;
     h.jumps = 1;
@@ -221,12 +224,13 @@ export class Foe {
   }
 
   draw(cx, w, st) {
-    const f = this.flash > 0.5 ? flashArt : foeArt, im = f(this.kind, this.frame || ''), x = Math.round(this.x), y = Math.round(this.y);
+    const f = this.flash > 0.5 ? flashArt : foeArt, im = this.rimmed ? rim(f(this.kind, this.frame || '')) : f(this.kind, this.frame
+      || ''), x = Math.round(this.x), y = Math.round(this.y);
     w.shadow(this.x, this.y, this.w * 0.5, this.fly);
     cx.save();
     cx.translate(x + (this.st === 'lit' ? Math.round(Math.sin(this.age * 60)) : 0), y + (this.kind === 'bat' ? 6 : 1));
     cx.scale((this.dir < 0 ? -1 : 1) * (this.big || 1), this.big || 1);
-    cx.drawImage(im, -im.width >> 1, -im.height);
+    cx.drawImage(im, -im.width >> 1, -im.height + (this.rimmed ? 3 : 0));
     cx.restore();
     if (this.kind === 'beetle') { st.light(x, y - 24, 70, '#8fe8ff', 0.7); st.glow(x, y - 26, 26, '#4fd6a8', 0.4); }
     if (this.st === 'lit') st.glow(x, y - 40, 24, '#ff6b6b', 0.7);

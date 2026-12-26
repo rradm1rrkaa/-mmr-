@@ -91,7 +91,7 @@ class Boss {
     if (!h) { this.vx = approach(this.vx, 0, 500 * dt); return; }
     this[this.st](w, dt * k, h);
     if (!this.float) { this.vy += G * dt; w.move(this, dt * k); }
-    if (this.bite && Math.abs(h.x - this.x) < (h.w + this.w) / 2 - 8 && h.y > this.y - this.h + 8
+    if (this.bite && !this.gone && Math.abs(h.x - this.x) < (h.w + this.w) / 2 - 8 && h.y > this.y - this.h + 8
       && h.y - h.h < this.y - 4) h.hurt(this.bite, this.x, this.name);
   }
   face(h) { this.dir = h.x > this.x ? 1 : -1; }
@@ -298,14 +298,17 @@ export class Rex extends Boss {
     if (high === undefined) { const n = Math.random() < 0.4 ? 1 : 0; w.shot({ kind: 'cactus', team: 'foe', x: this.box.x1 + 20,
       y: this.box.floor - 20, vx: -v, vy: 0, r: 18, rw: n ? 13 : 8, dmg: 16, life: 6, ghost: true, iron: true, name: 'Кактус', draw: (cx,
       s) => { const im = cactus(n); cx.drawImage(im, Math.round(s.x) - 20, this.box.floor - 55); } }); } else w.shot({ kind: 'ptero',
-      team: 'foe', x: this.box.x1 + 20, y: this.box.floor - (high ? 58 : 18), vx: -v * 1.1, vy: 0, r: 8, rw: 15, dmg: 14, life: 6,
+      team: 'foe', x: this.box.x1 + 20, y: (this.level || this.box.floor) - (high ? 58 : 18), vx: -v * 1.1, vy: 0, r: 8, rw: 15, dmg: 14,
+        life: 6,
       ghost: true, iron: true, name: 'Птеродактиль', draw: (cx, s, t) => cx.drawImage(ptero(Math.floor(t * 8) % 2), Math.round(s.x) - 23,
       Math.round(s.y) - 17) });
   }
   cacti(w) { this.vx = 0; const n = this.part < 0.5 ? 4 : 3; for (let i = 0; i < n; i++) { this.at(i * 2 + 1, i * 0.95,
     () => w.sfx('beep')); this.at(i * 2 + 2, 0.3 + i * 0.95, () => this.obstacle(w)); } if (this.t > n * 0.95 + 0.5) this.go('idle'); }
-  birds(w) { this.vx = 0; for (let i = 0; i < 3; i++) { const high = (i + this.turn) % 2 === 0; this.at(i * 2 + 1, i * 1.1,
-    () => warnLine(w, this.box.floor - (high ? 58 : 18), high ? 'ПРИГНИСЬ' : 'ПРЫГАЙ', this.box, 0.6)); this.at(i * 2 + 2, 0.55 + i * 1.1,
+  /** Birds fly at the height where the hero stands: a shelf is no place to sit the fight out. */
+  birds(w, dt, h) { this.vx = 0; for (let i = 0; i < 3; i++) { const high = (i + this.turn) % 2 === 0; this.at(i * 2 + 1, i * 1.1,
+    () => { this.level = h.y < this.box.floor - 30 ? (h.onGround ? h.y : h.y + 20) : this.box.floor;
+      warnLine(w, this.level - (high ? 58 : 18), high ? 'ПРИГНИСЬ' : 'ПРЫГАЙ', this.box, 0.6); }); this.at(i * 2 + 2, 0.55 + i * 1.1,
     () => this.obstacle(w, high)); } if (this.t > 3.8) this.go('idle'); }
   hop(w, dt, h) {
     if (this.t < 0.45) { this.vx = 0; this.at(1, 0.01, () => { w.mark(this, '!'); this.aim = h.x; }); return; }
@@ -410,7 +413,9 @@ export class Ded extends Boss {
   stop(w, dt, h) {
     this.vx = 0;
     this.at(1, 0.02, () => { w.sfx('tock', this.x); w.sfx('gong', this.x, 0.6); this.hold = 1.15; w.frozen = 1.15; h.lock = 0;
-      const gap = rnd(TAU), n = 14, y = h.y - 32; this.ring = []; for (let i = 0; i < n; i++) {
+      // The way out is always to a side or up: a gap that looks into the floor is no way out.
+      const gap = pick([0, Math.PI, -Math.PI / 2, -Math.PI / 4, -Math.PI * 3 / 4]) + rnd(-0.12, 0.12) + 0.17, n = 14, y = h.y - 32;
+        this.ring = []; for (let i = 0; i < n; i++) {
       const a = gap + (i / n) * (TAU - 1.5) + 0.75, s = this.star(w, h.x + Math.cos(a) * 128, y + Math.sin(a) * 104, a + Math.PI, 0, {
       life: 7, dmg: 14 }); s.a0 = a; this.ring.push(s); } });
     this.at(2, 1.2, () => { w.sfx('tick', this.x); for (const s of this.ring || []) { s.vx = -Math.cos(s.a0) * 118;

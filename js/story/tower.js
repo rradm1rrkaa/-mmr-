@@ -5,6 +5,8 @@ import { Ded } from '../game/bosses.js';
 import { drift } from './town.js';
 import { finale } from './ending.js';
 import { TAU } from '../core/util.js';
+import { sheet } from '../art/sheets.js';
+import { C } from '../art/palette.js';
 
 const loop = (cx, cy, rx, ry, speed, shift = 0) => t => [cx + Math.cos(t * speed + shift) * rx, cy + Math.sin(t * speed + shift) * ry];
 
@@ -14,7 +16,7 @@ export const tower = {
   start(scene, w, h) {
     if (!S().flags.tower) { flag('tower'); w.sfx('gong'); w.later(0.6,
       () => think('Шестерни встали на места. Башня вдохнула, и всё внутри поехало.')); }
-    const c = S().today.climb;
+    const c = S().climb;
     if (c && scene.lastSpot !== 'up' && S().spot === 'in') { h.x = c[0]; h.y = c[1]; }
   },
   build(L) {
@@ -45,7 +47,7 @@ export const tower = {
       ammo: 9, label: 'Золотой микрофон' });
     L.item('use', 'cocoa', 140, 1010, { label: 'Какао' }); L.item('use', 'plaid', 200, 430, { label: 'Плед' }); drift(L, 560, 1920);
       drift(L, 110, 1040); drift(L, 200, 170);
-    for (const [x, y] of [[140, 1536], [140, 1036], [150, 766]]) L.zone(x - 60, y - 60, 120, 64, (w, h) => { S().today.climb = [x, y];
+    for (const [x, y] of [[140, 1536], [140, 1036], [150, 766]]) L.zone(x - 60, y - 60, 120, 64, (w, h) => { S().climb = [x, y];
       w.pop(h.x, h.y - 90, 'Передышка', '#8cf5c0', 1.2); w.sfx('ok'); });
     for (const [y, t] of [[1920, 'Надпись на стене: «Не беги по лестнице. Беги к ней». Ниже ответ: «Лестницу разобрали на шестерни».'],
       [1040, 'На балке выцарапано: «Внучка, 5 лет. Внучка, 5 лет. Внучка, 5 лет».']]) L.look(y === 1920 ? 330 : 180, y, t, {
@@ -75,10 +77,11 @@ export const roof = {
       const b = L.world?.bosses[0]; return !b || !b.shown || b.dead; } }); L.spot('boss', 180, 400); L.boss = ['roof', 'boss'];
     if (f.dedDown) { L.use(480, 400, 'механизм часов', w => choice(w), { r: 60 }); return; }
     bossRoom(L, { box: { x0: 22, x1: 938, floor: 400, ceil: 120 }, zone: [330, 140], gates: [], song: 'final', mmr: 120,
-      async before() {
+      async before(w, b) {
         await say('ded', 'Нашёл, значит. И её нашёл. И шестерни. Упрямый.', { keep: true });
         await say('ded', '(Сосед снимает пальто и выворачивает его. Оно красное.) Двадцать лет я вручал чужим детям чудеса. А своей ' +
           'внучке каждый год вручал полночь.', { name: 'Дед Отмороз', keep: true });
+        b.sheet = sheet('moroz'); w.flash(0.4); w.sfx('secret'); w.puff(b.x, b.y - 40, 26, C.red, 150);
         const n = await ask('ded', 'Я не злой. Я просто не могу ещё раз.', ['Она хочет увидеть январь', 'Верни людям время'], {
           name: 'Дед Отмороз', keep: true });
         await say('ded', n === 0 ? 'Она и мороженого зимой хочет. Она ребёнок! А я дед. Моё дело не пускать.' : 'Люди своё время в ' +
@@ -86,6 +89,8 @@ export const roof = {
         await say('ded', 'Уходи. Последний раз по-соседски прошу.', { name: 'Дед Отмороз' });
         await say('me', mine('boss'));
       },
+      again: (w, b) => { b.sheet = sheet('moroz'); return say('ded', 'Опять ты. Упрямый, весь в меня. Ну, держись.', {
+        name: 'Дед Отмороз' }); },
       async after(w) {
         flag('dedDown');
         await say('ded', 'Всё… Устал. Четыреста дней стрелки держать, руки-то не железные.', { name: 'Дед Отмороз', keep: true });

@@ -58,7 +58,8 @@ export class Hero {
   update(dt, ctl) {
     const w = this.world;
     this.t += dt;
-    for (const k of ['cool', 'inv', 'dashCd', 'drop', 'santa', 'boardCd', 'slowT', 'noise']) this[k] = Math.max(0, (this[k] || 0) - dt);
+    for (const k of ['cool', 'inv', 'dashCd', 'dashBuf', 'ladCd', 'drop', 'santa', 'boardCd', 'slowT', 'noise']) this[k] = Math.max(0,
+      (this[k] || 0) - dt);
     this.flash = Math.max(0, this.flash - dt * 5);
     this.recoil = Math.max(0, this.recoil - dt * 9);
     this.squash = approach(this.squash, 0, dt * 5);
@@ -81,14 +82,20 @@ export class Hero {
     if (this.onGround) { this.coyote = 0.1; this.jumps = 1; } else this.coyote -= dt;
     this.buffer = c.jump ? 0.13 : this.buffer - dt;
     if (c.board) this.toggleBoard();
+    if (c.dash) this.dashBuf = 0.12;
 
     const lad = w.ladderAt(this.x, this.y - 22);
     if (!this.climb && lad && (c.up || (c.down && !this.onGround) || (c.down && w.ladderAt(this.x, this.y + 6) && this.onPlat))
-      && !this.dashT) { this.climb = lad; this.vx = 0; this.ride = null; }
+      && !this.dashT && !this.ladCd) { this.climb = lad; this.vx = 0; this.ride = null; }
     if (!this.climb && c.down && !lad && w.ladderAt(this.x, this.y + 8) && this.onGround) { this.climb = w.ladderAt(this.x, this.y + 8);
       this.y += 6; }
+    // A ladder is left by a dash, by a jump or by holding a side for a moment.
+    if (this.climb && this.dashBuf > 0 && this.dashCd <= 0) { this.climb = null; this.ladCd = 0.25; }
     if (this.climb) {
       const l = this.climb, v = (c.down ? 1 : 0) - (c.up ? 1 : 0);
+      this.sideT = dir && !v ? (this.sideT || 0) + dt : 0;
+      if (this.sideT > 0.16) { this.climb = null; this.sideT = 0; this.ladCd = 0.25; this.vx = dir * this.speed * 0.7; this.vy = 0;
+        return; }
       this.x = approach(this.x, l.x + l.w / 2, 160 * dt);
       this.vy = v * 118;
       this.vx = 0;
@@ -97,7 +104,8 @@ export class Hero {
       this.stride += Math.abs(this.vy) * dt;
       w.move(this, dt);
       if (this.onGround && v > 0) this.climb = null;
-      if (this.buffer > 0) { this.climb = null; this.buffer = 0; this.vy = -330; this.vx = dir * 150; w.sfx('jump', this.x); }
+      if (this.buffer > 0) { this.climb = null; this.ladCd = 0.25; this.buffer = 0; this.vy = -330; this.vx = dir * 150; w.sfx('jump',
+        this.x); }
       if (this.climb && !w.ladderAt(this.x, this.y - 10) && !w.ladderAt(this.x, this.y - 30)) this.climb = null;
       return;
     }
@@ -106,7 +114,8 @@ export class Hero {
     if (wantLow || (this.crouch && w.blocked(this.x, this.y, 18, 60))) this.crouch = true; else this.crouch = false;
     this.h = this.crouch ? 42 : 60;
 
-    if (c.dash && this.dashCd <= 0) {
+    if (this.dashBuf > 0 && this.dashCd <= 0) {
+      this.dashBuf = 0;
       this.dashT = 0.17;
       this.dashDir = dir || this.dir;
       this.dashCd = 0.75 * this.st.dash;
@@ -157,6 +166,8 @@ export class Hero {
     }
   }
   leap(v, name) {
+    // A jump cuts the dash short instead of being eaten by it.
+    if (this.dashT > 0) { this.dashT = 0; this.vx = this.dashDir * this.speed; }
     this.vy = -v * Math.sqrt(this.st.jump);
     this.rising = true;
     this.buffer = 0;
@@ -179,9 +190,9 @@ export class Hero {
     if (c.aim) this.aim = Math.atan2(c.aim.y, c.aim.x);
     else if (!c.keepAim) this.aim = this.dir > 0 ? 0 : Math.PI;
     this.held = c.fire;
-    if (c.fire || Math.abs(Math.cos(this.aim)) > 0.25 && c.aim && !(c.left || c.right)) { if (!this.climb && !this.dashT
+    if (c.fire || Math.abs(Math.cos(this.aim)) > 0.25 && c.aim && !(c.left || c.right)) { if (!this.dashT
       && !this.ride) this.dir = Math.cos(this.aim) >= 0 ? 1 : -1; }
-    if (c.fire && this.cool <= 0 && !this.climb && !w.peace) this.fire();
+    if (c.fire && this.cool <= 0 && !w.peace) this.fire();
     if (c.ult) this.ult();
     if (c.item) this.useItem();
     if (c.nextItem) this.nextItem();
@@ -381,7 +392,8 @@ export class Hero {
     const glow = this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
     st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : 0), flip: this.dir < 0, rot, sx: 1 + sq - breath,
       sy: 1 - sq + breath, flash: this.flash, alpha: this.gone ? 0 : blink, hat, tint: glow,
-      [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: this.climb || w.peace || this.gone ? null : (x, S) => this.drawArm(x, S),
+      [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: (this.climb && !this.held) || w.peace || this.gone ? null : (x,
+        S) => this.drawArm(x, S),
         z: this === w.me ? 2 : 1 });
     if (this.shield > 0 || this.has('guard')) { st.over(m => { const k = view(st); m.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.12;
       m.strokeStyle = '#a9d8ff'; m.lineWidth = 2 * k; m.beginPath(); m.ellipse(st.sx(this.x), st.sy(this.y - 34), 30 * k, 42 * k, 0, 0,
