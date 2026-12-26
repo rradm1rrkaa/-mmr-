@@ -1,0 +1,93 @@
+import { el, pic } from './dom.js';
+import { face, item, gift, arm } from './pics.js';
+import { save } from '../core/save.js';
+import { fmt, hhmm } from '../core/util.js';
+import { hintKey } from '../core/input.js';
+import { ARMS } from '../data/stuff.js';
+import { HEART } from '../game/stats.js';
+import { sprite } from '../art/paint.js';
+import { C } from '../art/palette.js';
+
+const heartArt = q => sprite(`hud:heart${q}`, 16, 15, p => {
+  const shape = c => p.e(5, 5, 4, 4, c).e(11, 5, 4, 4, c).poly([1, 6, 15, 6, 8, 14], c);
+  shape('#3a4570');
+  if (q > 0) { const full = sprite('hud:full', 16, 15, () => {}); void full; p.atop(); p.r(0, 0, Math.round(q * 4), 15, '#f0506a');
+    if (q > 0) p.r(3, 3, 2, 2, C.white); p.atop(false); }
+  p.out();
+});
+
+const root = () => document.getElementById('hud');
+let n = null, was = {};
+export const hud = {
+  build(hero) {
+    was = {};
+    n = {
+      hearts: el('div.hearts'), ult: el('i'), buffs: el('div.hud-buffs'), gifts: el('span'), mmr: el('span'), clock: el('span'),
+        goal: el('div.hud-goal'),
+      arms: el('div.hud-arms'), line: el('div.hud-line'), items: el('div.hud-items'), toasts: el('div.toasts'), boss: el('div.boss', {
+        hidden: true }), extra: el('div'),
+    };
+    n.bar = el('div.bar', n.ult);
+    n.clockRow = el('div.n', n.clock);
+    root().replaceChildren(
+      el('div.hud-me', el('div.mug', face(hero.id, hero.ny)), n.hearts, n.bar, n.buffs),
+      el('div.hud-top', el('div.n', n.gifts, pic(gift(0))), el('div.n', n.mmr, pic(item('mmr'))), n.clockRow, n.extra),
+      n.goal, n.line, n.arms, n.items, n.boss, n.toasts,
+    );
+    root().hidden = false;
+  },
+  hide() { root().hidden = true; },
+  set(key, value, fn) { const s = JSON.stringify(value); if (was[key] !== s) { was[key] = s; fn(value); } },
+  update(hero, info) {
+    if (!n || !hero) return;
+    this.set('hp', [Math.ceil(hero.hp / HEART * 4), hero.maxHp], ([q, max]) => {
+      n.hearts.replaceChildren(...Array.from({ length: Math.round(max / HEART) }, (_, i) => pic(heartArt(Math.max(0, Math.min(4,
+        q - i * 4))))));
+      n.hearts.setAttribute('aria-label', `Здоровье ${Math.round(hero.hp)} из ${max}`);
+    });
+    this.set('ult', Math.floor(hero.ultK), v => { n.ult.style.width = `${v}%`; n.bar.classList.toggle('full', v >= 100); });
+    this.set('buffs', [hero.ultK >= 100 ? hintKey('ult') || 'Приём' : '', ...Object.entries(hero.buffs).map(([k,
+      b]) => `${{ fast: 'скорость', tempo: 'темп', power: `урон ×${b.k}`, turbo: 'турбо', guard: 'щит', rainbow: 'радуга' }[k]} ` +
+        `${Math.ceil(b.t)}`)], ([ready, ...l]) => {
+      n.buffs.replaceChildren(...(ready ? [el('span.mint', `${ready}: ${hero.info.ult}!`)] : []), ...l.map(t => el('span.lemon', t)));
+    });
+    this.set('gifts', save.gifts, v => { n.gifts.textContent = fmt(v); });
+    this.set('mmr', save.mmr, v => { n.mmr.textContent = `${fmt(v)} MMR`; });
+    this.set('clock', info.clock === undefined ? '' : Math.floor(info.clock * 12), v => { n.clockRow.hidden = v === '';
+      if (v !== '') n.clock.textContent = info.clockText || hhmm(Math.floor(info.clock * 12) / 12); });
+    this.set('goal', info.goal || '', v => { n.goal.replaceChildren(...String(v).split(/(<.*?>)/).map(s => (s[0] === '<' ? el('b',
+      s.slice(1, -1)) : s))); });
+    this.set('arms', [hero.cur, ...hero.slots.map(s => s && [s.kind, s.ammo])], ([cur, ...slots]) => {
+      n.arms.replaceChildren(...slots.map((s, i) => (s ? el(`div.slot${i === cur ? '.on' : ''}`, el('span.kb', String(i + 1)),
+        pic(arm(s[0])), el('span.am', String(s[1]))) : el('div.slot', el('span.kb', String(i + 1))))));
+      n.arms.hidden = !!info.unarmed;
+    });
+    this.set('line', hero.base === 'java' && hero.cur === 0 && !info.unarmed ? [hero.line.code, hero.line.tip, hero.line.c] : null, v => {
+      n.line.replaceChildren(...(v ? [el('span', { style: { color: v[2] } }, v[0]), el('span.dim', ` ${v[1]}`)] : [])); });
+    const it = hero.item;
+    this.set('item', [it, it && hero.bag[it], hero.st.board && Math.ceil(hero.boardCd)], ([k, c, b]) => {
+      n.items.replaceChildren(
+        ...(hero.st.board && !info.unarmed ? [el(`div.slot${b ? '' : '.on'}`, el('span.kb', hintKey('board')), el('span',
+          b ? String(b) : 'доска'))] : []),
+        ...(k ? [el('div.slot.on', el('span.kb', hintKey('item')), pic(item(k)), el('span.am', `×${c}`))] : []));
+    });
+    this.set('boss', info.boss || null, v => { n.boss.hidden = !v; if (v) n.boss.replaceChildren(el('div', v[0]), el('div.bar', el('i', {
+      style: { width: `${v[1]}%` } }))); });
+    this.set('extra', info.extra || '', v => n.extra.replaceChildren(...(v ? [].concat(v).map(t => el('div.n', t)) : [])));
+  },
+  toast(text, icon, cls = '') {
+    if (!n) return;
+    const t = el(`div.toast${cls ? `.${cls}` : ''}`, icon ? pic(icon) : null, el('span', text));
+    n.toasts.append(t);
+    while (n.toasts.children.length > 3) n.toasts.firstChild.remove();
+    setTimeout(() => t.remove(), 2600 + text.length * 30);
+  },
+  place(name, sub) {
+    if (!n) return;
+    root().querySelector('.place')?.remove();
+    const p = el('div.place', name, sub ? el('small', sub) : null);
+    root().append(p);
+    setTimeout(() => p.remove(), 2800);
+  },
+  get ammoOf() { return ARMS; },
+};

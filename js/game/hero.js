@@ -1,0 +1,406 @@
+import { clamp, approach, rnd, dist, pick, TAU } from '../core/util.js';
+import { HEROES } from '../data/heroes.js';
+import { ARMS, USABLES } from '../data/stuff.js';
+import { sheet } from '../art/sheets.js';
+import { arm, GRIP, putHat, board as boardArt, rainbow } from '../art/gear.js';
+import { C } from '../art/palette.js';
+import { shoot } from './arms.js';
+import { nextLine, throwLine } from './java.js';
+import { ULTS } from './ults.js';
+import { Pet } from './companions.js';
+import { HEART, powerOf, runSpeed, statsOf } from './stats.js';
+
+export const G = 1150;
+const JUMP = 470, JUMP2 = 415;
+export const IDLE = { left: 0, right: 0, up: 0, down: 0, jump: 0, jumpHeld: 0, dash: 0, use: 0, useHeld: 0, fire: 0, ult: 0, item: 0,
+  nextItem: 0, board: 0, slot: -1, wheel: 0, aim: null };
+
+export class Hero {
+  constructor(world, id, o = {}) {
+    this.id = id;
+    this.info = HEROES[id];
+    this.world = world;
+    this.st = statsOf(id, o.wear, o.fair);
+    this.wear = o.wear;
+    this.ny = o.ny ?? false;
+    this.sheet = sheet(this.info.png && this.ny ? `${id}_ny` : id);
+    this.sheet.load().catch(e => world.host.fail?.(e));
+    Object.assign(this, { x: o.x || 0, y: o.y || 0, vx: 0, vy: 0, w: 20, h: 60, dir: 1, team: o.team || 'hero', name: o.name
+      || this.info.name, remote: !!o.remote });
+    this.maxHp = this.st.hearts * HEART;
+    this.hp = this.maxHp;
+    this.base = id === 'teacher' ? 'java' : 'snow';
+    this.slots = [{ kind: this.base, ammo: this.base === 'java' ? 10 : 12 }, null, null];
+    this.cur = 0;
+    this.aim = 0;
+    this.line = nextLine();
+    this.nextUp = nextLine(this.line);
+    this.ultK = o.fair ? 0 : 40;
+    Object.assign(this, { cool: 0, inv: 0, coyote: 0, buffer: 0, jumps: 1, dashT: 0, dashCd: 0, crouch: false, climb: null, stride: 0,
+      flash: 0, recoil: 0,
+      buffs: {}, shield: 0, onGround: false, lock: 0, hidden: null, gone: false, drop: 0, trail: [], held: 0, santa: 0, compile: 0,
+        ride: null, boardCd: 0, squash: 0, t: rnd(9) });
+    if (this.st.pet && !o.fair) this.pet = new Pet(this, this.st.pet);
+  }
+  get speed() {
+    const b = this.buffs;
+    if (this.world.pace) return this.world.pace * (b.fast ? 1.25 : 1) * (this.ride ? 1.2 : 1);
+    return runSpeed(this.st.s) * (b.fast?.k || 1) * (this.ride ? 1.55 : 1) * (this.slowT > 0 ? 0.5 : 1);
+  }
+  get pow() { return powerOf(this.st.p) * (this.buffs.power?.k || 1); }
+  get tempo() { return this.buffs.tempo?.k || 1; }
+  get muzzleY() { return this.y - (this.crouch ? 20 : 30); }
+  get arms() { return this.slots[this.cur] || this.slots[0]; }
+  get quiet() { return this.crouch; }
+  buff(name, k, t) { this.buffs[name] = { k, t, max: t }; }
+  has(name) { return !!this.buffs[name]; }
+
+  update(dt, ctl) {
+    const w = this.world;
+    this.t += dt;
+    for (const k of ['cool', 'inv', 'dashCd', 'drop', 'santa', 'boardCd', 'slowT', 'noise']) this[k] = Math.max(0, (this[k] || 0) - dt);
+    this.flash = Math.max(0, this.flash - dt * 5);
+    this.recoil = Math.max(0, this.recoil - dt * 9);
+    this.squash = approach(this.squash, 0, dt * 5);
+    for (const [k, b] of Object.entries(this.buffs)) if ((b.t -= dt) <= 0) delete this.buffs[k];
+    if (this.gone) return;
+    if (!w.calm) this.ultK = Math.min(100, this.ultK + dt * 2.2);
+    const c = this.lock > 0 || this.hidden ? IDLE : ctl || IDLE;
+    this.ctl = c;
+    if (this.hidden) { this.vx = this.vy = 0; return; }
+    this.arming(dt, c);
+    this.walk(dt, c);
+    this.effects(dt);
+    this.pet?.update(w, dt);
+    this.helper?.update(w, dt);
+    if (this.helper?.done) this.helper = null;
+  }
+
+  walk(dt, c) {
+    const w = this.world, dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
+    if (this.onGround) { this.coyote = 0.1; this.jumps = 1; } else this.coyote -= dt;
+    this.buffer = c.jump ? 0.13 : this.buffer - dt;
+    if (c.board) this.toggleBoard();
+
+    const lad = w.ladderAt(this.x, this.y - 22);
+    if (!this.climb && lad && (c.up || (c.down && !this.onGround) || (c.down && w.ladderAt(this.x, this.y + 6) && this.onPlat))
+      && !this.dashT) { this.climb = lad; this.vx = 0; this.ride = null; }
+    if (!this.climb && c.down && !lad && w.ladderAt(this.x, this.y + 8) && this.onGround) { this.climb = w.ladderAt(this.x, this.y + 8);
+      this.y += 6; }
+    if (this.climb) {
+      const l = this.climb, v = (c.down ? 1 : 0) - (c.up ? 1 : 0);
+      this.x = approach(this.x, l.x + l.w / 2, 160 * dt);
+      this.vy = v * 118;
+      this.vx = 0;
+      const top = l.y;
+      if (this.y + this.vy * dt < top && v < 0) { this.y = top - 0.5; this.climb = null; this.vy = 0; this.onGround = true; return; }
+      this.stride += Math.abs(this.vy) * dt;
+      w.move(this, dt);
+      if (this.onGround && v > 0) this.climb = null;
+      if (this.buffer > 0) { this.climb = null; this.buffer = 0; this.vy = -330; this.vx = dir * 150; w.sfx('jump', this.x); }
+      if (this.climb && !w.ladderAt(this.x, this.y - 10) && !w.ladderAt(this.x, this.y - 30)) this.climb = null;
+      return;
+    }
+
+    const wantLow = c.down && this.onGround && !this.ride;
+    if (wantLow || (this.crouch && w.blocked(this.x, this.y, 18, 60))) this.crouch = true; else this.crouch = false;
+    this.h = this.crouch ? 42 : 60;
+
+    if (c.dash && this.dashCd <= 0) {
+      this.dashT = 0.17;
+      this.dashDir = dir || this.dir;
+      this.dashCd = 0.75 * this.st.dash;
+      this.inv = Math.max(this.inv, 0.26);
+      w.sfx('dash', this.x);
+      w.puff(this.x, this.y - 6, 8, C.white, 90);
+      w.noise?.(this.x, this.y, 150 * this.st.quiet, this);
+    }
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      this.vx = this.dashDir * 440;
+      this.vy = 0;
+      this.dir = this.dashDir;
+      this.trail.push({ x: this.x, y: this.y, a: 0.5, frame: 'run_1' });
+      if (this.dashT <= 0) this.vx = this.dashDir * this.speed;
+    } else {
+      const max = this.speed * (this.crouch && !w.pace ? 0.42 : 1), to = dir * max;
+      this.vx = approach(this.vx, to, (dir ? (this.onGround ? 1500 : 1050) : this.onGround ? (w.icy ? 260 : 1900) : 520) * dt);
+      if (dir) this.dir = dir;
+      if (this.ride) this.vx = approach(this.vx, this.dir * this.speed, 900 * dt);
+    }
+
+    if (this.buffer > 0) {
+      if (c.down && this.onPlat) { this.drop = 0.22; this.buffer = 0; this.onGround = false; this.vy = 60; this.coyote = 0; }
+      else if (this.coyote > 0 && !(this.crouch && w.blocked(this.x, this.y, 18, 60))) this.leap(JUMP, 'jump');
+      else if (this.jumps > 0 && this.coyote <= 0) { this.jumps--; this.leap(JUMP2, 'jump2'); w.puff(this.x, this.y, 8, '#bfe3ff', 80); }
+    }
+    if (w.pace && c.down && !this.onGround && this.vy > -200) this.vy += 1500 * dt; // in the runner "down" in the air means "land faster"
+    if (!c.jumpHeld && this.vy < -170 && this.rising) { this.vy *= 0.52; this.rising = false; }
+    if (this.dashT <= 0) this.vy = Math.min(640, this.vy + G * (this.vy > 0 ? 1.22 : 1) * dt);
+
+    const fall = this.vy, was = this.onGround;
+    w.move(this, dt);
+    if (this.onGround && !was && fall > 160) {
+      this.squash = Math.min(1, fall / 520);
+      w.puff(this.x, this.y, Math.min(12, fall / 50), w.dust, 60);
+      w.sfx('land', this.x, 1, Math.min(1, fall / 420));
+      if (fall > 300) w.noise?.(this.x, this.y, 170 * this.st.quiet, this);
+    }
+    if (this.onGround && Math.abs(this.vx) > 20) {
+      this.stride += Math.abs(this.vx) * dt;
+      if (Math.floor(this.stride / 34) !== this.stepN) {
+        this.stepN = Math.floor(this.stride / 34);
+        w.sfx(w.soft ? 'stepWood' : 'step', this.x, this.crouch ? 0.8 : 1, this.crouch ? 0.3 : 0.8);
+        if (w.level.ground && !this.ride) w.print(this.x - this.dir * 6, this.y);
+        if (!this.crouch) w.noise?.(this.x, this.y, 105 * this.st.quiet, this);
+      }
+    }
+  }
+  leap(v, name) {
+    this.vy = -v * Math.sqrt(this.st.jump);
+    this.rising = true;
+    this.buffer = 0;
+    this.coyote = 0;
+    this.onGround = false;
+    this.squash = -0.8;
+    this.world.sfx(name, this.x);
+    this.world.stat?.('jumps', 1);
+    if (name === 'jump') this.world.puff(this.x, this.y, 5, this.world.dust, 50);
+  }
+
+  arming(dt, c) {
+    const w = this.world;
+    if (c.slot >= 0 && this.slots[c.slot]) this.pickSlot(c.slot);
+    if (c.wheel) { let n = this.cur; do n = (n + (c.wheel > 0 ? 1 : 2)) % 3; while (!this.slots[n]); this.pickSlot(n); }
+    if (this.slots[0].kind === 'java' && this.slots[0].ammo < ARMS.java.mag) {
+      this.compile += dt * (this.held && this.cur === 0 ? 1.1 : 2) * this.tempo;
+      if (this.compile > 1) { this.compile = 0; this.slots[0].ammo++; if (this === w.me) w.sfx('compile', this.x); }
+    }
+    if (c.aim) this.aim = Math.atan2(c.aim.y, c.aim.x);
+    else if (!c.keepAim) this.aim = this.dir > 0 ? 0 : Math.PI;
+    this.held = c.fire;
+    if (c.fire || Math.abs(Math.cos(this.aim)) > 0.25 && c.aim && !(c.left || c.right)) { if (!this.climb && !this.dashT
+      && !this.ride) this.dir = Math.cos(this.aim) >= 0 ? 1 : -1; }
+    if (c.fire && this.cool <= 0 && !this.climb && !w.peace) this.fire();
+    if (c.ult) this.ult();
+    if (c.item) this.useItem();
+    if (c.nextItem) this.nextItem();
+  }
+  pickSlot(n) { if (n !== this.cur && this.slots[n]) { this.cur = n; this.world.sfx('click', this.x); } }
+  fire() {
+    const w = this.world, s = this.arms, d = ARMS[s.kind];
+    if (s.ammo <= 0) { this.cool = 0.35; if (this === w.me) w.sfx('empty', this.x); if (this === w.me
+      && s.kind === 'snow') w.host.hint?.('snow'); return; }
+    if (!w.free) s.ammo--;
+    this.cool = 1 / (d.rate * this.tempo);
+    this.recoil = Math.min(1, d.rate > 8 ? 0.35 : 1);
+    if (s.kind === 'java') { throwLine(w, this, this.aim, this.line, this.pow, d.dmg); this.line = this.nextUp;
+      this.nextUp = nextLine(this.line); }
+    else shoot(w, this, s.kind, this.aim, this.pow);
+    w.onFire?.(this, s.kind);
+    w.noise?.(this.x, this.y, 300, this);
+    if (s.ammo <= 0 && this.cur > 0) {
+      this.slots[this.cur] = null;
+      w.pop(this.x, this.y - 84, `${d.name}: всё`, C.mist);
+      w.sfx('gone', this.x);
+      w.puff(this.x + Math.cos(this.aim) * 14, this.muzzleY, 14, C.mist, 80);
+      this.cur = this.slots[1] ? 1 : this.slots[2] ? 2 : 0;
+    }
+  }
+  /** Returns the weapon that had to be dropped, if both slots were taken. */
+  take(kind, ammo = ARMS[kind].mag) {
+    const same = this.slots.findIndex((s, i) => i && s?.kind === kind);
+    if (same > 0) { this.slots[same].ammo = Math.min(ARMS[kind].mag * 2, this.slots[same].ammo + ammo); this.cur = same; return null; }
+    let n = this.slots[1] ? (this.slots[2] ? this.cur || 1 : 2) : 1;
+    const old = this.slots[n];
+    this.slots[n] = { kind, ammo };
+    this.cur = n;
+    return old;
+  }
+  refill(n) {
+    const s = this.slots[0], max = ARMS[s.kind].mag;
+    if (s.ammo >= max) return false;
+    s.ammo = Math.min(max, s.ammo + n);
+    return true;
+  }
+
+  get bag() { return this.world.bag; }
+  nextItem() {
+    const own = Object.keys(USABLES).filter(k => this.bag[k] > 0);
+    if (!own.length) return;
+    this.pickItem = own[(own.indexOf(this.item) + 1) % own.length];
+    this.world.sfx('click', this.x);
+  }
+  get item() {
+    if (this.pickItem && this.bag[this.pickItem] > 0) return this.pickItem;
+    return Object.keys(USABLES).find(k => this.bag[k] > 0) || null;
+  }
+  useItem() {
+    const k = this.item, w = this.world;
+    if (!k) { if (this === w.me) w.sfx('empty', this.x); return; }
+    if ((k === 'mandarin' || k === 'cocoa') && this.hp >= this.maxHp) { w.pop(this.x, this.y - 84, 'Здоровье полное', C.mint); return; }
+    this.bag[k]--;
+    this.apply(k);
+    w.spent?.(k);
+  }
+  apply(k) {
+    const w = this.world;
+    if (k === 'mandarin') this.heal(20);
+    if (k === 'cocoa') this.heal(50);
+    if (k === 'energy') { this.buff('fast', 1.3, 10); this.buff('tempo', 1.5, 10); w.sfx('ready', this.x); w.pop(this.x, this.y - 84,
+      'БОДРОСТЬ', '#8fdc3c'); }
+    if (k === 'pelmeni') { this.buff('power', 2, 10); w.sfx('ready', this.x); w.pop(this.x, this.y - 84, 'УРОН ×2', C.lemon); }
+    if (k === 'plaid') { this.shield = 60; w.sfx('shield', this.x); w.pop(this.x, this.y - 84, 'УЮТ', '#ff9a9a'); }
+    if (k === 'petard' || k === 'frost') {
+      const a = this.aim, bomb = { kind: k, team: this.team, owner: this, x: this.x + Math.cos(a) * 14, y: this.muzzleY,
+        vx: Math.cos(a) * 300 + this.vx * 0.4, vy: Math.sin(a) * 300 - 150, g: 760, r: 6, dmg: 0, life: 1.15, bomb: k, soft: true,
+        bounce: 3 };
+      w.shot(bomb);
+      w.sfx('swing', this.x);
+    }
+  }
+  heal(n) {
+    const got = Math.min(n, this.maxHp - this.hp), w = this.world;
+    this.hp += got;
+    if (got > 0) { w.pop(this.x, this.y - 78, `+${Math.round(got)}`, C.mint); w.sfx('heal', this.x); for (let i = 0; i < 7;
+      i++) w.bit(this.x + rnd(-12, 12), this.y - rnd(60), 0, -40, C.mint, 0.7, 2, -20); }
+    return got;
+  }
+  toggleBoard() {
+    const w = this.world;
+    if (this.ride) { this.ride = null; w.sfx('back', this.x); return; }
+    if (!this.st.board || w.noBoard) return;
+    if (this.boardCd > 0) { w.pop(this.x, this.y - 84, `Доска: ${Math.ceil(this.boardCd)} с`, C.mist); return; }
+    this.ride = { id: this.st.board, t: 10 };
+    this.boardCd = 26;
+    w.sfx('ready', this.x);
+    w.puff(this.x, this.y, 14, C.white, 110);
+  }
+  breakBoard() {
+    const w = this.world, id = this.ride.id;
+    this.ride = null;
+    this.inv = 1.1;
+    w.sfx('pry', this.x);
+    w.puff(this.x, this.y - 6, 18, id === 'plywood' ? C.wood : '#9fe8ff', 130);
+    w.shake(0.25);
+    if (id === 'rocket' || id === 'aurora') w.boom(this.x, this.y - 10, 90, 45 * this.pow, this.team, { owner: this });
+  }
+  effects(dt) {
+    const w = this.world, b = this.ride;
+    if (b) {
+      b.t -= dt;
+      if (b.id === 'rocket' || b.id === 'aurora') w.bit(this.x - this.dir * 26, this.y - 5, -this.dir * 90, rnd(-20, 20),
+        pick(b.id === 'aurora' ? [C.mint, '#8a6cf0', '#ff8ae0'] : [C.lemon, '#ff9a4a']), 0.4, 3);
+      for (const f of w.targets(this.team)) if (Math.abs(f.x - this.x) < 34 && f.y > this.y - 60 && f.y - f.h < this.y
+        && !(f.rammed > w.t)) {
+        f.rammed = w.t + 0.7;
+        if (b.id !== 'plywood') w.damage(f, b.id === 'edge' ? 10 : 34 * this.pow, { x: this.x, y: this.y, kick: 240,
+          ice: b.id !== 'rocket' ? 2 : 0, owner: this });
+      }
+      if (b.t <= 0) { this.ride = null; w.puff(this.x, this.y, 10, C.white, 80); w.sfx('back', this.x); }
+    }
+    if (this.has('turbo')) {
+      this.trail.push({ x: this.x, y: this.y, a: 0.4, frame: 'run_1', tint: pick(['#ff7ad9', '#5fd9e8', C.lemon]) });
+      for (const f of w.targets(this.team)) if (dist(f.x, f.y - f.h / 2, this.x, this.y - 30) < 46 && !(f.rammed > w.t)) {
+        f.rammed = w.t + 0.35; w.damage(f, 30 * this.pow, { x: this.x, y: this.y, kick: 320, owner: this, sharp: true }); }
+    }
+    if (this.has('rainbow')) { this.trail.push({ x: this.x, y: this.y, a: 0.34, tint: rainbow(this.t) });
+      if (Math.floor(this.t * 2) !== this.rb) { this.rb = Math.floor(this.t * 2); this.hp = Math.min(this.maxHp, this.hp + 3); } }
+    for (const g of this.trail) g.a -= dt * 2.4;
+    this.trail = this.trail.filter(g => g.a > 0).slice(-12);
+  }
+  ult() {
+    const w = this.world;
+    if (this.ultK < 100) { if (this === w.me) { w.sfx('deny', this.x); w.pop(this.x, this.y - 84,
+      `${this.info.ult}: ${Math.floor(this.ultK)}%`, C.mist); } return; }
+    this.ultK = 0;
+    w.sfx('ulti', this.x);
+    w.shake(0.35);
+    w.flash(0.22);
+    w.fx.push({ kind: 'ring', x: this.x, y: this.y - 34, r: 90, t: 0, life: 0.45, c: C.lemon });
+    ULTS[this.id](w, this);
+    w.onUlt?.(this);
+  }
+  charge(k) { const old = this.ultK; this.ultK = Math.min(100, old + k); if (old < 100 && this.ultK >= 100 && this === this.world.me) {
+    this.world.sfx('ready', this.x); this.world.host.hint?.('ult'); } }
+
+  /** `why` is shown on the defeat screen: the player must understand what happened. */
+  hurt(dmg, fromX, why = '', foe = null) {
+    const w = this.world;
+    if (this.inv > 0 || this.gone || this.hidden || this.lock > 0 || w.safe || this.has('turbo')) return false;
+    if (this.ride) { this.breakBoard(); return false; }
+    if (foe && this.st.hat === 'santa' && this.santa <= 0) {
+      this.santa = 8; this.inv = 0.8;
+      w.pop(this.x, this.y - 88, 'Шапка спасла!', '#ff9a9a'); w.sfx('block', this.x); w.puff(this.x, this.y - 64, 12, C.red, 100);
+      return false;
+    }
+    dmg *= w.host.hard ?? 1;
+    if (this.shield > 0) { const s = Math.min(this.shield, dmg); this.shield -= s; dmg -= s; w.sfx('block', this.x); w.pop(this.x,
+      this.y - 80, 'щит', '#a9d8ff'); if (dmg <= 0) { this.inv = 0.4; return false; } }
+    this.hp -= dmg;
+    this.inv = 0.95;
+    this.flash = 1;
+    this.climb = null;
+    const k = fromX === undefined ? 0 : this.x >= fromX ? 1 : -1;
+    if (!w.pace) this.vx = k * 210;
+    this.vy = w.pace ? Math.min(this.vy, -120) : -190;
+    this.onGround = false;
+    this.rising = false;
+    w.sfx('hurt', this.x);
+    w.shake(0.42);
+    w.stop(0.06);
+    w.pop(this.x, this.y - 78, `−${Math.round(dmg)}`, '#ff8a8a', 1.2);
+    if (this === w.me) w.redness = 1;
+    if (this.hp <= 0) { this.hp = 0; w.fallen(this, why); }
+    return true;
+  }
+
+  frame() {
+    if (this.climb) return Math.floor(this.stride / 15) % 2 ? 'run_2' : 'run_4';
+    if (this.dashT > 0) return 'run_1';
+    if (this.ride) return this.onGround ? 'crouch' : 'jump';
+    if (!this.onGround) return 'jump';
+    if (this.crouch) return 'crouch';
+    if (Math.abs(this.vx) > 18) return `run_${Math.floor(this.stride / 19) % 4 + 1}`;
+    return this.ny && Math.floor(this.t * 1.7) % 2 ? 'idle_2' : 'idle';
+  }
+  draw(st, cx) {
+    const w = this.world, f = this.frame(), breath = f.startsWith('idle') ? Math.sin(this.t * 2.6) * 0.012 : 0, sq = this.squash * 0.12;
+    if (this.hidden) return;
+    w.shadow(this.x, this.y, 15);
+    this.pet?.draw(cx, st);
+    this.helper?.draw(cx, st);
+    if (this.ride) { const b = boardArt(this.ride.id); cx.drawImage(b, Math.round(this.x - 33), Math.round(this.y - 10)); }
+    for (const g of this.trail) st.char({ sheet: this.sheet, frame: g.frame || f, x: g.x, y: g.y, flip: this.dir < 0, alpha: g.a,
+      tint: [g.tint || '#bfe3ff', 0.75], z: -1 });
+    const rot = this.lean();
+    const blink = this.inv > 0 && !this.dashT && Math.floor(this.t * 18) % 2 ? 0.45 : 1, hat = this.st.hat && !(this.ny
+      && this.info.png) ? putHat(this.st.hat) : null;
+    const glow = this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
+    st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : 0), flip: this.dir < 0, rot, sx: 1 + sq - breath,
+      sy: 1 - sq + breath, flash: this.flash, alpha: this.gone ? 0 : blink, hat, tint: glow,
+      extra: this.climb || w.peace || this.gone ? null : (x, S) => this.drawArm(x, S), z: this === w.me ? 2 : 1 });
+    if (this.shield > 0 || this.has('guard')) { st.over(m => { const k = view(st); m.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.12;
+      m.strokeStyle = '#a9d8ff'; m.lineWidth = 2 * k; m.beginPath(); m.ellipse(st.sx(this.x), st.sy(this.y - 34), 30 * k, 42 * k, 0, 0,
+      TAU); m.stroke(); m.globalAlpha = 0.12; m.fillStyle = '#5aa7f2'; m.fill(); }); }
+    st.light(this.x, this.y - 40, 92, '#cfd8ff', 0.34);
+    if (this.has('rainbow')) st.glow(this.x, this.y - 34, 70, rainbow(this.t), 0.5);
+  }
+  /** How far the body tilts: this replaces the poses that the PNG sets do not have. */
+  lean() {
+    if (this.dashT > 0) return 0.3 * this.dashDir;
+    if (this.climb) return Math.sin(this.stride / 10) * 0.05;
+    if (!this.onGround) return clamp(this.vx / 1500, -0.12, 0.12) + (this.flash > 0 ? -0.2 * this.dir : 0);
+    return this.ride ? 0.05 * this.dir : clamp(this.vx / 4200, -0.05, 0.05);
+  }
+  drawArm(x, S) {
+    const s = this.arms, k = s.kind, im = arm(k), [gx, gy] = GRIP[k], a = this.aim, back = Math.cos(a) < 0;
+    x.save();
+    x.translate(Math.cos(a) * (13 - this.recoil * 6) * S, ((this.crouch ? -20 : -28) + Math.sin(a) * 9) * S);
+    x.rotate(a - (back ? -1 : 1) * this.recoil * 0.22);
+    x.scale(1, back ? -1 : 1);
+    if (!(k === 'snow' && s.ammo <= 0)) x.drawImage(im, -gx * S, -gy * S, im.width * S, im.height * S);
+    x.restore();
+  }
+}
+const view = st => (st.sx(1) - st.sx(0));
