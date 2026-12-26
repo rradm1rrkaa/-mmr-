@@ -516,6 +516,9 @@ export class World {
       if (im) cx.drawImage(im, Math.round(p.x), Math.round(p.y) - 1); }
     for (const c of this.chunks) if (c.x < x1 && c.x + c.cv.width > x0) { const sy = clamp(y0, 0, L.h), h = clamp(y1, 0, L.h) - sy;
       if (h > 0) cx.drawImage(c.cv, 0, sy, c.cv.width, h, c.x, sy, c.cv.width, h); }
+    // During a talk the picture may go lower than the level: there is only darkness of the foundation.
+    if (!L.endless && y1 > L.h) { cx.fillStyle = '#191420'; cx.fillRect(Math.floor(x0), L.h - 1, Math.ceil(x1 - x0) + 2,
+      Math.ceil(y1 - L.h) + 4); }
     L.paintGround?.(cx, x0, x1, st);
     for (const s of L.solids) if (s.crack && !s.off && inView(s)) cx.drawImage(crackArt(s.w, s.h), s.x, s.y);
     for (const s of L.solids) if (s.gate && !s.off && inView(s)) this.drawGate(cx, s);

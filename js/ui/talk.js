@@ -25,13 +25,14 @@ function open(who, name) {
   document.documentElement.classList.add('talking');
   const node = el('div.screen.talk'), text = el('div.text'), more = el('div.more', '▼'), opts = el('div.opts');
   // Once the coat is turned inside out the portrait is red too.
-  const mug = el('div.face', face(who === 'me' ? save.hero : name === 'Дед Отмороз' ? 'moroz' : who, who === 'me' && save.ny));
+  const mug = el('div.face', face(who === 'me' ? save.hero : /^Дед (Отм|М)ороз$/.test(name) ? 'moroz' : who, who === 'me' && save.ny));
   node.append(el('div.panel.snowy', mug, el('div', el('div.who', name || nameOf(who)), text), opts, more));
   const s = ui.show(node, { id: 'talk', pause: false, focus: false });
   s.free = true;
   live = { who, node, text, more, opts, s, mug };
   return live;
 }
+ui.cleared.push(() => { live = null; talk.busy = false; document.documentElement.classList.remove('talking'); });
 export function close() { if (live) { ui.hide(live.s); live = null; document.documentElement.classList.remove('talking'); } }
 
 function type(d, text, pitch, onDone) {

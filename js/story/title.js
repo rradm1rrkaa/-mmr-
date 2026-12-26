@@ -33,6 +33,7 @@ class Title {
     const L = new Level('town', { ...town.meta(s), time: false });
     town.build(L, s, this);
     L.uses = []; L.tips = []; L.zones = []; L.foes = []; L.npcs = L.npcs.filter(n => n.id !== 'kid');
+    L.props = L.props.filter(p => !['citytree', 'garland', 'snowman'].includes(p.name)); // behind the menu they are only noise
     this.world = new World(this, L);
     for (const n of this.world.npcs) { n.quest = null; n.talk = null; }
     this.world.peace = this.world.calm = true;

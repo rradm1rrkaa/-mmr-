@@ -41,6 +41,7 @@ export function goals() {
   if (!f.woke) return [['Выключи <будильник>', 'home', 'alarm']];
   if (!f.note) return [['Что за <записка> на холодильнике?', 'home', 'fridge']];
   if (!f.tik) return [['Найди <часовщика> у башни', 'town', 'tik']];
+  if (f.dedDown) return [['Реши судьбу часов у <механизма>', 'roof', 'in']];
   if (gears() >= 3) return [[f.tower ? 'Поднимись на <крышу башни>' : 'Верни шестерни в <башню>', f.tower ? 'tower' : 'town',
     f.tower ? 'up' : 'tower']];
   if (!g.a) list.push(['Архив за <лесом>: первая шестерня', 'archive', 'in']);

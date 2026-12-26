@@ -53,7 +53,9 @@ export const ui = {
     s.node.remove();
     input.clear();
   },
-  clear() { while (stack.length) stack.pop().node.remove(); },
+  /** Everything goes at once, for example with a change of scene; those who keep state of their own listen to `cleared`. */
+  clear() { while (stack.length) stack.pop().node.remove(); for (const f of ui.cleared) f(); },
+  cleared: [],
   get paused() { return stack.some(s => s.pause); },
   update() {
     document.documentElement.classList.toggle('keys', input.device === 'pad');

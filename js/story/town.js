@@ -300,8 +300,8 @@ export default {
     drift(L, 1690); L.tip(1690, 'Сугроб: держи {use}, чтобы набрать снарядов', { if: () => { const q = L.world?.me.slots[0]; return !S()
       .flags.scooped && q?.kind === 'snow' && q.ammo < 8; } });
     L.prop('car', 1820); L.prop('lamp', 1900);
-    if (f.note) L.foe('snowball', 1940); L.tip(1590, 'Целься мышкой, {fire} стреляет', { r: 300, if: () => !S().flags.tik,
-      touch: '{fire} целится сам. Тяни от кнопки, чтобы целиться рукой', pad: 'Целься правым стиком, {fire} стреляет' });
+    if (f.note) L.foe('snowball', 1940); L.tip(1590, 'Целься мышкой, {fire} стреляет', { r: 300, if: () => !S().flags.tik && !!S()
+      .flags.sawDed, touch: '{fire} целится сам. Тяни от кнопки, чтобы целиться рукой', pad: 'Целься правым стиком, {fire} стреляет' });
     L.gifts(1560, 590, 4, 24, 26); L.gifts(1784, 566, 3, 24, 10);
 
     // The square
