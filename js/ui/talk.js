@@ -24,7 +24,8 @@ function open(who, name) {
   close();
   document.documentElement.classList.add('talking');
   const node = el('div.screen.talk'), text = el('div.text'), more = el('div.more', '▼'), opts = el('div.opts');
-  const mug = el('div.face', face(who === 'me' ? save.hero : who, who === 'me' && save.ny));
+  // Once the coat is turned inside out the portrait is red too.
+  const mug = el('div.face', face(who === 'me' ? save.hero : name === 'Дед Отмороз' ? 'moroz' : who, who === 'me' && save.ny));
   node.append(el('div.panel.snowy', mug, el('div', el('div.who', name || nameOf(who)), text), opts, more));
   const s = ui.show(node, { id: 'talk', pause: false, focus: false });
   s.free = true;
@@ -74,9 +75,15 @@ export async function ask(who, text, options, o = {}) {
     const run = type(d, text, pitchOf(who), () => {
       d.more.hidden = true;
       d.opts.classList.toggle('many', options.length > 2);
-      d.opts.replaceChildren(...options.map((t, i) => btn(t, e => { e.stopPropagation(); ok(i); }, i === 0 ? 'go' : '')));
-      d.s.keys = null;
-      if (input.device !== 'touch') d.opts.firstChild.focus({ preventScroll: true });
+      d.opts.replaceChildren(...options.map((t, i) => btn(t, e => { e.stopPropagation(); ok(i); })));
+      // No answer is chosen in advance: whoever taps the key through a talk must not agree to something by accident.
+      const born = performance.now();
+      d.s.keys = () => {
+        if (d.opts.contains(document.activeElement)) return false;
+        const go = ['use', 'jump', 'down', 'right'].some(a => input.pressed(a)), back = ['up', 'left'].some(a => input.pressed(a));
+        if ((go || back) && performance.now() - born > 350) (go ? d.opts.firstChild : d.opts.lastChild).focus({ preventScroll: true });
+        return true;
+      };
     });
     d.node.onclick = () => run.end();
     d.s.keys = () => { if (input.pressed('use') || input.pressed('jump')) run.end(); return true; };
@@ -95,12 +102,14 @@ export function think(text) {
   talk.log.push(`look: ${text}`);
   if (talk.auto) return;
   note?.remove();
-  const n = el('div.screen.thought', el('div.panel', { onclick: () => n.remove() }, text));
+  const root = document.documentElement, gone = () => { n.remove(); if (note === n) root.classList.remove('thinking'); };
+  const n = el('div.screen.thought', el('div.panel', { onclick: gone }, text));
+  root.classList.add('thinking');
   note = n;
   document.getElementById('ui').append(n);
-  setTimeout(() => n.remove(), 1700 + text.length * 48);
+  setTimeout(gone, 1700 + text.length * 48);
 }
-export function hush() { note?.remove(); }
+export function hush() { note?.remove(); document.documentElement.classList.remove('thinking'); }
 /** Text on paper: notes, letters, newspapers. */
 export function paper(title, lines) {
   talk.log.push(`paper: ${title}`);

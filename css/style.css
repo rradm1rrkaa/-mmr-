@@ -84,10 +84,10 @@ button:focus { outline: none; }
 .talk .more { position: absolute; right: 18px; bottom: 10px; color: var(--mint); animation: nod .7s steps(2) infinite; }
 @keyframes nod { 50% { transform: translateY(4px); } }
 .talk .opts { grid-column: 1 / -1; display: grid; gap: 10px; } :root:not(.portrait) .talk .opts.many { grid-template-columns: 1fr 1fr; }
-.talk .opts .btn { justify-content: flex-start; text-align: left; min-height: 44px; }
+.talk .opts .btn { justify-content: flex-start; text-align: left; min-height: 44px; } .talk .opts .btn:focus { background: var(--mint); }
 .short .talk .face { width: 84px; height: 84px; } .short .talk .panel { min-height: 104px; padding: 12px; } .short .talk .text { min-height: 2.3em; } .short .talk .opts { grid-template-columns: 1fr 1fr; }
 .portrait .talk .face { width: 84px; height: 84px; }
-.thought { place-items: end center; pointer-events: none; background: none; } .thought .panel { pointer-events: auto; width: min(760px, 100%); margin-bottom: 8px; cursor: pointer; }
+.thought { place-items: end center; pointer-events: none; background: none; } .thought .panel { pointer-events: auto; width: min(630px, 100%); margin-bottom: 8px; cursor: pointer; } .thinking .hud-line { visibility: hidden; }
 
 /* HUD */
 #hud { position: fixed; left: 0; top: 0; right: 0; height: var(--stage); pointer-events: none; z-index: 10; text-shadow: 2px 0 0 var(--line), -2px 0 0 var(--line), 0 2px 0 var(--line), 0 -2px 0 var(--line); color: var(--white); padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }

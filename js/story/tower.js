@@ -1,4 +1,4 @@
-import { say, ask, think, mine } from '../ui/talk.js';
+import { say, ask, think, mine, talk } from '../ui/talk.js';
 import { flag, S, memories, gears } from './state.js';
 import { bossRoom } from './arena.js';
 import { Ded } from '../game/bosses.js';
@@ -62,7 +62,7 @@ export const roof = {
   start(scene, w) {
     const b = new Ded(w, 720, 398);
     w.bosses.push(b);
-    if (S().flags.dedDown) { b.dead = true; b.hp = 0; b.st = 'over'; }
+    if (S().flags.dedDown) { b.sheet = sheet('moroz'); b.dead = true; b.hp = 0; b.st = 'over'; }
     if (S().flags.promise) w.later(4, function gift() { const q = w.bosses[0]; if (q.shown && !q.dead) { w.put({ kind: 'heart',
       id: 'heart', x: 200 + Math.random() * 560, y: 120, fall: true }); w.pop(480, 190, '♥ от Снегурочки', '#bfe3ff'); } w.later(13,
       gift); });
@@ -107,5 +107,10 @@ async function choice(w) {
   const n = await ask('ded', full ? 'Что у тебя в руках? Это же… Откуда?' : 'Ну? Январь или вечность? Третьего пути я не нашёл. Хотя ' +
     'чего-то в этой истории не хватает.', list, { name: 'Дед Отмороз' });
   if (n === 2 && !full) { await think('Шестерни стоят, дед сидит, снег идёт. Можно спуститься и поискать то, что город забыл.'); return; }
+  // The end of a story is never a slip of the finger; robots in tests have no fingers.
+  if (!talk.auto && await ask('me', ['Запустить часы? Снегурочка сказала, что растает. Но город проснётся в январе.',
+    'Оставить всё как есть? Снегурочка останется, а завтра снова будет 31 декабря.', 'Показать деду всё, что город забыл?'][n],
+      ['Ещё подумаю',
+    'Да, решено']) === 0) { await choice(w); return; }
   await finale(w.host, ['january', 'loop', 'remember'][n]);
 }

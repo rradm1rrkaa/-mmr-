@@ -44,6 +44,9 @@ export function openTitle() {
         btn('Ларёк', () => openShop(again), 'quiet'),
       btn(save.box + save.heroBox + save.rankBox ? `Ящики: ${save.box + save.heroBox + save.rankBox}` : 'Ящики', () => openCrates(again),
         `quiet${save.box + save.heroBox + save.rankBox ? ' dot' : ''}`), btn('Настройки', () => openSettings(again), 'quiet'),
+      !begun && save.fork ? btn('Другая концовка', () => { save.story = JSON.parse(JSON.stringify(save.fork)); closeTitle();
+        goto('story'); },
+        'warm') : null,
       begun ? btn('С начала', async () => { if (await confirmBox('Начать историю заново? Герои, подарки и MMR останутся.', null, 'Нет',
         'Начать')) { closeTitle(); goto('story', { fresh: true }); } }, 'quiet') : null)),
   el('div.top', el('span.coins', pic(gift(0)), fmt(save.gifts)), el('span.coins', pic(item('mmr')),

@@ -24,6 +24,7 @@ const M = { name: 'Дед Мороз' };
 /** The last scene plays in the real town square with everybody who lives there. */
 export async function finale(scene, kind) {
   const s = S();
+  save.fork = JSON.parse(JSON.stringify(s)); // the point of the choice stays: the other endings are one button away
   s.ending = kind;
   commit();
   if (kind === 'loop') await loop(scene); else await square(scene, kind);
@@ -111,7 +112,7 @@ function card(kind, first, days) {
     const node = el('div.screen', el('div.panel.snowy.col', { style: { width: 'min(720px, 100%)', textAlign: 'center' } }, el('p.dim',
       `Концовка ${n} из 3`), el('h1.lemon', e.name), el('p', e.text),
       el('p.dim', `Дней прожито: ${days}. Герой: ${HEROES[save.hero].name}.`), first ? el('p.mint', 'Награда: ящик героев и MMR.') : null,
-        n < 3 ? el('p', 'У этой истории есть и другие финалы.') : el('p.mint',
+        n < 3 ? el('p', 'У этой истории есть и другие финалы: кнопка «Другая концовка» в меню вернёт к выбору.') : el('p.mint',
         'Ты видел все три финала. Геннадий аплодирует. Одним ластом.'), btn('В меню', end, 'go', { 'data-first': '' })));
     const s = ui.show(node, { id: 'ending', back: end });
   });
