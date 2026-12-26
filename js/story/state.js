@@ -1,4 +1,5 @@
 import { save } from '../core/save.js';
+import { plural } from '../core/util.js';
 
 export const START = 6.5, EDGE = 23.8;
 export const newStory = () => ({
@@ -9,11 +10,14 @@ export const newStory = () => ({
 let idle = null;
 /** Before the first launch of the story the title still draws the town, so there is always some state to read. */
 export const S = () => save.story || (idle ||= newStory());
+/** How many times this day has already been lived: one number for everybody who counts. */
+export const nth = () => 412 + S().day;
+export const days = n => `${n} ${plural(n, 'день', 'дня', 'дней')}`;
 export const flag = (k, v = true) => { S().flags[k] = v; };
 
 export const MEMORIES = {
   photo: { name: 'Фото из-за ковра',
-    text: 'Двор, сугробы. Сосед в красной шубе держит за руку девочку в голубом. На обороте: «1 января. Наконец-то».',
+    text: 'Двор, сугробы. Сосед в красной шубе держит за руку девочку в голубом. На обороте: «31 декабря. Наконец-то вместе».',
     hint: 'Дома что-то сквозит из-за ковра, хотя окно закрыто.' },
   drawing: { name: 'Рисунок из пещеры', text: 'Мелом: дед, девочка и ёлка до неба. Подпись печатными буквами: «Я И ДЕДА. НЕ ЗАБЫВАЙТЕ».',
     hint: 'В пещере одна стена ненастоящая. Кот точил об неё когти.' },

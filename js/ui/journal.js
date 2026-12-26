@@ -20,7 +20,7 @@ export function openJournal() {
         `${ARMS[a.kind].name} ×${a.ammo}`))) : null,
       el('p.dim', `День ${s.day}. Поражений: ${s.deaths}. Пасхалок: ${eggsFound()}.`)),
     el('section.col', el('h3.lemon', `Воспоминания: ${memories()} из 5`), ...MEMORY_IDS.map(k => el(`div.memo${s.memory[k] ? '.on' : ''}`,
-      el('b', s.memory[k] ? MEMORIES[k].name : '???'), el('p', s.memory[k] ? MEMORIES[k].text : (s.flags[`hint_${k}`] || s.day > 1
-      || s.flags.tik) ? MEMORIES[k].hint : 'Пока ничего. Смотри по сторонам.'))))),
+      el('b', s.memory[k] ? MEMORIES[k].name : '???'), el('p',
+        s.memory[k] ? MEMORIES[k].text : s.flags[`hint_${k}`] ? MEMORIES[k].hint : 'Пока ничего. Смотри по сторонам.'))))),
   { id: 'journal' });
 }

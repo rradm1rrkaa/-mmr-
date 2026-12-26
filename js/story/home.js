@@ -55,7 +55,8 @@ export default {
       'В подвальном окне соседа мелькнуло что-то маленькое и голубое.'][(s.day - 1) % 3], { label: 'выглянуть в окно' });
     L.look(566, floor, TV[(s.day - 1) % TV.length], { label: 'посмотреть новости', r: 24 });
     if (!s.memory.photo) L.use(620, floor, 'ковёр на стене', async (w) => {
-      if (!f.rugLook) { flag('rugLook'); await think('Ковёр колышется. Окно закрыто, дверь закрыта, а он колышется.'); return; }
+      if (!f.rugLook) { flag('rugLook'); flag('hint_photo'); await think('Ковёр колышется. Окно закрыто, дверь закрыта, а он колышется.');
+        return; }
       if (await ask('me', 'За ковром сквозит. Это не ковёр, это крышка.', ['Отодвинуть ковёр', 'Оставить: бабушка расстроится']) === 0) {
         flag('rug'); w.sfx('creak'); w.host.remember('photo'); w.host.reload(); }
     }, { r: 26 }); else L.look(620, floor, 'Тайник пуст. Ковёр обиженно лежит на полу.', { label: 'тайник', r: 26 });
@@ -66,13 +67,21 @@ export default {
     L.use(442, floor, 'открыть шкафчик', w => w.host.locker());
     if (!s.today.fruit) L.use(668, floor, 'взять мандарин', w => { s.today.fruit = 1; w.bag.mandarin = (w.bag.mandarin || 0) + 1;
       w.sfx('take'); w.host.reloadUses(); return think('Мандарин. По одному в день, как витамины и надежда.'); }, { r: 24 });
-    L.look(782, floor, 'Чайник тёплый. Кто-то ставил его до тебя. Наверное, ты.', { label: 'чайник', r: 22 });
+    L.look(782, floor, () => { S().flags.hint_photo = 1;
+      return 'Чайник тёплый. Кто-то ставил его до тебя. И сквозит откуда-то: окно закрыто, а ковёр на стене шевелится.'; }, {
+      label: 'чайник', r: 22 });
     L.look(92, floor, s.day === 1 ? 'Кровать ещё тёплая. Соблазнительно, но сюжет сам себя не пройдёт.' : `Просыпаешься тут уже ` +
-      `${s.day}-й раз. Матрас помнит больше, чем ты.`, { label: 'кровать', r: 24 });
-    L.door('door', 908, floor, ['town', 'home'], 'выйти на улицу');
-    L.tip(150, 'Подойди к будильнику и нажми {use}', { if: () => !S().flags.woke });
-    L.tip(330, 'Ходить: A D или стрелки. Прыжок: {jump}', { r: 260, if: () => S().flags.woke && !S().flags.note,
-      touch: 'Веди пальцем по левой половине экрана', pad: 'Ходить: левый стик. Прыжок: {jump}' });
+      `${s.day}-й раз. Матрас помнит больше, чем ты.`, { label: 'кровать', r: 24, if: () => !!S().flags.woke });
+    // The first morning teaches two things; the door waits until both are done.
+    const ready = () => !!S().flags.woke && !!S().flags.note;
+    L.door('door', 908, floor, ['town', 'home'], 'выйти на улицу', { if: ready });
+    L.use(908, floor, 'выйти на улицу', () => think(S()
+      .flags.woke ? 'На холодильнике записка. Почерк мой. Сначала прочитать.' : 'Будильник орёт ' +
+      'на весь дом. Сначала выключить его.'), { if: () => !ready(), r: 30 });
+    L.tip(150, 'Ходить: A D или стрелки. Дойди до будильника и нажми {use}', { if: () => !S().flags.woke,
+      touch: 'Веди пальцем слева. Дойди до будильника и жми {use}', pad: 'Ходить: левый стик. Дойди до будильника и нажми {use}' });
+    L.tip(330, 'Прыжок: {jump}, рывок: {dash}. Записка на холодильнике справа', { r: 260, if: () => S().flags.woke && !S().flags.note,
+      });
     L.tip(800, 'Холодильник смотрит на тебя. {use}', { if: () => S().flags.woke && !S().flags.note });
   },
 };

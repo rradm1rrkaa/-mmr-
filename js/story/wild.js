@@ -1,5 +1,5 @@
 import { say, ask, think, mine } from '../ui/talk.js';
-import { flag, S } from './state.js';
+import { flag, S, nth, days } from './state.js';
 import { drift } from './town.js';
 import { bossRoom } from './arena.js';
 import { Stuffy, Troll, Rex } from '../game/bosses.js';
@@ -131,7 +131,8 @@ export const cave = {
     L.spot('cat', 1780, 640);
     if (!f.catFound) { L.npc('floppa', 1780, { y: 640, verb: 'поговорить с котом', talk: meetCat, quest: () => (S()
       .flags.nyura ? '!' : '') }); L.light(1780, 600, 150, '#ffcf87', 0.9); }
-    L.look(60, 360, 'На стене отметки роста. Самая нижняя подписана: «Внучка, 1 января». Рядом зачёркнуто и поправлено: «31 декабря».', {
+    L.prop('marks', 140, 356); L.look(140, 360,
+      'На стене отметки роста. Самая нижняя подписана: «Внучка, 1 января». Рядом зачёркнуто и поправлено: «31 декабря».', {
       label: 'отметки на стене', r: 22 });
   },
 };
@@ -177,7 +178,7 @@ export const archive = {
     bossRoom(L, { box: { x0: 1268, x1: 2058, floor: 380, ceil: 90 }, zone: [1320, 200], gates: [L.gate(1248, 280, 16, 100)], song: 'doc',
       mmr: 40,
       async before(w, b) {
-        await say('stuffy', 'Кхм. Вы опоздали на триста девяносто восемь дней. И дверь надо закрывать, а не «закрыть».', { keep: true });
+        await say('stuffy', `Кхм. Вы опоздали на ${days(nth())}.` + ' И дверь надо закрывать, а не «закрыть».', { keep: true });
         const n = await ask('stuffy', 'Вы, вероятно, за шестернёй. Так вот, технически это зубчатое колесо.', ['Ты прав',
           'Отдай шестерню, душнила']);
         f.polite = n === 0;
