@@ -25,14 +25,14 @@ export const hud = {
       hearts: el('div.hearts'), ult: el('i'), buffs: el('div.hud-buffs'), gifts: el('span'), mmr: el('span'), clock: el('span'),
         goal: el('div.hud-goal'),
       arms: el('div.hud-arms'), line: el('div.hud-line'), items: el('div.hud-items'), toasts: el('div.toasts'), boss: el('div.boss', {
-        hidden: true }), extra: el('div'),
+        hidden: true }), extra: el('div'), friends: el('div.pals'),
     };
     n.bar = el('div.bar', n.ult);
     n.clockRow = el('div.n', n.clock);
     root().replaceChildren(
       el('div.hud-me', el('div.mug', face(hero.id, hero.ny)), n.hearts, n.bar, n.buffs),
       el('div.hud-top', el('div.n', n.gifts, pic(gift(0))), el('div.n', n.mmr, pic(item('mmr'))), n.clockRow, n.extra),
-      n.goal, n.line, n.arms, n.items, n.boss, n.toasts,
+      n.goal, n.friends, n.line, n.arms, n.items, n.boss, n.toasts,
     );
     root().hidden = false;
   },
@@ -73,6 +73,8 @@ export const hud = {
     });
     this.set('boss', info.boss || null, v => { n.boss.hidden = !v; if (v) n.boss.replaceChildren(el('div', v[0]), el('div.bar', el('i', {
       style: { width: `${v[1]}%` } }))); });
+    this.set('friends', info.friends || [], v => n.friends.replaceChildren(...v.map(([name, id, hp, score]) => el('div.pal', face(id,
+      false, 40), el('div', el('span', name), el('div.bar', el('i', { style: { width: `${hp}%` } }))), el('b.lemon', String(score))))));
     this.set('extra', info.extra || '', v => n.extra.replaceChildren(...(v ? [].concat(v).map(t => el('div.n', t)) : [])));
   },
   toast(text, icon, cls = '') {

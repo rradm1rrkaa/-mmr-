@@ -87,7 +87,7 @@ class Road {
   constructor() {
     Object.assign(this, { id: 'runner', w: 1e9, h: 1e6, endless: true, ground: true, solids: [], plats: [], ladders: [], walls: [],
       props: [], lights: [], uses: [], npcs: [], foes: [], items: [], zones: [],
-      tips: [], snow: 0.8, wind: -60, amb: null, sky: 'forest', pits: [], skyY: 0, built: 0 });
+      tips: [], fakes: [], snow: 0.8, wind: -60, amb: null, sky: 'forest', pits: [], skyY: 0, built: 0 });
   }
   pitAt(x) { return this.pits.find(p => x > p.x && x < p.x + p.w); }
   groundAt(x) { return this.pitAt(x) ? 1e5 : BASE; }

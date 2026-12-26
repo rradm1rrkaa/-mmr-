@@ -24,6 +24,7 @@ export class Foe {
         dead: false, ...o.extra });
     this.y0 = y;
     this.fly = !!d.fly;
+    if (this.big) { this.w *= this.big; this.h *= this.big; }
   }
   /** Shared part: statuses, target choice, gravity, contact damage. */
   update(w, dt) {
@@ -211,7 +212,7 @@ export class Foe {
     w.shadow(this.x, this.y, this.w * 0.5, this.fly);
     cx.save();
     cx.translate(x + (this.st === 'lit' ? Math.round(Math.sin(this.age * 60)) : 0), y + (this.kind === 'bat' ? 6 : 1));
-    if (this.dir < 0) cx.scale(-1, 1);
+    cx.scale((this.dir < 0 ? -1 : 1) * (this.big || 1), this.big || 1);
     cx.drawImage(im, -im.width >> 1, -im.height);
     cx.restore();
     if (this.kind === 'beetle') { st.light(x, y - 24, 70, '#8fe8ff', 0.7); st.glow(x, y - 26, 26, '#4fd6a8', 0.4); }

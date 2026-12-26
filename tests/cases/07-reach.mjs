@@ -7,7 +7,8 @@ const flood = async ([place, spot, extra]) => {
     s.gears = { a: 1, b: 1, c: 1 }; s.memory = {};
   mmr.story.go(place, spot, true);
   const w = mmr.story.world, h = w.me, L = w.level, dt = 1 / 60, seen = new Set(), been = new Set(), queue = [];
-  w.foes = []; w.bosses = []; w.noise = () => {}; if (w.nb) w.nb.away = true; w.sfx = () => {}; w.puff = () => {}; w.print = () => {}; w.zones = [];
+  w.foes = []; w.bosses = []; w.noise = () => {}; if (w.nb) w.nb.away = true; w.sfx = () => {}; w.puff = () => {}; w.print = () => {};
+    w.zones = [];
     w.calm = true; h.st.dash = 1; h.pet = null;
   const items = w.items.filter(i => !i.deco && !i.fall), targets = [...items.map(i => ({ n: `${i.kind} ${i.id}`, x: i.x, y: i.y,
     r: 40 })), ...w.uses.filter(u => !u.if || u.if()).map(u => ({ n: u.label, x: u.x, y: u.y, r: Math.max(26, u.r) })),

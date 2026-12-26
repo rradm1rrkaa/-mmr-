@@ -27,7 +27,7 @@ export const LINES = [
 ];
 export const nextLine = last => pick(LINES.filter(l => l !== last));
 
-const paint = (m, s, st) => {
+export const paintLine = (m, s, st) => {
   const big = s.big || 1;
   m.translate(st.sx(s.x), st.sy(s.y));
   let a = Math.atan2(s.vy, s.vx);
@@ -43,7 +43,7 @@ export function throwLine(w, h, a, line, pow, base) {
     kind: 'word', team: h.team, owner: h, x: h.x + Math.cos(b) * 22, y: h.muzzleY + Math.sin(b) * 18,
     vx: Math.cos(b) * 380 * (line.speed || 1), vy: Math.sin(b) * 380 * (line.speed || 1), g: line.mine ? 520 : 0, r: 9 * (line.big || 1),
       life: 1.5,
-    kick: 60, a: b, ...line, dmg, paint, ...extra,
+    kick: 60, a: b, ...line, dmg, paint: paintLine, ...extra,
   });
   if (line.burst) for (let i = 0; i < line.burst; i++) w.later(i * 0.09, () => go(a + rnd(-0.05, 0.05)));
   else go(a);
@@ -65,7 +65,7 @@ export function lineHit(w, s, foe) {
     for (let i = 0; i < s.rain; i++) {
       w.later(0.12 + i * 0.09, () => w.shot({ kind: 'word', code: 'at Main.java', team: s.team, owner: s.owner, x: x + rnd(-24, 24),
         y: y - i * 10, vx: 0, vy: 380, g: 200, r: 9,
-        dmg: s.dmg * 0.7, life: 1.2, c: s.c, paint, kick: 20 }));
+        dmg: s.dmg * 0.7, life: 1.2, c: s.c, paint: paintLine, kick: 20 }));
     }
   }
   if (s.fork && !s.used) {
@@ -73,7 +73,7 @@ export function lineHit(w, s, foe) {
     for (let i = 0; i < s.fork; i++) {
       const a = i / s.fork * TAU + rnd(0.6);
       w.shot({ kind: 'word', code: 'Thread', team: s.team, owner: s.owner, x: s.x, y: s.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300,
-        r: 8, dmg: s.dmg * 0.8, life: 0.6, c: s.c, paint, skip: foe, kick: 30 });
+        r: 8, dmg: s.dmg * 0.8, life: 0.6, c: s.c, paint: paintLine, skip: foe, kick: 30 });
     }
   }
   if (s.grow) { s.owner.grown = Math.min(8, (s.owner.grown || 0) + 1); s.dmg += s.owner.grown; w.pop(s.x, s.y - 14,

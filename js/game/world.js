@@ -160,7 +160,7 @@ export class World {
     if (!o.quiet) this.sfx('hit', f.x);
     if (f.hp <= 0) this.kill(f, o);
   }
-  hitHero(h, dmg, o) { h.hurt(dmg, o.x, o.owner?.name || '', null, o); }
+  hitHero(h, dmg, o) { h.lastBy = o.owner; h.hurt(dmg, o.x, o.owner?.name || '', null, o); }
   /** Many small hits on one enemy melt into a single growing number. */
   number(f, dmg) {
     const p = f.numb;
@@ -196,7 +196,8 @@ export class World {
     const near = f => dist(x, y, f.x, f.y - f.h / 2) < r + f.w / 2;
     if (dmg > 0) {
       for (const f of this.targets(team === 'all' ? 'nobody' : team)) if (near(f)) {
-        if (f.info) f.hurt(dmg, x, o.name || 'Взрыв'); else this.damage(f, dmg, { x, y, kick: 260, blast: true, owner: o.owner });
+        if (f.info) { f.lastBy = o.owner; f.hurt(dmg, x, o.name || 'Взрыв'); } else this.damage(f, dmg, { x, y, kick: 260, blast: true,
+          owner: o.owner });
       }
     }
     for (const s of this.level.solids) if (s.crack && !s.off && x + r > s.x && x - r < s.x + s.w && y + r > s.y

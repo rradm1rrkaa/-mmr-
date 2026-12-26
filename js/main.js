@@ -13,14 +13,18 @@ import { story } from './story/scene.js';
 import { watchers } from './game/progress.js';
 import { hud } from './ui/hud.js';
 import { item } from './art/gear.js';
+import { touchFrame } from './ui/touch.js';
 import './story/title.js';
 import './modes/runner.js';
+import './modes/claw.js';
+import './modes/net.js';
 
 const boot = document.getElementById('boot'), bar = boot.querySelector('b'), label = document.getElementById('boot-text');
 const query = new URLSearchParams(location.search);
 app.manual = query.has('test');
 app.scenes.story = story;
 app.frozen = () => ui.paused;
+app.before.push(touchFrame);
 app.before.push(() => { ui.update(); if (input.pressed('mute')) { save.settings.mute = !save.settings.mute; volumes();
   hud.toast(save.settings.mute ? 'Звук выключен' : 'Звук включён'); } });
 watchers.push(({ got, rank }) => {
@@ -55,17 +59,24 @@ async function run() {
   const id = HEROES[save.hero].png && save.ny ? `${save.hero}_ny` : save.hero;
   await sheet(id).load(['idle']);
   bar.style.width = '80%';
-  await goto('title', {}, true);
+  await goto(query.has('room') ? 'net' : 'title', {}, true);
   bar.style.width = '100%';
   boot.hidden = true;
   app.ready = true;
   sheet(id).load().catch(() => {});
 }
+let drawn = 0;
 if (app.manual) {
   import('./game/bots.js').then(m => { window.mmr.bots = m.bots; });
   window.mmr = { app, save: () => save, view, ui, talk, input, story, goto, play, music, tick, draw, flush, NS, pic,
     /** Turn time by hand: n steps of dt seconds, without waiting for frames. */
-    step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); },
+    step(n = 1, dt = 1 / 60) {
+      for (let i = 0; i < n; i++) {
+        tick(dt);
+        // Drawing is part of the game: now and then it runs in every test, so a broken picture cannot hide.
+        if (++drawn % 90 === 0) draw();
+      }
+    },
     seed(n) { let s = n >>> 0; Math.random = () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } };
 }

@@ -10,12 +10,15 @@ export function el(spec, props, ...kids) {
   if (cls.length) n.className = cls.join(' ');
   if (props && (props.nodeType || typeof props !== 'object' || Array.isArray(props))) { kids.unshift(props); props = null; }
   for (const [k, v] of Object.entries(props || {})) {
-    if (k === 'style') Object.assign(n.style, v); else if (k.startsWith('on')) n[k] = v; else if (k in n && k !== 'list') n[k] = v;
+    if (k === 'style') for (const [a, b] of Object.entries(v)) { if (a.startsWith('--')) n.style.setProperty(a, b); else n.style[a] = b;
+      } else if (k.startsWith('on')) n[k] = v; else if (k in n && k !== 'list') n[k] = v;
       else n.setAttribute(k, v);
   }
   for (const k of kids.flat(9)) if (k !== null && k !== undefined && k !== false) n.append(k.nodeType ? k : String(k));
   return n;
 }
+/** Replace the content of a node, skipping empty places. */
+export const fill = (n, ...kids) => n.replaceChildren(...kids.flat(9).filter(k => k !== null && k !== undefined && k !== false));
 export function btn(label, onclick, cls = '', props = {}) {
   return el(`button.btn${cls ? `.${cls.split(' ').join('.')}` : ''}`, { type: 'button', ...props, onclick: e => { sfx('click');
     onclick?.(e); }, onmouseenter: () => sfx('hover') }, label);
@@ -55,6 +58,7 @@ export const ui = {
   update() {
     document.documentElement.classList.toggle('keys', input.device === 'pad');
     const s = ui.top;
+    input.menu = !!s;
     if (!s) return;
     if (s.keys?.()) return;
     if (input.pressed('pause')) { if (s.back) { sfx('back'); s.back(); } return; }

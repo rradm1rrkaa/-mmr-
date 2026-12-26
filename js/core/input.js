@@ -18,7 +18,8 @@ const NICE = {
 export const keyName = code => NICE[code] || (code || '').replace(/^Key|^Digit/, '');
 
 export const input = {
-  held: {}, hit: {}, let: {}, mouse: { x: 0, y: 0, seen: false }, aim: null, stick: { x: 0, y: 0 }, device: 'keys', any: false, wheel: 0,
+  held: {}, hit: {}, let: {}, mouse: { x: 0, y: 0, seen: false }, aim: null, stick: { x: 0, y: 0 }, device: 'keys', menu: false,
+    any: false, wheel: 0,
   down(a) { return !!this.held[a]; },
   pressed(a) { return !!this.hit[a]; },
   released(a) { return !!this.let[a]; },
@@ -100,7 +101,9 @@ export function pollPad() {
   pad.buttons.forEach((b, i) => {
     if (b.pressed !== !!was[i]) {
       if (b.pressed) input.device = 'pad';
-      if (BUTTONS[i]) input.set(BUTTONS[i], b.pressed);
+      // In windows the cross walks between buttons, in the game it changes weapons and items.
+      const a = input.menu && i > 13 ? (i === 14 ? 'left' : 'right') : input.menu && i === 1 ? 'pause' : BUTTONS[i];
+      if (a) input.set(a, b.pressed);
       was[i] = b.pressed;
     }
   });
