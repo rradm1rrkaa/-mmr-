@@ -186,7 +186,7 @@ prop('portrait', 44, 54, (q, o) => { q.r(0, 0, 44, 54, C.gold).r(3, 3, 38, 48, '
 prop('harness', 80, 40, q => { q.l(4, 6, 40, 30, '#7a4a30', 4).l(40, 30, 76, 6, '#7a4a30', 4); for (let i = 0; i < 7; i++) q.e(8 + i * 11,
   10 + Math.sin(i / 6 * Math.PI) * 20, 4, 4, C.gold).p(8 + i * 11, 12 + Math.sin(i / 6 * Math.PI) * 20, C.line); q.out(); });
 prop('grandclock', 48, 128, q => { q.rr(4, 8, 40, 118, '#5a3b2c', 2).poly([2, 10, 24, 0, 46, 10], '#7a5038').e(24, 28, 14, 14, C.gold)
-  .e(24, 28, 11, 11, '#f6efcf').l(24, 28, 19, 20, C.line, 2).l(24, 28, 23, 19, C.line, 2).r(12, 50, 24, 62, '#2a1c1c').out(); }, {
+  .e(24, 28, 11, 11, '#f6efcf').l(24, 28, 16, 25, C.line, 2).l(24, 28, 23, 21, C.line, 2).r(12, 50, 24, 62, '#2a1c1c').out(); }, {
   anim(cx, x, y, t) { const a = Math.sin(t * 3) * 0.24; cx.strokeStyle = C.gold; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x + 24,
   y + 52); cx.lineTo(x + 24 + Math.sin(a) * 40, y + 52 + Math.cos(a) * 40); cx.stroke(); cx.fillStyle = C.lemon;
   cx.fillRect(Math.round(x + 21 + Math.sin(a) * 42), Math.round(y + 89 + Math.cos(a) * 4), 7, 7); } });
@@ -299,3 +299,14 @@ prop('roof', 960, 80, q => {
       Math.round(y - 4 - k * 52), s, s); }
   cx.globalAlpha = 1;
 } });
+/** Things that change from day to day in the hero's street, and the wall in the cave where somebody was measured. */
+prop('notches', 92, 26, q => {
+  for (let i = 0; i < 5; i++) { for (let k = 0; k < 4; k++) q.l(4 + i * 18 + k * 3, 4, 4 + i * 18 + k * 3, 18, '#e9dfc9', 2);
+    q.l(1 + i * 18, 16, 16 + i * 18, 6, '#e9dfc9', 2); }
+});
+prop('snownote', 150, 18, () => {}, { text: () => [['привет, это снова ты', 6, 13, '#4f6fb4']] });
+prop('marks', 44, 92, q => {
+  q.r(20, 4, 2, 86, '#cfe0f7');
+  for (const [y, w] of [[86, 14], [72, 18], [58, 14], [44, 18], [30, 14], [16, 20]]) q.r(21 - w / 2, y, w, 2, C.white);
+  q.r(6, 10, 28, 2, '#ff8a8a').e(36, 86, 3, 3, C.lemon);
+});

@@ -21,7 +21,7 @@ class Title {
     play('title');
     const now = new Date();
     if (now.getHours() === 23 && now.getMinutes() === 48) egg('midnight');
-    this.onSky ||= e => { if (app.scene === this && e.target === view.cv && Math.hypot(e.clientX / innerWidth - this.moonAt[0],
+    this.onSky ||= e => { if (app.scene === this && !e.target.closest?.('.btn') && Math.hypot(e.clientX / innerWidth - this.moonAt[0],
       e.clientY / innerHeight - this.moonAt[1]) < 0.06) egg('moon'); };
     addEventListener('pointerdown', this.onSky);
   }
@@ -52,9 +52,10 @@ class Title {
     w.camTo = { x: view.portrait ? 2470 : 2566 - view.vw * 0.25 + Math.sin(t * 0.05) * 14, y: 640 + (view.portrait ? view.vh * 0.2 : 0),
       dir: 1 };
     w.peaceful = true;
-    const hour = 18.6 + Math.sin(t * 0.015) * 1.8, k = (hour - 16.5) / 16.5;
+    // The title stands at the hour where the whole city is stuck; the moon is beside the menu, not behind it.
+    const hour = 23.55 + Math.sin(t * 0.02) * 0.24, k = (hour - 16.5) / 16.5;
     this.moonAt = [0.08 + 0.84 * k, 0.56 - Math.sin(k * Math.PI) * 0.42];
-    w.draw(st, 18.6 + Math.sin(t * 0.015) * 1.8, t);
+    w.draw(st, hour, t);
   }
 }
 app.scenes.title = new Title();

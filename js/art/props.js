@@ -167,7 +167,7 @@ prop('clock', 210, 306, q => {
     37, '#f6efcf').e(99, 148, 30, 30, '#fbf6dd');
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; q.l(105 + Math.cos(a) * 34, 156 + Math.sin(a) * 34,
     105 + Math.cos(a) * 40, 156 + Math.sin(a) * 40, '#3a2c3a', i % 3 ? 2 : 4); }
-  q.l(105, 156, 105 + Math.sin(-0.63) * 36, 156 - Math.cos(-0.63) * 36, C.line, 3).l(105, 156, 105 + Math.sin(-0.1) * 23,
+  q.l(105, 156, 105 + Math.sin(-1.2566) * 36, 156 - Math.cos(-1.2566) * 36, C.line, 3).l(105, 156, 105 + Math.sin(-0.1) * 23,
     156 - Math.cos(-0.1) * 23, C.line, 5).e(105, 156, 4, 4, C.red);
   for (const x of [42, 150]) pane(q, x, 244, 18, 28, true, '#2b3357');
   q.e(105, 254, 25, 26, C.line).r(80, 254, 50, 52, C.line).e(105, 254, 21, 22, '#5a3b2c').r(84, 254, 42, 52, '#5a3b2c').r(104, 232, 2, 74,
@@ -446,5 +446,5 @@ prop('bookshelf', 72, 70, q => { q.r(0, 0, 72, 70, '#6f4a36').r(3, 3, 66, 64, '#
 prop('poster', 40, 52, (q, o) => { q.r(0, 0, 40, 52, o.c || C.navy).r(2, 2, 36, 48, light(o.c || C.navy, 0.12)).r(8, 14, 24, 20, C.gold)
   .poly([20, 12, 32, 34, 8, 34], C.lemon); }, { text: o => [[o.t || 'MMR', (o.t || 'MMR').length > 4 ? 2 : 9, 46, C.white]] });
 prop('exit', 50, 92, (q, o) => gate(q, 5, 5, 40, 87, o.c || '#2f6f7b'));
-prop('wallclock', 34, 34, q => q.e(17, 17, 15, 15, C.line).e(17, 17, 13, 13, C.white).l(17, 17, 11, 9, C.line, 2).l(17, 17, 16, 10,
+prop('wallclock', 34, 34, q => q.e(17, 17, 15, 15, C.line).e(17, 17, 13, 13, C.white).l(17, 17, 7.5, 14, C.line, 2).l(17, 17, 16, 10,
   C.line, 2).e(17, 17, 2, 2, C.red));

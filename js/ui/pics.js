@@ -73,8 +73,8 @@ export function figureCanvas(id, ny, frame = 'idle', k = 3) {
 
 const board = (w, h, draw) => sprite(`icon:${draw.name}`, w, h, draw);
 export const icons = {
-  story: () => board(40, 40, function story(q) { q.e(20, 20, 17, 17, C.gold).e(20, 20, 14, 14, '#f6efcf').l(20, 20, 13, 10, C.line, 3)
-    .l(20, 20, 18, 7, C.line, 2).e(20, 20, 2.5, 2.5, C.red); for (let i = 0; i < 12; i++) q.p(20 + Math.cos(i / 6 * Math.PI) * 11.5,
+  story: () => board(40, 40, function story(q) { q.e(20, 20, 17, 17, C.gold).e(20, 20, 14, 14, '#f6efcf').l(20, 20, 19, 12, C.line, 3)
+    .l(20, 20, 9.5, 16.5, C.line, 2).e(20, 20, 2.5, 2.5, C.red); for (let i = 0; i < 12; i++) q.p(20 + Math.cos(i / 6 * Math.PI) * 11.5,
     20 + Math.sin(i / 6 * Math.PI) * 11.5, C.line); q.out(); }),
   net: () => board(44, 40, function net(q) { q.e(13, 12, 7, 7, '#ff9a9a').rr(4, 20, 18, 16, C.red, 3).e(31, 12, 7, 7, '#a9c8ff').rr(22,
     20, 18, 16, '#3f7fd8', 3).e(22, 8, 4, 4, C.white).out(); }),
