@@ -10,8 +10,9 @@ const walk = (kind, pick, all, hero) => async ({ open, check, note }) => {
     hp: mmr.story.world?.me.hp, steps: R.steps }; } }, all);
   check(!r.error, `${r.error}\n    ${(r.tail || []).join(' | ')} (шагов ${r.steps})`);
   check(r.endings[kind] === 1, JSON.stringify(r));
-  note(`пешком через ${r.places} мест за ${r.minutes} мин игры, поражений ${r.deaths}, сосед поймал ${r.caught} ` +
-    `раз${r.falls.length ? `\n    где падал: ${r.falls.join('; ')}` : ''}`);
+  note(`пешком через ${r.places} мест за ${r.minutes} мин игры, поражений ${r.deaths}, сосед поймал ${r.caught} раз; ` +
+    `у человека это около ${r.human} мин, ${r.gifts} подарков и ${r.mmr} MMR в минуту${r.falls.length ? `
+    где падал: ${r.falls.join('; ')}` : ''}`);
 };
 export default {
   'пешком от будильника до концовки «Первое января», все пять воспоминаний': walk('remember', 'Показать деду', true, 'teacher'),

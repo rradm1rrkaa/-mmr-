@@ -1,6 +1,6 @@
 import { save, commit } from '../core/save.js';
 import { app, goto } from '../core/app.js';
-import { input } from '../core/input.js';
+import { input, hintKey } from '../core/input.js';
 import { Level } from '../game/level.js';
 import { World } from '../game/world.js';
 import { Hero, IDLE } from '../game/hero.js';
@@ -11,7 +11,7 @@ import { ARMS } from '../data/stuff.js';
 import { hud } from '../ui/hud.js';
 import { ui, el, btn } from '../ui/dom.js';
 import { talk, think, hush } from '../ui/talk.js';
-import { item, arm } from '../art/gear.js';
+import { item, arm, gift } from '../art/gear.js';
 import { play, music } from '../core/music.js';
 import { sfx, hum } from '../core/audio.js';
 import { newStory, S, START, EDGE, goals, firstStep, MEMORIES, memories } from './state.js';
@@ -35,6 +35,7 @@ class StoryScene {
   get hard() { return LEVELS[save.settings.level]?.k ?? 1; }
   get snowDay() { return isSnowDay(); }
   get giftK() { return this.snowDay ? 2 : 1; }
+  get hour() { return S().hour; }
   async enter({ fresh = false, resume = null } = {}) {
     if (!save.story || fresh) save.story = newStory();
     await sheet(HEROES[save.hero].png && save.ny ? `${save.hero}_ny` : save.hero).load();
@@ -121,7 +122,9 @@ class StoryScene {
   }
   look(text) { return think(text); }
   quest(text) { sfx('quest'); hud.toast(text, item('page')); }
-  gain(id, name) { sfx('secret'); hud.toast(name, item(id)); commit(); }
+  /** Every finished errand is paid: a story played straight earns about as much per minute as the other modes. */
+  gain(id, name, n = 70) { sfx('secret'); addGifts(n * this.giftK); earn(n / 2, name); hud.toast(`${name}. +${n * this.giftK} подарков`,
+    item(id)); commit(); }
   giveArm(kind) {
     const old = this.world.me.take(kind);
     hud.toast(ARMS[kind].name, arm(kind));
@@ -137,7 +140,8 @@ class StoryScene {
     sfx('secret');
     this.world.flash(0.3);
     hud.toast(`Воспоминание ${memories()} из 5: ${MEMORIES[id].name}`, item('photo'));
-    earn(30, 'воспоминание');
+    addGifts(40 * this.giftK);
+    earn(40, 'воспоминание');
     think(MEMORIES[id].text);
     commit();
   }
@@ -169,13 +173,13 @@ class StoryScene {
   hint(kind) {
     if (this.hinted?.[kind]) return;
     (this.hinted ||= {})[kind] = 1;
-    if (kind === 'snow') hud.toast('Снежки кончились. Ищи сугроб и держи E', arm('snow'));
+    if (kind === 'snow') hud.toast(`Снежки кончились. Ищи сугроб и держи ${hintKey('use') || '«Действие»'}`, arm('snow'));
   }
 
   // ---- events of the world -------------------------------------------------------------------------
   onKill(f) { if (f.barren) return; save.stats.kills++; earn(f.d?.mmr || 5); if (f.key) this.taken.push(f.key); }
   onGift(n, h, i) {
-    if (!save.stats.gifts) hud.toast('Подарки это валюта. Тратить можно в ларьке у Геннадия', item('token'));
+    if (!save.stats.gifts) hud.toast('Подарки тут вместо денег. Тратить можно в ларьке у Геннадия', gift(0));
     addGifts(n); if (i.key >= 0) this.taken.push(i.key); }
   onArm(i) { if (i.key >= 0) this.taken.push(i.key); }
   onUse(i) { if (i.key >= 0) this.taken.push(i.key); }
@@ -229,6 +233,7 @@ class StoryScene {
     const h = w.me;
     if (h.lock > 0 && h.lock !== Infinity) h.lock = Math.max(0, h.lock - dt);
     w.safe = talk.busy || this.running;
+    w.speech = talk.busy;
     const free = !talk.busy && !ui.open && !this.moving && !this.running;
     if (free) {
       if (input.pressed('pause')) { this.pack(); openPause(this); return; }

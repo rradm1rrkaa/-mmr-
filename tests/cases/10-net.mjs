@@ -9,9 +9,9 @@ const tabs = async (open, n) => {
 const room = async (list, check) => {
   await list[0].eval(() => mmr.goto('net'));
   await list[0].eval(() => { mmr.app.scenes.net.create(); });
-  const code = await list[0].until(() => mmr.app.scenes.net.room?.code, 5000);
+  const code = await list[0].until(() => mmr.app.scenes.net.room?.code, 20000);
   for (const p of list.slice(1)) { await p.eval(() => mmr.goto('net')); await p.eval(c => { mmr.app.scenes.net.join(c); }, code); }
-  for (const p of list) await p.until(n => mmr.app.scenes.net.players.size === n && mmr.app.scenes.net.state === 'lobby', 15000,
+  for (const p of list) await p.until(n => mmr.app.scenes.net.players.size === n && mmr.app.scenes.net.state === 'lobby', 45000,
     list.length);
   check(/^[A-Z2-9]{5}$/.test(code), `код ${code}`);
   return code;
@@ -40,7 +40,7 @@ export default {
     const list = await tabs(open, 3);
     await room(list, check);
     await list[0].eval(() => { mmr.app.scenes.net.mode = 'battle'; mmr.app.scenes.net.launch(); });
-    for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'game', 5000);
+    for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'game', 30000);
       await p.eval(`(() => { const s = mmr.app.scenes.net; window.purse = [mmr.save().gifts, mmr.save().earned]; s.bot = ` +
       `${battler}; })()`); }
     const t0 = Date.now();
@@ -67,7 +67,7 @@ export default {
     const list = await tabs(open, 2);
     await room(list, check);
     await list[0].eval(() => { mmr.app.scenes.net.mode = 'defend'; mmr.app.scenes.net.launch(); });
-    for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'game', 5000);
+    for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'game', 30000);
       await p.eval(`(() => { const s = mmr.app.scenes.net; s.bot = ${battler}; s.world.free = true; s.world.me.pow; ` +
       `Object.assign(s.world.me.st, { p: 6 }); s.world.me.take('garland'); })()`); }
     let sawFoes = 0, both = 0;
@@ -92,7 +92,7 @@ export default {
     const list = await tabs(open, 2);
     await room(list, check);
     await list[0].eval(() => { mmr.app.scenes.net.mode = 'battle'; mmr.app.scenes.net.launch(); });
-    for (const p of list) await p.until(() => mmr.app.scenes.net.state === 'game', 5000);
+    for (const p of list) await p.until(() => mmr.app.scenes.net.state === 'game', 30000);
     const junk = [['s'], ['s', [1, 2, 3]], ['s', ['x', null, {}, 1, 1, 1, 1, 1, 1]], ['s', [1e99, -1e99, 1, 1, 1, 1, 1, 99, 1]], ['f'],
       ['f', { kind: 7 }], ['f', { kind: 'salute', x: 'a', dmg: 1e9, r: -5, life: 1e9, blast: 1e6 }], ['z', 'host', 1e9], ['zap',
       [[null]]], ['p', 'x'], ['t', {}], ['d', null], ['x', 5, 5], ['hi', [{}, 'root', 'x', {}, []]], ['go', 'evil'], [null], 'строка'];

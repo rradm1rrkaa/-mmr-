@@ -202,9 +202,19 @@ export const robot = `(async () => {
       'комод') : sneak([[1094, 0]], 'подвал'))];
     return ['roof', f.dedDown ? 'механизм' : boss];
   }
+  /** What a person would get per minute: moves are 1.7 times slower than the robot's, every line is read for four seconds. */
+  const income = ([g, m, boxes]) => {
+    const s = mmr.save(), lines = mmr.talk.log.filter(t => t[0] !== '>').length, min = R.steps / 3600 * 1.7 + lines * 4 / 60;
+    return { human: Math.round(min), gifts: Math.round((s.gifts - g + (s.box - boxes) * 330) / min),
+      mmr: Math.round((s.earned - m) / min) };
+  };
   R.search = search;
   R.play = async all => {
+    const K = await import('./js/data/calendar.js');
+    let day = 20000; while (K.isSnowDay(day)) day++; K.clock.fake = day; // an ordinary day: no double gifts
     await mmr.goto('story', { fresh: true });
+    const purse = [mmr.save().gifts, mmr.save().earned, mmr.save().box];
+    mmr.talk.log.length = 0;
     const fall = mmr.story.onDeath; mmr.story.onDeath = function d(h, why) { R.log.push('ПОРАЖЕНИЕ ' + S()
       .place + ' ' + Math.round(h.x) + ',' + Math.round(h.y) + ': ' + why); return fall.call(this, h, why); };
     const caught = mmr.story.caught; mmr.story.caught = function c(...a) { R.caught++; return caught.apply(this, a); };
@@ -225,7 +235,8 @@ export const robot = `(async () => {
     }
     for (let i = 0; i < 900 && !Object.keys(mmr.save().endings).length; i++) { await rest(); mmr.step(1); }
     const falls = R.log.filter(t => t.startsWith('ПОРАЖЕНИЕ')).map(t => t.slice(10));
-    return { scene: mmr.app.name, last: R.log.slice(-5), minutes: Math.round(R.steps / 3600), falls, deaths: mmr.save().stats.deaths,
+    return { scene: mmr.app.name, last: R.log.slice(-5), minutes: Math.round(R.steps / 3600), ...income(purse), falls, deaths: mmr.save()
+      .stats.deaths,
       caught: R.caught, places: R.places.size,
       searches: R.searches, endings: mmr.save().endings, arms: Object.keys(ARMS).length };
   };

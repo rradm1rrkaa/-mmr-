@@ -1,6 +1,9 @@
+import { robot } from '../lib/walk.mjs';
+
 /** Income per minute in every mode on an ordinary day. A person is slower than a bot: `human` is how many times. */
 const run = async ({ open }) => {
   const p = await open();
+  await p.eval(robot);
   return p.eval(async () => {
     const K = await import('./js/data/calendar.js'), L = await import('./js/game/loot.js'), rest = () => new Promise(ok => setTimeout(ok,
       0));
@@ -8,22 +11,13 @@ const run = async ({ open }) => {
     const s = mmr.save(), out = {}, meter = async f => { const a = [s.gifts, s.earned]; const sec = await f(); return {
       g: (s.gifts - a[0]) / sec * 60, m: (s.earned - a[1]) / sec * 60, sec: Math.round(sec) }; };
     mmr.ui.clear(); mmr.talk.auto = () => 0; s.settings.level = 'normal';
-    out['раннер'] = await meter(async () => { await mmr.goto('runner'); const r = mmr.app.scenes.runner; let t = 0; for (let n = 0; n < 9;
-      n++) { r.begin(); r.bot = q => mmr.bots.runner(q, 2.6); while (!r.over && t < 60 * 60 * 20) { mmr.step(1); t++; } t += 60 * 4;
-      } r.bot = null; return t / 60; });
-    out['история'] = await meter(async () => {
-      let sec = 0; const human = 1.7;
-      await mmr.goto('story', { fresh: true }); const f = s.story.flags; Object.assign(f, { woke: 1, note: 1, tik: 1, sawDed: 1,
-        gun: 'mandarin' }); s.story.gears = { a: 1, b: 1, c: 1 }; s.story.items = { key: 1, crowbar: 1 };
-      for (const [place, spot, xs] of [['town', 'home', [2200, 3560, 4860]], ['forest', 'west', [1300, 2700, 4060]], ['cave', 'in', [700,
-        1200, 1800]], ['archive', 'in', [700, 1190]], ['mine', 'in', [800, 1800, 2200]]]) {
-        s.story.today = {}; s.story.hp = 0; mmr.story.go(place, spot, true); const w = mmr.story.world, h = w.me;
-        w.fallen = hh => { hh.hp = hh.maxHp; };
-        for (const x of xs) { let t = 0; h.brain = ww => mmr.bots.walker(ww, x); while (Math.abs(h.x - x) > 30 && t < 60 * 45
-          && mmr.story.world === w) { mmr.step(1); t++; if (t % 200 === 0) await rest(); } sec += t / 60 * human; }
-      }
-      s.story.gears = { b: 1, c: 1 }; return sec;
-    });
+    out['раннер'] = await meter(async () => { await mmr.goto('runner'); const r = mmr.app.scenes.runner; let t = 0; for (let n = 0;
+      n < 24; n++) { r.begin(); r.bot = q => mmr.bots.runner(q, 2.6); for (let k = 0; !r.over && k < 60 * 300; k++) { mmr.step(1); t++; }
+      t += 60 * 4; if (n % 4 === 0) await rest(); } r.bot = null; return t / 60; });
+    // The whole story on foot; boxes for bosses count at their price, a person is slower than the robot and reads the lines.
+    mmr.talk.auto = o => Math.max(0, o.findIndex(t => t.includes('Запустить часы'))); mmr.seed(11);
+    const tale = await R.play(false); out['история'] = { g: tale.gifts, m: tale.mmr, sec: tale.human * 60 };
+    mmr.talk.auto = () => 0; K.clock.fake = day;
     out['оборона'] = await meter(async () => {
       let t = 0; await mmr.goto('net'); const n = mmr.app.scenes.net; n.create(); for (let i = 0; i < 400 && n.state !== 'lobby';
         i++) await new Promise(ok => setTimeout(ok, 20)); n.mode = 'defend'; n.launch();
@@ -32,8 +26,8 @@ const run = async ({ open }) => {
       while (n.state === 'game' && t < 60 * 60 * 12) { mmr.step(1); t++; if (t % 200 === 0) await rest(); } n.bot = null;
         const wave = n.wave; await mmr.goto('title'); out.wave = wave; return t / 60 * 1.15;
     });
-    // A duel lasts about three minutes (measured in the three-tab test): one of four wins.
-    out['битва'] = { g: (290 + 3 * (120 + 5.5 * 8)) / 4 / 3.2, m: (200 + 3 * (5.5 * 14 + 6)) / 4 / 3.2, sec: 192 };
+    // The three-tab test plays real matches: about 3.9 minutes, one wins, the others get 5.7 hits on average.
+    out['битва'] = { g: (320 + 3 * (140 + 5.7 * 8)) / 4 / 3.9, m: (200 + 3 * (5.7 * 14 + 6)) / 4 / 3.9, sec: 234 };
     out.costs = { box: L.CRATES.box.cost, hero: L.CRATES.heroBox.cost, prem: L.PREMIUM, pass: L.STEP * L.LEVELS };
     K.clock.fake = null;
     return out;
