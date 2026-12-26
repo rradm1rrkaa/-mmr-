@@ -10,20 +10,36 @@ import { serve } from './server.mjs';
 const word = process.argv[2] || '', only = word === 'all' ? '' : word, began = Date.now();
 const site = await serve(), browser = await launch();
 const dir = new URL('./cases/', import.meta.url), results = [];
-const cases = [], SLOW = ['05-house', '06-monkey', '07-reach', '09-claw', '10-net', '11-devices', '12-economy', '13-sound', '14-arms'];
+const cases = [], SLOW = ['05-house', '06-monkey', '07-reach', '09-claw', '10-net', '11-devices', '12-economy', '13-sound', '14-arms',
+  '15-walk'];
 for (const f of readdirSync(dir).sort()) {
   if (!word && SLOW.some(q => f.startsWith(q))) continue;
   const m = await import(new URL(f, dir));
   for (const [name, fn] of Object.entries(m.default)) if (`${f} ${name}`.includes(only)) cases.push({ file: f.replace('.mjs', ''), name,
     fn });
 }
-const HEAVY = ['10-net', '06-monkey', '02-runner', '04-bosses', '12-economy', '11-devices', '03-story'];
+const HEAVY = ['15-walk', '10-net', '06-monkey', '02-runner', '04-bosses', '12-economy', '11-devices', '03-story'];
 cases.sort((a, b) => (HEAVY.indexOf(a.file) + 1 || 99) - (HEAVY.indexOf(b.file) + 1 || 99));
+if (!cases.length) { console.log(`Нет тестов с названием «${word}»`); await browser.close(); process.exit(1); }
+/** Drawing with a broken number shows nothing and throws nothing, so the tests listen for it. */
+const guard = () => {
+  const P = CanvasRenderingContext2D.prototype;
+  window.nans = [];
+  for (const name of ['drawImage', 'fillRect', 'fillText', 'translate', 'rotate', 'scale', 'arc', 'moveTo', 'lineTo']) {
+    const old = P[name];
+    P[name] = function draw(...a) {
+      for (let i = 0; i < a.length; i++) if (a[i] === undefined || Number.isNaN(a[i])) { if (nans.length < 4) nans.push(`${name}: ` +
+        new Error().stack.split('\n').slice(2, 4).map(s => s.replace(/.*\/js\//, '').trim()).join(' < ')); break; }
+      return old.apply(this, a);
+    };
+  }
+};
 /** A fresh page with the test switch: time stands still until the test turns it. */
 async function open(o = {}) {
   const p = await browser.page(`${site.url}?test=1${o.fresh === false ? '' : '&fresh=1'}${o.title ? '' : '&quick=1'}${o.query || ''}`, o);
   await p.until(() => window.mmr?.app.ready, 20000);
   await p.eval(() => { mmr.talk.auto = () => 0; mmr.seed(7); });
+  await p.eval(guard);
   return p;
 }
 const check = (ok, text) => { if (!ok) throw new Error(text); };
@@ -40,6 +56,8 @@ async function worker() {
       await c.fn(api);
       const errs = pages.flatMap(p => (p.allowErrors ? [] : p.errors));
       if (errs.length) throw new Error(`Ошибки в консоли: ${errs.slice(0, 3).join(' | ')}`);
+      for (const p of pages) { const bad = await p.eval(() => window.nans || []).catch(() => []);
+        if (bad.length) throw new Error(`Рисование с пустой координатой: ${bad.join(' | ')}`); }
     } catch (e) { error = e; }
     for (const p of pages) await p.close().catch(() => {});
     results.push({ ...c, error, notes });

@@ -1,5 +1,5 @@
 import { rnd, dist, pick, TAU } from '../core/util.js';
-import { write } from '../core/text.js';
+import { write, textScale } from '../core/text.js';
 import { C } from '../art/palette.js';
 
 /**
@@ -33,7 +33,7 @@ export const paintLine = (m, s, st) => {
   let a = Math.atan2(s.vy, s.vx);
   if (Math.abs(a) > Math.PI / 2) a -= Math.sign(a) * Math.PI;
   m.rotate(s.mine && s.still ? 0 : a);
-  write(m, s.code, 0, 5 * st.k, { color: s.c, k: 0.8 * big });
+  write(m, s.code, 0, 3.4 * big * textScale(), { color: s.c, k: 0.8 * big });
 };
 
 export function throwLine(w, h, a, line, pow, base) {
