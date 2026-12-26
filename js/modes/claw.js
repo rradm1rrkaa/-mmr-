@@ -134,7 +134,7 @@ class Claw {
     commit();
   }
   press() {
-    if (this.st === 'idle') { if (this.pay()) { this.go('aim'); this.say('Двигай и жми. Подожди, пока перестанет качаться', 4);
+    if (this.st === 'idle') { if (this.pay()) { this.go('aim'); this.say('Двигай, дождись покоя и жми', 4);
       } } else if (this.st === 'aim') { this.go('drop'); sfx('motor'); }
   }
   go(st) { this.st = st; this.t = 0; }
@@ -295,7 +295,7 @@ class Claw {
     bulbs(cx, [...Array.from({ length: 19 }, (_, i) => [14 + i * 14, 37]), ...Array.from({ length: 13 }, (_, i) => [9, 48 + i * 14]),
       ...Array.from({ length: 13 }, (_, i) => [W - 12, 48 + i * 14])], t * (this.st === 'let' ? 4 : 1.4));
     cx.font = '12px mmr'; cx.textAlign = 'center'; cx.fillStyle = this.msgT > 0 ? C.lemon : '#ff9ae4';
-      cx.fillText(this.msgT > 0 ? this.msg.slice(0, 44) : 'Х В А Т А Й К А', W / 2, 26); cx.textAlign = 'left';
+      cx.fillText(this.msgT > 0 ? this.msg : 'Х В А Т А Й К А', W / 2, 26); cx.textAlign = 'left';
     cx.restore();
     st.light(o.x + 140, o.y + 130, 230, '#ffffff', 0.6);
     st.glow(o.x + BUTTON.x, o.y + BUTTON.y, 46, '#ffe08a', lit ? 0.5 : 0.1);

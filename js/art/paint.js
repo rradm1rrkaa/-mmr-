@@ -198,3 +198,19 @@ export function lamp(color, size = 64) {
   }
   return cv;
 }
+
+const rims = new Map();
+/** The same picture with a bright rim: the one sign of danger on the road of the runner. */
+export function rim(im, color = '#ff4a5a') {
+  if (!rims.has(im)) {
+    const cv = makeCanvas(im.width + 6, im.height + 6), cx = cv.getContext('2d');
+    for (const [a, b] of [[0, 3], [6, 3], [3, 0], [3, 6], [1, 1], [5, 1], [1, 5], [5, 5]]) cx.drawImage(im, a, b);
+    cx.globalCompositeOperation = 'source-in';
+    cx.fillStyle = color;
+    cx.fillRect(0, 0, cv.width, cv.height);
+    cx.globalCompositeOperation = 'source-over';
+    cx.drawImage(im, 3, 3);
+    rims.set(im, cv);
+  }
+  return rims.get(im);
+}

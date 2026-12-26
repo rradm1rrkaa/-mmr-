@@ -12,7 +12,7 @@ import { Foe } from '../game/foes.js';
 import { bakeSolids } from '../art/terrain.js';
 import { propArt, PROPS } from '../art/props.js';
 import '../art/props_far.js';
-import { sprite } from '../art/paint.js';
+import { sprite, rim } from '../art/paint.js';
 import { item } from '../art/gear.js';
 import { C } from '../art/palette.js';
 import { sheet } from '../art/sheets.js';
@@ -26,7 +26,7 @@ import { earn, addGifts } from '../game/progress.js';
 const BASE = 300, METER = 16;
 /** Four places replace each other every six hundred metres. */
 export const ZONES = [
-  { name: 'Лес', set: 'forest', m: 'snow', near: ['fir', 'fir', 'bush', 'fir', 'sled', 'fir', 'barrel'] },
+  { name: 'Лес', set: 'forest', m: 'snow', near: ['fir', 'fir', 'bush', 'fir', 'fir', 'lamp'] },
   { name: 'Деревня', set: 'town', m: 'snow', near: ['home', 'lamp', 'fence', 'garland', 'bench', 'lamp', 'snowhut', 'fence'] },
   { name: 'Ледяной перевал', set: 'pass', m: 'ice', near: ['icespike', 'rockbig', 'icespike', 'fir', 'rockbig'] },
   { name: 'Зимний замок', set: 'high', m: 'roof', near: ['castlewall', 'castletower', 'castlewall', 'lamp', 'banner', 'castlewall'] },
@@ -37,13 +37,20 @@ const BLOCKS = {
   snowman: { name: 'Снеговик', w: 26, h: 54, hp: 14, art: () => propArt('snowman', { wave: 1 }) },
   tree: { name: 'Ёлка', w: 26, h: 66, hp: 22, art: () => propArt('fir', { w: 50, h: 82, s: 12 }) },
   ice: { name: 'Ледяная глыба', w: 40, h: 30, hp: 40, art: () => iceBlock() },
-  drift: { name: 'Сугроб', w: 50, h: 20, hp: 30, art: () => propArt('drift', {}) },
+  barrier: { name: 'Барьер', w: 52, h: 24, hp: 30, art: () => barrier() },
   icicles: { name: 'Сосульки', w: 54, h: 120, hp: 10, hang: true, art: () => icicles() },
 };
 const iceBlock = () => sprite('run:ice', 54, 44, q => {
   q.poly([4, 43, 2, 20, 14, 5, 36, 2, 50, 16, 52, 43], '#6fc3dc').atop().poly([2, 20, 14, 5, 24, 14, 20, 43, 4, 43], '#a9e4f2').poly([14,
     5, 36, 2, 24, 14], C.white)
     .poly([36, 2, 50, 16, 52, 43, 38, 43, 24, 14], '#4a9fc8').atop(false).out('#1f4a6b').snow(3, 2);
+});
+/** Striped road barrier: nobody takes it for decor. */
+const barrier = () => sprite('run:barrier', 60, 34, q => {
+  q.r(9, 12, 5, 22, '#5a3b2c').r(46, 12, 5, 22, '#5a3b2c').r(2, 8, 56, 13, C.white).atop();
+  for (let i = -1; i < 5; i++) q.poly([4 + i * 13, 21, 11 + i * 13, 8, 18 + i * 13, 8, 11 + i * 13, 21], C.red);
+  q.atop(false).r(6, 25, 48, 5, '#d8e2f7').r(14, 25, 9, 5, C.red).r(36, 25, 9, 5, C.red).r(12, 3, 6, 6, C.gold).r(42, 3, 6, 6, C.gold)
+    .out();
 });
 const icicles = () => sprite('run:icicles', 66, 132, q => {
   q.r(0, 0, 66, 12, '#5a3b2c').r(0, 0, 66, 5, C.white).r(0, 10, 66, 2, C.line);
@@ -68,7 +75,7 @@ class Block {
     if (h.hurt(40, this.x, this.d.name) || h.has('turbo')) w.kill(this, {});
   }
   draw(cx) {
-    const im = this.d.art(), y = this.d.hang ? BASE - 47 - im.height : BASE + 3 - im.height;
+    const im = rim(this.d.art()), y = this.d.hang ? BASE - 44 - im.height : BASE + 6 - im.height;
     cx.globalAlpha = this.flash > 0.4 ? 0.6 : 1;
     cx.drawImage(im, Math.round(this.x - im.width / 2), Math.round(y));
     cx.globalAlpha = 1;
@@ -157,9 +164,9 @@ class Runner {
     this.vMax = 430 + (h.st.s - 20) * 3;
     save.runner.runs++;
     hud.build(h);
-    hud.place('Беги!', input.device === 'touch' ? 'Прыгай, приседай, собирай' : 'Пробел: прыжок (дважды: выше). S: присесть');
+    hud.place('Беги!');
     this.taught = save.runner.runs > 3;
-    if (!this.taught) L.tips.push({ x: 600, y: 150, text: '{jump}: прыжок. Дважды: выше' });
+    if (!this.taught) L.tips.push({ x: 420, r: 460, text: '{jump}: прыжок. Дважды: выше. Красный контур: опасно' });
     this.extend();
     w.camera(0);
   }
@@ -172,7 +179,7 @@ class Runner {
     const L = this.road, w = this.world, edge = w.me.x + view.vw + 420, r = this.rng;
     while (L.built < edge) {
       const gap = this.v * (1.02 + 0.5 * r.next()) + 40, x = L.built, m = x / METER, zone = L.zone(x);
-      const kinds = ['snowman', 'drift', 'ice', 'tree'];
+      const kinds = ['snowman', 'barrier', 'ice', 'tree'];
       if (m > 110) kinds.push('icicles', 'pit');
       if (m > 220) kinds.push('icicles', 'pit', 'crow', 'pair');
       if (m > 420) kinds.push('penguin', 'pair', 'combo', 'crow');
@@ -191,7 +198,7 @@ class Runner {
         w: 70 + Math.round(n * 5) * 9 } : name === 'fence' ? { s: 2 } : {};
       const im = propArt(name, o);
       L.props.push({ name, d: PROPS[name], x: Math.round(this.decorated), y: name === 'garland' ? BASE - 130 : BASE + 4 - im.height,
-        w: im.width, h: im.height, z: 0, o });
+        w: im.width, h: im.height, z: 0, o, dim: 1 });
       this.decorated += im.width + 24 + n * (z.set === 'pass' ? 190 : 90);
     }
     const past = w.cam.x - 700;
@@ -203,12 +210,14 @@ class Runner {
   }
   place(k, x) {
     const w = this.world, block = (kind, at) => w.foes.push(new Block(w, kind, at));
-    if (k === 'icicles' && !this.taught) { this.taught = true; this.road.tips.push({ x: x - 40, y: 130, text: '{down}: пригнись' }); }
+    if (k === 'icicles' && !this.taught) { this.taught = true; this.road.tips.push({ x: x - 120, r: 420,
+      text: 'Сосульки! {down}: пригнись', touch: 'Сосульки! {low}: пригнись' }); }
     if (k === 'pit') { this.road.pits.push({ x: x - 46, w: clamp(this.v * 0.36, 78, 150) }); this.arc(x - 34, 4, 78, 0);
-      } else if (k === 'pair') { block('drift', x); block(pick(['snowman', 'ice']), x + 58); this.arc(x - 6, 3, 100, 0);
+      } else if (k === 'pair') { block('barrier', x); block(pick(['snowman', 'ice']), x + 58); this.arc(x - 6, 3, 100, 0);
       } else if (k === 'combo') { block('ice', x); block('icicles', x + this.v * 0.75); } else if (k === 'crow' || k === 'penguin') {
       const f = new Foe(w, k, x + 160, k === 'crow' ? BASE - 52 : BASE, {});
       f.d = { ...f.d, dmg: 40, loot: 2 };
+      f.rimmed = true;
       f[k] = k === 'crow' ? function fly() { this.dir = -1; this.vx = -70; this.vy = Math.sin(this.age * 5) * 16;
         this.frame = Math.floor(this.age * 8) % 2 ? 'up' : ''; }
         : function slide() { this.dir = -1; this.h = 18; this.frame = 'slide'; this.vx = -90; };
