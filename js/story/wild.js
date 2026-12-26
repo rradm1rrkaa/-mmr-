@@ -109,7 +109,7 @@ export const cave = {
       380, 480, 96);
     L.prop('pond', 910, 598, { z: 1 }); L.plat(836, 528, 62, 'ice'); L.plat(926, 500, 62, 'ice');
     L.zone(812, 588, 196, 40, (w, h) => { h.hurt(12, undefined, 'Ледяная вода'); h.x = 780; h.y = 498; h.vy = 0; w.puff(900, 590, 20,
-      '#8fe8ff', 150); }, { once: false });
+      '#8fe8ff', 150); }, { once: false, hurts: true });
     L.door('in', 70, 360, ['forest', 'cave'], 'выбраться в лес');
     for (const [x, y, c] of [[200, 360, 0], [420, 430, 1], [700, 500, 2], [1150, 520, 0], [1330, 640, 1], [1560, 640, 2], [1690, 640, 0],
       [1840, 640, 3]]) L.prop('crystal', x, y + 2, { c });

@@ -1,4 +1,5 @@
 import { IDLE, G } from './hero.js';
+import { ARMS } from '../data/stuff.js';
 
 const FLOOR = 300;
 /** Would this plan survive the next second? Uses the same numbers as the real hero. */
@@ -40,8 +41,8 @@ export const bots = {
 };
 
 /** Extrapolates everything dangerous for a moment and counts how a plan would end. */
-function danger(w, plan, T = 0.72) {
-  const h = w.me, dt = 1 / 30, box = w.level.arena, floor = box.floor, v = h.speed * (plan.low ? 0.42 : 1);
+function danger(w, plan, box = w.level.arena, T = 0.72) {
+  const h = w.me, dt = 1 / 30, floor = box.floor, v = h.speed * (plan.low ? 0.42 : 1);
   let { x, y, vy, jumps } = h, ground = h.onGround, cost = 0, first = T;
   for (let t = 0; t < T; t += dt) {
     if (plan.at?.some(a => t >= a && t < a + dt)) { if (ground) { vy = -470 * Math.sqrt(h.st.jump); ground = false;
@@ -57,6 +58,7 @@ function danger(w, plan, T = 0.72) {
       || 0) * t * t / 2; if (hit(X, Y, s.rw || s.r, s.r, 5)) { cost += 10; first = Math.min(first, t); } }
     for (const s of w.shots) if (s.kind === 'fallspike') { const Y = s.y + s.vy * t + 450 * t * t; if (hit(s.x, Y, 18, 10, 4)) {
       cost += 10; first = Math.min(first, t); } }
+    for (const f of w.foes) if (f.kind === 'mine' && f.st === 'lit' && f.t + t > 0.75 && Math.hypot(x - f.x, y - 30 - f.y) < 86) cost += 3;
     for (const f of w.foes) if (!f.tame && hit(f.x + f.vx * t, f.y - f.h / 2 + f.vy * t, f.w / 2, f.h / 2, 3)) { cost += 7;
       first = Math.min(first, t); }
     for (const b of w.bosses) if (b.shown && !b.dead && !b.gone && b.bite && hit(b.x + b.vx * t,
@@ -161,5 +163,50 @@ bots.walker = (w, x) => {
     c.left = c.right = 0; } }
   if (h.slots[1] || h.slots[2]) c.slot = h.slots[1] ? 1 : 2;
   if (h.ultK >= 100 && foe) c.ult = 1;
+  return c;
+};
+
+/** The flat piece of ground around the hero: ordinary fights happen on it. */
+function ledge(w) {
+  const h = w.me, L = w.level;
+  const top = (x, y0, y1) => { let best = Infinity;
+    if (L.ground) { const g = L.groundAt(x); if (g >= y0 && g <= y1) best = g; }
+    for (const s of [...L.solids, ...L.plats]) if (!s.off && x > s.x && x < s.x + s.w && s.y >= y0 && s.y <= y1) best = Math.min(best, s.y);
+    return best; };
+  const floor = top(h.x, h.y - 6, h.y + 400), box = { floor: floor < Infinity ? floor : h.y, x0: h.x, x1: h.x };
+  for (const d of [-1, 1]) {
+    let y = box.floor, x = h.x;
+    for (let i = 0; i < 26; i++) { const n = x + d * 12, t = top(n, y - 12, y + 12);
+      if (t === Infinity || n < 10 || n > L.w - 10 || w.solidAt(n, y - 20) || w.solidAt(n, y - 50)) break; x = n; y = t; }
+    if (d < 0) box.x0 = x - 6; else box.x1 = x + 6;
+  }
+  return box;
+}
+/** An ordinary fight: keeps a distance, looks a moment ahead, aims with a lead and goes around armour. */
+bots.scout = (w, foe) => {
+  const h = w.me, c = { ...IDLE, jumpHeld: 1, slot: -1 }, plain = h.cur === 0;
+  if (bots.last && bots.lastT > w.t - 0.02 && bots.lastT <= w.t) return { ...bots.last, jump: 0, dash: 0, ult: 0, item: 0, slot: -1 };
+  const box = ledge(w), dx = foe.x - h.x, side = -Math.sign(dx) || 1, shell = foe.kind === 'beetle' && dx * foe.dir < 0
+    && h.arms.kind !== 'salute';
+  const want = shell ? foe.x - foe.dir * 74 : foe.x + side * (h.arms.kind === 'sparkler' ? 60 : foe.kind === 'mine' ? 160 : 140);
+  const room = Math.max(box.x0 + 14, Math.min(box.x1 - 14, want));
+  let best = MOVES[0], score = 1e9;
+  for (const m of MOVES) {
+    if (m.dash && h.dashCd > 0) continue;
+    if (m.at?.[0] === 0 && !h.onGround && h.jumps < 1) continue;
+    const [cost, x] = danger(w, m, box), n = cost * 40 + Math.abs(x - room) * 0.05 + (m.at ? 1.5 : 0) + (m.dash ? 3 : 0) + (m.low ? 1 : 0);
+    if (n < score) { score = n; best = m; }
+  }
+  c.left = best.dir < 0 ? 1 : 0; c.right = best.dir > 0 ? 1 : 0; c.down = best.low ? 1 : 0; c.dash = best.dash ? 1 : 0;
+  c.jump = best.at?.[0] === 0 ? 1 : 0;
+  const d = ARMS[h.arms.kind], v = d.speed || 900;
+  let X = foe.x, Y = foe.y - foe.h / 2;
+  for (let i = 0; i < 3; i++) { const t = Math.hypot(X - h.x, Y - h.muzzleY) / v; X = foe.x + foe.vx * t;
+    Y = foe.y - foe.h / 2 + (foe.fly ? foe.vy * t : 0) - (d.g || 0) * t * t / 2; }
+  c.aim = { x: X - h.x, y: Y - h.muzzleY }; c.keepAim = true; c.fire = shell && plain ? 0 : 1;
+  if (plain && (h.slots[1] || h.slots[2])) c.slot = h.slots[1] ? 1 : 2;
+  if (h.ultK >= 100) c.ult = 1;
+  if (h.hp < h.maxHp * 0.5) { const k = ['cocoa', 'mandarin', 'plaid'].find(q => h.bag[q] > 0); if (k) { h.pickItem = k; c.item = 1; } }
+  bots.last = c; bots.lastT = w.t;
   return c;
 };
