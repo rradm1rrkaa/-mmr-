@@ -240,7 +240,7 @@ class Runner {
     const w = this.world, h = w.me, L = this.road;
     if (this.over) {
       w.update(dt * 0.4, IDLE);
-      if (this.result && (input.pressed('swap') || (this.overT += dt) > 0.4 && input.pressed('jump'))) this.begin();
+      if (this.result && (input.pressed('swap') || (this.overT += dt) > 0.7 && input.pressed('jump'))) this.begin();
       return;
     }
     if (input.pressed('pause')) { openPause(this, { again: () => this.begin(), plain: true, leave: () => this.exit() }); return; }
@@ -326,7 +326,8 @@ class Runner {
       el('h2', record ? 'Новый рекорд!' : 'Приехали'), el('h1.lemon', `${fmt(m)} м`),
       el('p', `Помешал: ${why.toLowerCase()}. Подарков: ${this.gifts}, MMR: +${got}.`), el('p.dim',
         `Лучший забег: ${fmt(save.runner.best)} м`),
-      btn('Ещё раз', () => this.begin(), 'go', { 'data-first': '' }), btn(this.back === 'story' ? 'Вернуться в историю' : 'В меню',
+      btn('Ещё раз', () => { if (this.overT > 0.6) this.begin(); }, 'go', { 'data-first': '' }),
+        btn(this.back === 'story' ? 'Вернуться в историю' : 'В меню',
         () => this.exit()));
     node.append(box);
     this.result = ui.show(node, { id: 'over', pause: false, back: () => this.exit() });

@@ -56,7 +56,7 @@ node tests/server.mjs 8080
 
 ```
 node tests/run.mjs            быстрый набор до минуты: запуск, раннер, сюжет, боссы, ящики
-node tests/run.mjs all        всё, около трёх минут
+node tests/run.mjs all        всё, около пяти минут
 node tests/run.mjs 03-story   только выбранное
 node tests/show.mjs 3         показ для защиты три раза подряд, настоящими клавишами
 node tools/lint.mjs           импорты, длина строк, регистр в путях

@@ -123,7 +123,7 @@ class StoryScene {
   look(text) { return think(text); }
   quest(text) { sfx('quest'); hud.toast(text, item('page')); }
   /** Every finished errand is paid: a story played straight earns about as much per minute as the other modes. */
-  gain(id, name, n = 70) { sfx('secret'); addGifts(n * this.giftK); earn(n / 2, name); hud.toast(`${name}. +${n * this.giftK} подарков`,
+  gain(id, name, n = 40) { sfx('secret'); addGifts(n * this.giftK); earn(35, name); hud.toast(`${name}. +${n * this.giftK} подарков`,
     item(id)); commit(); }
   giveArm(kind) {
     const old = this.world.me.take(kind);
@@ -140,7 +140,7 @@ class StoryScene {
     sfx('secret');
     this.world.flash(0.3);
     hud.toast(`Воспоминание ${memories()} из 5: ${MEMORIES[id].name}`, item('photo'));
-    addGifts(40 * this.giftK);
+    addGifts(25 * this.giftK);
     earn(40, 'воспоминание');
     think(MEMORIES[id].text);
     commit();
@@ -200,15 +200,16 @@ class StoryScene {
   lost(why, mmr, boss) {
     if (this.over) return;
     this.over = true;
-    const s = S();
-    const node = el('div.screen'), end = near => { ui.hide(r); this.over = false; this.newDay(near ? boss : null); };
+    const s = S(), door = boss || (['home', 'town', 'gym'].includes(s.place) ? null : [s.place, this.lastSpot]);
+    const node = el('div.screen'), end = near => { ui.hide(r); this.over = false; this.newDay(near ? door : null); };
     node.append(el('div.panel.snowy.col', { style: { maxWidth: '620px', textAlign: 'center' } }, el('h2', 'День начинается заново'),
       el('p', why ? `Тебя победил: ${why}.` : 'Так бывает.'), el('p.dim',
         mmr ? `−${mmr} MMR. Найденное оружие осталось во вчера, всё остальное с тобой.` : 'Найденное оружие осталось во вчера, всё ' +
           'остальное с тобой.'),
       s.deaths >= 3 && save.settings.level !== 'story' ? el('p.mint', 'Тяжело? В настройках есть сложность «Просто хочу историю».') : null,
-      boss ? btn('Очнуться у двери босса', () => end(true), 'go', { 'data-first': '' }) : null, btn('Проснуться в 6:30', () => end(false),
-        boss ? '' : 'go')));
+      door ? btn(boss ? 'Очнуться у двери босса' : 'Очнуться у входа', () => end(true), 'go', { 'data-first': '' }) : null,
+        btn('Проснуться в 6:30',
+        () => end(false), door ? '' : 'go')));
     const r = ui.show(node, { id: 'lost' });
     if (talk.auto) end(!!boss);
   }
@@ -254,9 +255,14 @@ class StoryScene {
     if (this.calmT > 31) egg('still');
     if (w.level.time && !talk.busy && !this.running) {
       s.hour += dt * RATE * (w.level.time === true ? 1 : w.level.time);
-      if (s.hour > 23.5 && !this.warned) { this.warned = true; hud.toast('Скоро 23:48. День споткнётся', item('token')); }
-      if (s.hour >= EDGE) { this.warned = false; s.lastWhy = ''; this.newDay(); return; }
-      if (s.hour < 23) this.warned = false;
+      const left = (EDGE - s.hour) / RATE;
+      if (left < 125 && !this.warned) { this.warned = 1;
+        hud.toast('Вечереет. В 23:48 день начнётся заново: оружие пропадёт, сюжет останется', item('token')); }
+      if (left < 25 && this.warned === 1) { this.warned = 2; hud.toast('До 23:48 меньше минуты', item('token')); }
+      if (s.hour >= EDGE) { this.warned = 0; s.lastWhy = ''; this.newDay();
+        think('23:48. Всё мигнуло, и опять утро. Оружие осталось во вчера, а память и дела ' +
+        'со мной.'); return; }
+      if (s.hour < 20) this.warned = 0;
       this.glitch = Math.max(0, (s.hour - 23.6) * 2.4);
     }
     PLACES[s.place].update?.(this, w, dt);

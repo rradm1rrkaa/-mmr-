@@ -14,8 +14,9 @@ const QUIPS = ['Руками не трогать. Ластами можно.', '
 
 /** Gennady's stall: tabs, a mannequin that tries the thing on and an honest price. */
 export function openShop(back) {
-  let tab = deal().kind, chosen = null;
+  let tab = save.gifts < 420 ? 'use' : deal().kind, chosen = null; // an empty purse looks at what it can afford
   const money = el('span'), grid = el('div.grid'), side = el('div.try'), tabs = el('div.tabs'), doll = mannequin(270);
+  doll.dress({}); // the first tab may be food: the doll still needs somebody to show
   const list = () => (tab === 'use' ? Object.keys(USABLES) : Object.keys(KINDS[tab].table).filter(id => id !== 'teacher').sort((a,
     b) => RARITY_ORDER.indexOf(KINDS[tab].table[a].rare) - RARITY_ORDER.indexOf(KINDS[tab].table[b].rare)));
   const pickOne = id => { chosen = id; sfx('hover'); render(); };

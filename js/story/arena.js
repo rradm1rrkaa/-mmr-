@@ -34,10 +34,10 @@ function winFight(w) {
   f.gates.forEach(g => { g.off = true; });
   save.stats.bosses++;
   save.box++;
-  addGifts(60 * scene.giftK);
+  addGifts(30 * scene.giftK);
   play(w.level.music);
   earn(f.mmr, 'босс');
-  hud.toast(`Ящик за босса и ${60 * scene.giftK} подарков! Ящик ждёт в меню`, item('star'));
+  hud.toast(`Ящик за босса и ${30 * scene.giftK} подарков! Ящик ждёт в меню`, item('star'));
   if (w.me.gone) return;
   scene.run(() => f.after(w));
 }

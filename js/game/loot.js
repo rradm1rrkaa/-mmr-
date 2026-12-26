@@ -86,7 +86,7 @@ export function wear(kind, id) {
 }
 
 // ---- battle pass ---------------------------------------------------------------------------------
-export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 540, PREMIUM = 2300;
+export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 520, PREMIUM = 2300;
 const g = n => ({ gifts: n }), b = (n = 1) => ({ box: n }), t = n => ({ tokens: n }), u = (id, n = 2) => ({ use: id, n });
 export const PASS = {
   free: [g(90), u('mandarin'), b(), t(1), g(120), { pet: 'penguin' }, u('cocoa'), b(), g(150), { hero: 'zaya' }, t(2), u('petard', 3), b(),

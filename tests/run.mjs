@@ -1,6 +1,6 @@
 // Automated tests in one command.
 //   node tests/run.mjs          the quick set, under a minute
-//   node tests/run.mjs all      everything, about three minutes
+//   node tests/run.mjs all      everything, about five minutes
 //   node tests/run.mjs 03-story only the cases whose name contains the text
 import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -43,9 +43,10 @@ async function open(o = {}) {
   return p;
 }
 const check = (ok, text) => { if (!ok) throw new Error(text); };
-async function worker() {
+const CALM = ['10-net', '13-sound'], calm = cases.filter(c => CALM.includes(c.file)), busy = cases.filter(c => !CALM.includes(c.file));
+async function worker(list) {
   for (;;) {
-    const c = cases.shift();
+    const c = list.shift();
     if (!c) return;
     const t = Date.now(), pages = [], notes = [], context = await browser.context();
     const api = { site, browser, check, note: s => notes.push(s), async open(o) { const p = await open({ context, ...o }); pages.push(p);
@@ -65,7 +66,10 @@ async function worker() {
       `с)${notes.length ? `\n    ${notes.join('\n    ')}` : ''}${error ? `\n    ${error.message}` : ''}`);
   }
 }
-await Promise.all(Array.from({ length: Math.min(Math.max(4, availableParallelism() + 1), cases.length) }, worker));
+const crew = (list, n) => Promise.all(Array.from({ length: Math.min(n, list.length) }, () => worker(list)));
+await crew(busy, Math.max(4, availableParallelism() + 1));
+// These two live in real time, so they go after the others, two at a time.
+await crew(calm, 2);
 await browser.close();
 site.server.close();
 const failed = results.filter(r => r.error).length;
