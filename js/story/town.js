@@ -4,6 +4,7 @@ import { save } from '../core/save.js';
 import { gennady } from '../art/gennady.js';
 import { C } from '../art/palette.js';
 import { hud } from '../ui/hud.js';
+import { view } from '../core/view.js';
 
 import { item } from '../art/gear.js';
 
@@ -201,8 +202,11 @@ function neighborScene(L, s) {
     const me = w.me;
     if (n.away) return;
     if (!n.go && me && me.x < 1420 && w.t > 0.8) { n.go = 1; n.say = 'Рано. Ещё рано.'; n.sayT = 2.4; n.dir = 1; n.wait = 1.7; }
+    // The picture shows both the hero's door and the cellar until the neighbour is gone.
+    if (n.go && me.x < 1440) w.camTo = { x: view.vw > 560 ? 1130 : n.x + 40, y: me.y, slow: 3 }; else if (w.camTo) w.camTo = null;
     if (n.go === 1 && (n.wait -= dt) <= 0) { n.go = 2; n.dir = -1; }
-    if (n.go === 2) { n.x -= 62 * dt; n.frame = `run_${Math.floor(n.t * 6) % 4 + 1}`; if (n.x < 902) { n.away = true; w.sfx('door', n.x);
+    if (n.go === 2) { n.x -= 62 * dt; n.frame = `run_${Math.floor(n.t * 6) % 4 + 1}`; if (n.x < 902) { n.away = true; w.later(0.9, () => {
+      w.camTo = null; }); w.sfx('door', n.x);
       for (let i = 1; i < 4; i++) w.later(0.35 * i, () => w.sfx('lock', 900)); flag('sawDed'); w.later(1.2,
       () => think(mine('neighbor'))); } }
   } });
@@ -212,6 +216,11 @@ function neighborScene(L, s) {
 }
 
 export default {
+  /** Late in the evening those who have nothing more to ask go home. It happens out of sight. */
+  update(scene, w) {
+    const late = S().hour > 21;
+    for (const n of w.npcs) if (n.home && !!n.away !== late && !n.quest?.() && Math.abs(w.me.x - n.x) > view.vw * 0.7) n.away = late;
+  },
   meta: s => ({ name: 'Тихие Ёлки', w: 4920, h: 800, sky: 'town', skyY: 440, music: 'town', snow: s.day % 4 === 3 ? 1.5 : 0.9, wind: 18,
     time: true, sub: '31 декабря. Опять.' }),
   build(L, s) {
@@ -269,7 +278,8 @@ export default {
     L.prop('busstop', 1600); L.look(1600, G, 'Автобус будет в 23:49. То есть никогда.', { label: 'расписание' });
     drift(L, 1690); L.tip(1690, 'Сугроб: держи {use}, чтобы набрать снарядов', { if: () => !S().flags.scooped });
     L.prop('car', 1820); L.prop('lamp', 1900);
-    if (f.note) L.foe('snowball', 1800); L.tip(1790, 'Целься мышкой, {fire} стреляет', { if: () => !S().flags.tik });
+    if (f.note) L.foe('snowball', 1800); L.tip(1790, 'Целься мышкой, {fire} стреляет', { if: () => !S().flags.tik,
+      touch: '{fire} целится сам. Тяни от кнопки, чтобы целиться рукой', pad: 'Целься правым стиком, {fire} стреляет' });
     L.gifts(1560, 590, 4, 24, 26); L.gifts(1784, 566, 3, 24, 10);
 
     // The square
@@ -279,7 +289,9 @@ export default {
     L.npcs.push({ id: 'gennady', x: 1996, y: G - 36, talk: gena, verb: 'к Геннадию', look: false, sheet: null, scale: 0.7, draw(cx, st,
       n) { cx.drawImage(gennady(n.t % 4 < 0.12 ? 1 : n.talking ? 2 : 0), 0, 0, 50, 46, n.x - 25, n.y - 50, 50, 46); } });
     L.use(2116, G, 'сыграть в хватайку', w => w.host.claw(), { r: 26 });
-    L.npc('streamer', 2180, { talk: streamer }); L.npc('kid', 2360, { talk: kid, quest: () => (!S().flags.kid ? '!' : '') });
+    L.npc('streamer', 2180, { talk: streamer, route: h => (h < 14 ? [2160, 2200] : h < 19 ? [2040, 2080] : [2226, 2290]) });
+    L.npc('kid', 2360, { talk: kid, home: true, route: h => (h < 11 ? [2340, 2380] : h < 17 ? [2220, 2310] : [2350, 2400]),
+      quest: () => (!S().flags.kid ? '!' : '') });
     L.prop('snowman', 2336, undefined, { wave: 1 }); L.use(2270, G, 'ёлка', async () => {
       s.tree = (s.tree || 0) + 1;
       if (s.tree >= 3) egg('tree');
@@ -289,17 +301,20 @@ export default {
 
     // The tower and the gym
     L.prop('clock', 2640); L.prop('lamp', 2530); L.prop('lamp', 2750); L.prop('bench', 2790);
-    L.npc('tik', 2566, { talk: tik, quest: () => (!S().flags.tik ? '!' : gears() >= 3 && !S().flags.tower ? '?' : '') });
+    L.npc('tik', 2566, { talk: tik, route: () => [2552, 2582], quest: () => (!S().flags.tik ? '!' : gears() >= 3 && !S()
+      .flags.tower ? '?' : '') });
     L.spot('tik', 2566).spot('nyura', 3170).spot('tolik', 3650);
     if (gears() >= 3 || f.tower) L.door('tower', 2640, G, ['tower', 'in'], f.tower ? 'войти в башню' : 'вставить шестерни');
     else L.use(2640, G, 'дверь башни', () => think(`Дверь башни. В замке три гнезда под шестерни. Заполнено: ${gears()}.`));
     L.spot('tower', 2640, G);
-    L.npc('janitor', 2860, { talk: janitor }); L.prop('drift', 2894, undefined, { z: 1 });
+    L.npc('janitor', 2860, { talk: janitor, route: h => (h < 11 ? [2820, 2910] : h < 16 ? [2440, 2520] : h < 21 ? [1870, 1950] : [2790,
+      2880]) }); L.prop('drift', 2894, undefined, { z: 1 });
     L.prop('gym', 3010); L.door('gym', 3010, G, ['gym', 'in'], 'зайти в зал');
 
     // The panel block
     L.prop('panel', 3340); L.plats.push({ x: 3306, y: G + 4 - 470 + 371, w: 82, style: 'none', dx: 0, dy: 0 });
-    L.prop('bench', 3190); L.prop('lamp', 3120); L.npc('nyura', 3170, { talk: nyura, quest: () => (!S().flags.nyura ? '!' : S()
+    L.prop('bench', 3190); L.prop('lamp', 3120); L.npc('nyura', 3170, { talk: nyura, home: true, route: () => [3150, 3200],
+      quest: () => (!S().flags.nyura ? '!' : S()
       .flags.catFound && !S().items.crowbar ? '?' : '') });
     if (s.items.crowbar) L.npc('floppa', 3214, { verb: 'погладить Шлёпу', talk: async (w) => { w.sfx('meow'); await say('floppa', ['Мр.',
       'Мр-р. (Кот смотрит на дом соседа и вздыхает.)', 'Шлёп.'][s.day % 3], { name: 'Шлёпа' }); } });
@@ -313,7 +328,8 @@ export default {
 
     // East: the courier and the road to the forest
     L.prop('barrel', 3586); L.prop('lamp', 3700); L.prop('sign', 3780, undefined, { t: 'ЛЕС', dir: 1, tx: 20 });
-    L.npc('tolik', 3650, { talk: tolik, quest: () => (!S().flags.tolik ? '!' : S().items.bag ? '?' : '') });
+    L.npc('tolik', 3650, { talk: tolik, route: h => (h < 15 ? [3630, 3690] : [3600, 3660]), quest: () => (!S().flags.tolik ? '!' : S()
+      .items.bag ? '?' : '') });
     for (const [x, h, k] of [[3830, 140, 1], [3910, 120, 2], [4040, 150, 3], [4240, 130, 4], [4300, 160, 5], [4470, 140, 6], [4620, 170,
       7], [4720, 130, 8], [4860, 180, 9]]) L.prop('fir', x, undefined, { s: k, h, w: Math.round(h * 0.6) });
     L.prop('bench', 4120); L.prop('sled', 4200); L.prop('bush', 4400); drift(L, 4090);

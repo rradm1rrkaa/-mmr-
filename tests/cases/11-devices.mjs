@@ -43,7 +43,8 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
     h.take('mic'); h.ultK = 100; mmr.input.device = document.documentElement.classList.contains('touch') ? 'touch' : 'keys'; mmr.step(20);
     });
   await see('город');
-  await p.eval(() => { const w = mmr.story.world; w.me.x = 2530; mmr.step(10); mmr.story.run(w.near.fn); }); await wait(1700);
+  await p.eval(() => { const w = mmr.story.world; w.me.x = w.npcs.find(n => n.id === 'tik').x - 30; mmr.step(10);
+    mmr.story.run(w.near.fn); }); await wait(1700);
     await see('диалог');
   await p.eval(async () => { mmr.ui.clear(); mmr.talk.auto = () => 0; mmr.talk.busy = false; mmr.input.tap('pause'); mmr.step(1); });
     await see('пауза');

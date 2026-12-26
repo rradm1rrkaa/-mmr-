@@ -22,6 +22,7 @@ let live = null;
 function open(who, name) {
   if (live && live.who === who && ui.top === live.s) return live;
   close();
+  document.documentElement.classList.add('talking');
   const node = el('div.screen.talk'), text = el('div.text'), more = el('div.more', '▼'), opts = el('div.opts');
   const mug = el('div.face', face(who === 'me' ? save.hero : who, who === 'me' && save.ny));
   node.append(el('div.panel.snowy', mug, el('div', el('div.who', name || nameOf(who)), text), opts, more));
@@ -30,7 +31,7 @@ function open(who, name) {
   live = { who, node, text, more, opts, s, mug };
   return live;
 }
-export function close() { if (live) { ui.hide(live.s); live = null; } }
+export function close() { if (live) { ui.hide(live.s); live = null; document.documentElement.classList.remove('talking'); } }
 
 function type(d, text, pitch, onDone) {
   let n = 0, t = 0, done = false;
@@ -72,6 +73,7 @@ export async function ask(who, text, options, o = {}) {
   const n = await new Promise(ok => {
     const run = type(d, text, pitchOf(who), () => {
       d.more.hidden = true;
+      d.opts.classList.toggle('many', options.length > 2);
       d.opts.replaceChildren(...options.map((t, i) => btn(t, e => { e.stopPropagation(); ok(i); }, i === 0 ? 'go' : '')));
       d.s.keys = null;
       if (input.device !== 'touch') d.opts.firstChild.focus({ preventScroll: true });

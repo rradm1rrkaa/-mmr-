@@ -58,13 +58,13 @@ button:focus { outline: none; }
 .coins canvas { width: 27px; height: 27px; object-fit: contain; }
 
 /* Title */
-.title { place-items: stretch; background: linear-gradient(90deg, rgba(12, 14, 30, .72), rgba(12, 14, 30, .3) 46%, transparent 64%); }
+.title { place-items: stretch; background: linear-gradient(90deg, rgba(12, 14, 30, .94), rgba(12, 14, 30, .88) 30%, rgba(12, 14, 30, .3) 44%, transparent 56%); }
 .title .left { width: min(520px, 100%); display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 0 2vw; }
 .title .logo { width: min(430px, 82%); }
 .title .modes { display: grid; gap: 14px; }
 .mode { display: grid; grid-template-columns: 64px 1fr; align-items: center; text-align: left; justify-content: start; gap: 14px; padding: 8px 18px 12px; }
 .mode canvas { width: 56px; height: 56px; object-fit: contain; }
-.mode small { display: block; font-size: inherit; color: #2a4a55; }
+.mode small { display: block; font-size: inherit; color: #1c3440; }
 .mode.quiet small { color: var(--frost); }
 .title .side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .title .top { position: absolute; right: 14px; top: 14px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
@@ -83,7 +83,7 @@ button:focus { outline: none; }
 .talk .text { min-height: 3.4em; color: var(--white); overflow-wrap: anywhere; }
 .talk .more { position: absolute; right: 18px; bottom: 10px; color: var(--mint); animation: nod .7s steps(2) infinite; }
 @keyframes nod { 50% { transform: translateY(4px); } }
-.talk .opts { grid-column: 1 / -1; display: grid; gap: 10px; }
+.talk .opts { grid-column: 1 / -1; display: grid; gap: 10px; } :root:not(.portrait) .talk .opts.many { grid-template-columns: 1fr 1fr; }
 .talk .opts .btn { justify-content: flex-start; text-align: left; min-height: 44px; }
 .short .talk .face { width: 84px; height: 84px; } .short .talk .panel { min-height: 104px; padding: 12px; } .short .talk .text { min-height: 2.3em; } .short .talk .opts { grid-template-columns: 1fr 1fr; }
 .portrait .talk .face { width: 84px; height: 84px; }
@@ -101,16 +101,18 @@ button:focus { outline: none; }
 .hud-top { right: max(12px, env(safe-area-inset-right)); top: 12px; display: grid; justify-items: end; gap: 4px; }
 .hud-top > div:last-child { display: grid; justify-items: end; gap: 4px; }
 .hud-top .n { display: inline-flex; align-items: center; gap: 8px; } .hud-top canvas { width: 27px; height: 27px; object-fit: contain; }
-.hud-goal { left: 50%; top: 10px; transform: translateX(-50%); max-width: 44%; text-align: center; color: var(--white); } .hud-goal b { color: var(--lemon); font-weight: normal; }
+.hud-goal { left: 50%; top: 10px; transform: translateX(-50%); max-width: 44%; text-align: center; color: var(--white); background: rgba(18, 21, 44, .68); box-shadow: 0 0 0 3px rgba(21, 19, 31, .75); padding: 3px 14px 6px; } .hud-goal:empty { display: none; } .hud-goal b { color: var(--lemon); font-weight: normal; }
 .hud-arms { left: max(12px, env(safe-area-inset-left)); bottom: 12px; display: flex; gap: 10px; align-items: flex-end; }
 .slot { position: relative; width: 84px; height: 62px; background: rgba(21, 19, 31, .78); box-shadow: 0 0 0 3px var(--slate); display: grid; place-items: center; } .slot.on { box-shadow: 0 0 0 3px var(--lemon); background: rgba(43, 51, 87, .92); }
 .slot canvas { max-width: 72px; height: 34px; object-fit: contain; margin-top: -14px; } .slot .am { position: absolute; right: 5px; bottom: 1px; } .slot .kb { position: absolute; left: 5px; top: 0; color: var(--mist); }
 .hud-line { left: max(12px, env(safe-area-inset-left)); bottom: 82px; color: var(--glow); white-space: nowrap; }
 .hud-items { right: max(12px, env(safe-area-inset-right)); bottom: 12px; display: flex; gap: 10px; }
 .boss { left: 50%; bottom: 14px; transform: translateX(-50%); width: min(520px, 46%); text-align: center; } .boss .bar { width: 100%; height: 20px; } .boss .bar i { background: linear-gradient(#ff8a8a, var(--red)); }
-.toasts { left: 50%; top: 19%; transform: translateX(-50%); display: grid; gap: 10px; justify-items: center; width: max-content; max-width: 88%; }
+.toasts { right: max(12px, env(safe-area-inset-right)); top: 156px; display: grid; gap: 10px; justify-items: end; width: max-content; max-width: min(400px, 46%); }
+.touch .toasts { right: auto; left: max(12px, env(safe-area-inset-left)); top: 176px; justify-items: start; } .portrait .toasts { right: auto; left: 12px; top: 440px; max-width: 94%; }
+.talking .hud-arms, .talking .hud-items, .talking .hud-line, .talking .hud-goal, .talking .toasts, .talking .place { visibility: hidden; }
 .toast { background: var(--night); box-shadow: 0 0 0 4px var(--line), 0 0 0 7px var(--steel); padding: 8px 16px; display: flex; gap: 10px; align-items: center; animation: drop .25s ease-out; text-shadow: none; } .toast canvas { width: 36px; height: 36px; object-fit: contain; }
-.place { left: 50%; top: 30%; transform: translateX(-50%); font-size: calc(var(--fs) * 2); white-space: nowrap; animation: place 2.8s forwards; text-align: center; } .place small { display: block; font-size: var(--fs); color: var(--frost); }
+.place { left: 50%; top: 9%; transform: translateX(-50%); font-size: calc(var(--fs) * 2); white-space: nowrap; animation: place 2.8s forwards; text-align: center; background: rgba(18, 21, 44, .82); box-shadow: 0 0 0 4px var(--line); padding: 6px 28px 12px; } .place small { display: block; font-size: var(--fs); color: var(--frost); }
 @keyframes place { 0% { opacity: 0; } 14%, 74% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes drop { from { transform: translateY(-14px); opacity: 0; } }
 .short .hud-me .mug { width: 52px; height: 52px; } .short .hearts canvas { width: 22px; height: 21px; } .short .hearts { height: 21px; } .short .bar { width: 120px; height: 12px; } .short .boss .bar { width: 100%; }
@@ -171,8 +173,8 @@ input[type=range] { accent-color: var(--mint); height: 32px; width: 100%; }
 .portrait #touch { top: var(--stage); background: linear-gradient(#232a49, #15131f); box-shadow: 0 -4px 0 var(--steel); } .portrait .zone { width: 46%; height: 100%; } .portrait .zone::before { content: "Веди пальцем"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--steel); font-size: 16px; white-space: nowrap; } .portrait .tb.use { bottom: auto; top: 10px; left: 50%; max-width: 62%; } .portrait .tb.pause { top: 10px; } .portrait .tb.journal, .portrait .tb.chat { top: 10px; right: auto; left: 12px; }
 .portrait .tb.jump { right: 14px; bottom: 40px; } .portrait .tb.fire { right: 108px; bottom: 18px; } .portrait .tb.ult { right: 116px; bottom: 112px; } .portrait .tb.swap { right: 196px; bottom: 96px; } .portrait .tb.dash { right: 22px; bottom: 134px; top: auto; } .portrait .tb.item { right: 116px; bottom: 188px; } .portrait .tb.board { right: 196px; bottom: 170px; }
 .portrait .mode-runner .tb.low { left: 14px; bottom: 30px; } .portrait .mode-runner .tb.jump { bottom: 22px; } .portrait .mode-runner .tb.fire { right: 148px; bottom: 22px; } .portrait .mode-runner .tb.ult { right: 156px; bottom: 114px; } .portrait .mode-runner .tb.dash { bottom: 136px; } .portrait .mode-runner .tb.item { right: 90px; bottom: 136px; } .portrait .mode-runner .tb.board { right: 236px; bottom: 134px; } .portrait .mode-runner .tb.swap { right: 236px; bottom: 206px; }
-:root.touch:not(.portrait) .tb.pause { right: 134px; top: 10px; } :root.touch:not(.portrait) .tb.journal, :root.touch:not(.portrait) .tb.chat { right: 190px; top: 10px; } :root.touch:not(.portrait) .hud-goal { max-width: 32%; left: 47%; }
-.portrait .hud-me { max-width: calc(100% - 128px); } .portrait .hud-me .bar { width: 120px; } .portrait .hud-goal { top: 122px; } .portrait.touch .hud-arms { top: 178px; } .portrait.touch .hud-line { top: 232px; } .portrait .place { top: 44%; }
+:root.touch:not(.portrait) .tb.pause { right: 134px; top: 10px; } :root.touch:not(.portrait) .tb.journal, :root.touch:not(.portrait) .tb.chat { right: 190px; top: 10px; } :root.touch:not(.portrait) .hud-goal { max-width: 28%; left: 46%; }
+.portrait .hud-me { max-width: calc(100% - 128px); } .portrait .hud-me .bar { width: 120px; } .portrait .hud-goal { top: 122px; } .portrait.touch .hud-arms { top: 178px; } .portrait.touch .hud-line { top: 232px; } .portrait .place { top: 420px; max-width: 94%; } .portrait .tipping .hud-line { visibility: hidden; }
 .portrait .clawui > * { width: auto; } .portrait .clawside { position: absolute; left: 14px; right: 14px; top: calc(var(--stage) + 10px); } .portrait .clawodds .odds { gap: 4px 14px; }
 @media (max-height: 420px) { .crate p { display: none; } }
 

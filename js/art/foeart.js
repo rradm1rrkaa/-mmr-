@@ -4,15 +4,19 @@ import { sprite } from './paint.js';
 const ink = C.line;
 /** Enemy drawings: [w, h, painter(q, frame)], feet on the bottom row, facing right. */
 const FOES = {
-  snowball: [38, 36, (q, f) => {
-    const sq = f === 'crouch' ? 4 : f === 'air' ? -2 : 0, y = 19 + sq;
-    q.e(18, y, 14 + sq * 0.6, 14 - sq, C.white).atop().e(25, y + 7, 13, 12, C.frost).e(13, y - 6, 5, 3, '#ffffff').speck(4, 4, 30, 30,
-      C.mist, 0.03, 5).atop(false);
-    q.poly([10, y - 8, 18, y - 4, 18, y - 2, 10, y - 5], ink).poly([30, y - 8, 22, y - 4, 22, y - 2, 30, y - 5], ink).r(13, y - 3, 4, 5,
-      ink).r(23, y - 3, 4, 5, ink).r(15, y - 3, 1, 2, C.red).r(24, y - 3, 1, 2, C.red);
-    if (f === 'air' || f === 'crouch') q.rr(14, y + 4, 12, 6, '#5a2a3a', 1).r(15, y + 4, 2, 2, C.white).r(19, y + 4, 2, 2, C.white).r(23,
-      y + 4, 2, 2, C.white); else q.r(14, y + 5, 12, 2, '#5a2a3a').r(17, y + 5, 2, 2, C.white).r(22, y + 5, 2, 2, C.white);
-    q.l(3, y, 0, y - 6, '#5a3b2c', 2).l(33, y, 37, y - 6, '#5a3b2c', 2).out(C.slate);
+  snowball: [38, 38, (q, f) => {
+    const sq = f === 'crouch' ? 4 : f === 'air' ? -2 : 0, y = 20 + sq;
+    // Blue shade, a dark outline and a red scarf: it must be seen on white snow at once.
+    q.e(18, y, 14 + sq * 0.6, 14 - sq, '#a9c6ee').atop().e(24, y + 7, 14, 13, '#6f94d6').e(27, y + 11, 11, 9, '#4f6fb4').e(12, y - 6, 7, 5,
+      C.white).e(15, y - 9, 7, 3, C.white).speck(5, 6, 20, 14, C.white, 0.05, 5).atop(false);
+    q.poly([9, y - 9, 18, y - 5, 18, y - 2, 9, y - 6], ink).poly([31, y - 9, 22, y - 5, 22, y - 2, 31, y - 6], ink).r(12, y - 4, 5, 6,
+      ink).r(23, y - 4, 5, 6, ink).r(14, y - 3, 2, 3, '#ff5a4a').r(24, y - 3, 2, 3, '#ff5a4a');
+    if (f === 'air' || f === 'crouch') q.rr(13, y + 4, 14, 5, '#5a2a3a', 1).r(15, y + 4, 2, 2, C.white).r(19, y + 4, 2, 2, C.white).r(23,
+      y + 4, 2, 2, C.white); else q.r(14, y + 4, 12, 2, '#5a2a3a').r(17, y + 4, 2, 2, C.white).r(22, y + 4, 2, 2, C.white);
+    q.poly([5, y + 6, 32, y + 6, 30, y + 11, 8, y + 11], C.red).r(6, y + 6, 26, 1, '#ff8a8a').r(4, y + 8, 6, 8 - sq, C.red).r(4,
+      y + 13 - sq, 6, 2,
+      C.lemon);
+    q.l(4, y - 2, 0, y - 9, '#5a3b2c', 2).l(33, y - 2, 37, y - 9, '#5a3b2c', 2).out(ink);
   }],
   penguin: [44, 46, (q, f) => {
     if (f === 'slide' || f === 'dizzy') {

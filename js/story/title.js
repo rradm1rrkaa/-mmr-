@@ -32,7 +32,7 @@ class Title {
     Object.assign(s.flags, { note: 1, tik: 1, sawDed: 1, kid: 1, nyura: 1, tolik: 1 });
     const L = new Level('town', { ...town.meta(s), time: false });
     town.build(L, s, this);
-    L.uses = []; L.tips = []; L.zones = []; L.foes = [];
+    L.uses = []; L.tips = []; L.zones = []; L.foes = []; L.npcs = L.npcs.filter(n => n.id !== 'kid');
     this.world = new World(this, L);
     for (const n of this.world.npcs) { n.quest = null; n.talk = null; }
     this.world.peace = this.world.calm = true;
@@ -40,7 +40,7 @@ class Title {
   }
   leave() { closeTitle(); removeEventListener('pointerdown', this.onSky); }
   dress() {
-    const h = new Hero(this.world, save.hero, { x: 2366, y: 640, ny: save.ny });
+    const h = new Hero(this.world, save.hero, { x: 2466, y: 640, ny: save.ny });
     h.dir = -1;
     this.world.heroes = [h];
     h.sheet.load().catch(() => {});
@@ -49,7 +49,7 @@ class Title {
   draw(st, t) {
     this.build();
     const w = this.world;
-    w.camTo = { x: 2300 - (view.portrait ? 0 : view.vw * 0.16) + Math.sin(t * 0.05) * 46, y: 640 + (view.portrait ? view.vh * 0.16 : 0),
+    w.camTo = { x: view.portrait ? 2470 : 2566 - view.vw * 0.25 + Math.sin(t * 0.05) * 14, y: 640 + (view.portrait ? view.vh * 0.2 : 0),
       dir: 1 };
     w.peaceful = true;
     const hour = 18.6 + Math.sin(t * 0.015) * 1.8, k = (hour - 16.5) / 16.5;

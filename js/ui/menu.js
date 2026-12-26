@@ -17,6 +17,8 @@ import { eggsFound, EGGS } from '../game/eggs.js';
 import { snowWaits } from '../game/loot.js';
 
 let screen = null;
+/** The address of the published game: people in the audience can type it from the screen. */
+const site = /^(localhost|127\.|\[|$)/.test(location.hostname) ? '' : location.host + location.pathname.replace(/index\.html$/, '');
 const mode = (icon, name, sub, go, cls = '') => btn([pic(icon()), el('span', name, el('small', sub))], go, `mode ${cls}`.trim());
 
 export function openTitle() {
@@ -47,7 +49,7 @@ export function openTitle() {
   el('div.top', el('span.coins', pic(gift(0)), fmt(save.gifts)), el('span.coins', pic(item('mmr')),
     `${fmt(save.mmr)} · ${rankOf(save.mmr).name}`),
     btn(isSnowDay() ? 'День снега!' : 'Календарь', () => openCalendar(again), isSnowDay() ? `warm${snowWaits() ? ' dot' : ''}` : 'quiet')),
-  el('div.badge', el('span', `Концовок найдено: ${Object.keys(save.endings).length} из 3`),
+  el('div.badge', site ? el('span.lemon', site) : null, el('span', `Концовок найдено: ${Object.keys(save.endings).length} из 3`),
     eggsFound() ? el('span.dim', `Пасхалок: ${eggsFound()} из ${Object.keys(EGGS).length}`) : null));
   screen = ui.show(node, { id: 'title', pause: false });
 }

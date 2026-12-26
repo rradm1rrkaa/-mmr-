@@ -18,21 +18,26 @@ const TV = [
 ];
 
 export default {
-  meta: () => ({ name: 'Дом', w: 960, h: 400, amb: '#6f74a8', bg: '#15131f', music: 'home', time: true, floor: 290 }),
+  meta: () => ({ name: 'Дом', w: 960, h: 350, sky: 'town', skyY: 60, amb: '#7a7fb2', bg: '#15131f', music: 'home', time: true,
+    floor: 290 }),
   start(scene, w) { w.peace = w.calm = true; },
   build(L, s) {
     const f = s.flags, floor = 290;
-    L.wall(20, 110, 470, 180, 'paper').wall(490, 110, 450, 180, 'kitchen');
-    L.solid(0, floor, 960, 110, 'wood'); L.solid(0, 0, 960, 110, 'darkwood'); L.solid(0, 0, 20, 400, 'darkwood'); L.solid(940, 0, 20, 400,
-      'darkwood');
-    L.prop('ceiling', 200, 144); L.prop('ceiling', 700, 144);
-    L.prop('window', 250, 214); L.prop('radiator', 250, floor);
+    L.wall(20, 78, 470, 212, 'paper').wall(490, 78, 450, 212, 'kitchen');
+    L.solid(0, floor, 960, 60, 'wood'); L.solid(0, 0, 960, 78, 'darkwood', { ghost: true }); L.solid(0, 62, 20, 290, 'darkwood');
+      L.solid(940,
+      62, 20, 290, 'darkwood');
+    L.prop('roof', 480, 82, { z: 1 });
+    L.prop('garland', 130, 120, { w: 200 }); L.prop('garland', 372, 120, { w: 216 }); L.prop('garland', 620, 120, { w: 220 });
+      L.prop('garland', 838,
+      120, { w: 190 });
+    L.prop('ceiling', 200, 112); L.prop('ceiling', 700, 112);
+    L.prop('window', 250, 206); L.prop('radiator', 250, floor);
     L.prop('bed', 92, floor); L.prop('nightstand', 176, floor, { ring: f.woke ? 0 : 1 });
-    L.prop('poster', 160, 200, { t: 'MMR' }); L.prop('desk', 338, floor); L.prop('wardrobe', 442, floor);
-    const rug = L.prop('carpet', 566, 226);
-    if (f.rug) { L.prop('hole', 566, 214, { z: 0 }); rug.y += 58; rug.z = 1; }
+    L.prop('poster', 160, 190, { t: 'MMR' }); L.prop('bookshelf', 340, 186); L.prop('desk', 338, floor); L.prop('wardrobe', 442, floor);
+    const rug = L.prop('carpet', 566, 210); if (f.rug) { L.prop('hole', 566, 198, { z: 0 }); rug.y += 74; rug.z = 1; }
     L.prop('tv', 566, floor); L.prop('table', 668, floor); L.prop('chair', 730, floor, { flip: true });
-    L.prop('wallclock', 668, 176); L.prop('stove', 782, floor); L.prop('fridge', 842, floor); L.prop('window', 750, 214); L.prop('exit',
+    L.prop('wallclock', 668, 168); L.prop('stove', 782, floor); L.prop('fridge', 842, floor); L.prop('window', 750, 206); L.prop('exit',
       908, floor);
     L.spot('bed', 104, floor).spot('alarm', 176, floor).spot('fridge', 842, floor);
 
@@ -65,8 +70,9 @@ export default {
     L.look(92, floor, s.day === 1 ? 'Кровать ещё тёплая. Соблазнительно, но сюжет сам себя не пройдёт.' : `Просыпаешься тут уже ` +
       `${s.day}-й раз. Матрас помнит больше, чем ты.`, { label: 'кровать', r: 24 });
     L.door('door', 908, floor, ['town', 'home'], 'выйти на улицу');
-    L.tip(150, 'Подойди к будильнику и нажми {use}', { y: 150, if: () => !S().flags.woke });
-    L.tip(330, 'Ходить: A D или стрелки', { y: 150, if: () => S().flags.woke && !S().flags.note });
-    L.tip(800, 'Холодильник смотрит на тебя. {use}', { y: 150, if: () => S().flags.woke && !S().flags.note });
+    L.tip(150, 'Подойди к будильнику и нажми {use}', { if: () => !S().flags.woke });
+    L.tip(330, 'Ходить: A D или стрелки. Прыжок: {jump}', { r: 260, if: () => S().flags.woke && !S().flags.note,
+      touch: 'Веди пальцем по левой половине экрана', pad: 'Ходить: левый стик. Прыжок: {jump}' });
+    L.tip(800, 'Холодильник смотрит на тебя. {use}', { if: () => S().flags.woke && !S().flags.note });
   },
 };

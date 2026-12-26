@@ -7,6 +7,7 @@ import { ARMS } from '../data/stuff.js';
 import { HEART } from '../game/stats.js';
 import { sprite } from '../art/paint.js';
 import { C } from '../art/palette.js';
+import { view } from '../core/view.js';
 
 const heartArt = q => sprite(`hud:heart${q}`, 16, 15, p => {
   const shape = c => p.e(5, 5, 4, 4, c).e(11, 5, 4, 4, c).poly([1, 6, 15, 6, 8, 14], c);
@@ -18,6 +19,7 @@ const heartArt = q => sprite(`hud:heart${q}`, 16, 15, p => {
 
 const root = () => document.getElementById('hud');
 let n = null, was = {};
+const queue = [];
 export const hud = {
   build(hero) {
     was = {};
@@ -38,10 +40,12 @@ export const hud = {
     );
     root().hidden = false;
   },
-  hide() { root().hidden = true; },
+  hide() { root().hidden = true; queue.length = 0; },
   set(key, value, fn) { const s = JSON.stringify(value); if (was[key] !== s) { was[key] = s; fn(value); } },
   update(hero, info) {
     if (!n || !hero) return;
+    if (queue.length) this.pump();
+    this.set('tip', !!hero.world.tipping, v => root().classList.toggle('tipping', v));
     this.set('hp', [Math.ceil(hero.hp / HEART * 4), hero.maxHp], ([q, max]) => {
       n.hearts.replaceChildren(...Array.from({ length: Math.round(max / HEART) }, (_, i) => pic(heartArt(Math.max(0, Math.min(4,
         q - i * 4))))));
@@ -80,12 +84,19 @@ export const hud = {
       false, 40), el('div', el('span', name), el('div.bar', el('i', { style: { width: `${hp}%` } }))), el('b.lemon', String(score))))));
     this.set('extra', info.extra || '', v => n.extra.replaceChildren(...(v ? [].concat(v).map(t => el('div.n', t)) : [])));
   },
+  /** Notifications wait in a line: one at a time, not over a talk and not over a fight with a boss. */
   toast(text, icon, cls = '') {
-    if (!n) return;
-    const t = el(`div.toast${cls ? `.${cls}` : ''}`, icon ? pic(icon) : null, el('span', text));
+    if (!n || queue.some(q => q.text === text)) return;
+    queue.push({ text, icon, cls });
+    if (queue.length > 6) queue.shift();
+    this.pump();
+  },
+  pump() {
+    if (!n || !queue.length || n.toasts.firstChild || document.documentElement.classList.contains('talking') || !n.boss.hidden
+      || (view.portrait && root().querySelector('.place'))) return;
+    const { text, icon, cls } = queue.shift(), t = el(`div.toast${cls ? `.${cls}` : ''}`, icon ? pic(icon) : null, el('span', text));
     n.toasts.append(t);
-    while (n.toasts.children.length > 3) n.toasts.firstChild.remove();
-    setTimeout(() => t.remove(), 2600 + text.length * 30);
+    setTimeout(() => { t.remove(); this.pump(); }, (queue.length ? 1500 : 2400) + text.length * 28);
   },
   place(name, sub) {
     if (!n) return;

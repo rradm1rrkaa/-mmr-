@@ -6,12 +6,12 @@ import { drawSky, skyAt } from '../art/sky.js';
 import { bakeSolids, fakeWall } from '../art/terrain.js';
 import { propArt, PROPS } from '../art/props.js';
 import { wallArt, platArt, ladderArt } from '../art/rooms.js';
-import { sprite } from '../art/paint.js';
+import { sprite, makeCanvas } from '../art/paint.js';
 import { arm, gift, GIFT_VALUE, item, bang } from '../art/gear.js';
 import { sheet } from '../art/sheets.js';
 import { C } from '../art/palette.js';
 import { write, bubble, textScale } from '../core/text.js';
-import { hintKey } from '../core/input.js';
+import { hintKey, input } from '../core/input.js';
 import { Foe } from './foes.js';
 import { drawShot } from './arms.js';
 import { ARMS, GUNS } from '../data/stuff.js';
@@ -19,6 +19,23 @@ import { lineHit } from './java.js';
 import { Birds } from './birds.js';
 
 const drawn = new Map();
+const faded = new Map();
+/** Decor that must not be taken for an obstacle: the same picture, farther and calmer. */
+function fade(cv) {
+  if (!faded.has(cv)) {
+    const c = makeCanvas(cv.width, cv.height), cx = c.getContext('2d');
+    cx.drawImage(cv, 0, 0);
+    cx.globalCompositeOperation = 'source-atop';
+    cx.globalAlpha = 0.58;
+    cx.fillStyle = '#36457c';
+    cx.fillRect(0, 0, c.width, c.height);
+    faded.set(cv, c);
+  }
+  return faded.get(cv);
+}
+/** Names of the buttons on the screen of a phone. */
+const BUTTONS = { jump: 'Прыжок', fire: 'Огонь', use: 'Действие', dash: 'Рывок', ult: 'Приём', low: 'Присесть', up: 'палец вверх',
+  down: 'палец вниз' };
 /** Prop picture with its lettering; the text needs the font, so it is added once after painting. */
 function picture(p) {
   const cv = propArt(p.name, p.o);
@@ -28,7 +45,7 @@ function picture(p) {
     const cx = cv.getContext('2d');
     for (const [s, x, y, c] of list) { cx.font = '12px mmr'; cx.fillStyle = c; cx.fillText(s, x, y); }
   }
-  return cv;
+  return p.dim ? fade(cv) : cv;
 }
 const crackArt = (w, h) => sprite(`crack${w}x${h}`, w, h, q => {
   q.r(0, 0, w, h, '#4a5072');
@@ -59,7 +76,8 @@ export class World {
   }
   get me() { return this.heroes[0]; }
   makeNpc(n) {
-    return { dir: -1, t: rnd(9), frame: 'idle', w: 20, h: 60, say: '', sayT: 0, ...n, sheet: n.sheet === null ? null : sheet(n.sheet
+    return { dir: -1, t: rnd(9), rest: rnd(3), frame: 'idle', w: 20, h: 60, say: '', sayT: 0, ...n,
+      sheet: n.sheet === null ? null : sheet(n.sheet
       || n.id) };
   }
   spawn(kind, x, y, o) { const f = new Foe(this, kind, x, y, o); this.foes.push(f); return f; }
@@ -250,9 +268,10 @@ export class World {
     for (const f of this.foes) if (this.awake || (Math.abs(f.x - mid) < view.vw / 2 + 170
       && Math.abs(f.y - midY) < view.vh / 2 + 260)) f.update(this, dt);
     for (const b of this.bosses) b.update(this, dt);
+    for (const f of [...this.foes, ...this.bosses]) if (f.markT > 0) f.markT -= dt; // by the clock of the game, not by frames
     this.supply(dt);
     this.foes = this.foes.filter(f => !f.dead);
-    for (const n of this.npcs) { n.t += dt; n.sayT -= dt; n.tick?.(this, n, dt); }
+    for (const n of this.npcs) { n.t += dt; n.sayT -= dt; n.tick?.(this, n, dt); if (n.route && !n.away) this.stroll(n, dt); }
     this.updateShots(dt);
     this.updateItems(dt);
     for (const b of this.bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; b.vx *= 1 - dt * 1.5; }
@@ -275,6 +294,19 @@ export class World {
     this.birds?.update(this, dt);
     this.level.tick?.(this, dt);
     this.camera(dt);
+  }
+    /** Residents have small routines: `route(hour)` is the stretch where they are now. They walk, stop, and wait for the hero. */
+  stroll(n, dt) {
+    const me = this.me, near = me && Math.abs(me.x - n.x) < 100 && Math.abs(me.y - n.y) < 90;
+    if (near || n.talking || this.speech || (n.rest -= dt) > 0) { n.frame = 'idle'; return; }
+    const [a, b] = n.route(this.host.hour ?? 18);
+    if (!(n.goal >= a && n.goal <= b)) n.goal = rnd(a, b);
+    const d = n.goal - n.x;
+    if (Math.abs(d) < 2) { n.frame = 'idle'; n.rest = rnd(1.5, 5); n.goal = rnd(a, b); return; }
+    n.dir = Math.sign(d);
+    n.x += n.dir * Math.min(Math.abs(d), 32 * dt);
+    n.y = this.level.groundAt(n.x);
+    n.frame = `run_${Math.floor(n.t * 5) % 4 + 1}`;
   }
   /** Platforms that follow a path; whoever stands on one is carried by World.move. */
   movers() {
@@ -435,19 +467,23 @@ export class World {
   }
 
   camera(dt) {
-    const me = this.camTo || this.me, L = this.level, c = this.cam;
+    const me = this.camTo || this.me, L = this.level, c = this.cam, { vw, vh } = view;
     if (!me) return;
     c.look = damp(c.look, this.camTo ? 0 : me.dir * 34 + clamp((me.vx || 0) * 0.16, -40, 40), 2.6, dt || 1);
     // In a boss fight the picture leans towards the boss so that both stay in sight.
-    const foe = this.camTo ? null : this.fight, lean = foe ? clamp((foe.x - me.x) * 0.45, -view.vw * 0.27, view.vw * 0.27) : c.look;
-    const tx = me.x + lean - view.vw / 2, ty = me.y - view.vh * (view.touch
-      && !view.portrait ? 0.64 : L.ground ? 0.76 : 0.72) + (me.ctl?.down && me.onGround ? 24 : 0);
+    const foe = this.camTo ? null : this.fight, lean = foe ? clamp((foe.x - me.x) * 0.45, -vw * 0.27, vw * 0.27) : c.look;
+    // While people talk they stand above the window, not behind it.
+    const speech = this.speech && !(view.touch && view.portrait);
+    const share = speech ? 0.54 : view.touch && !view.portrait ? 0.64 : L.ground ? 0.8 : 0.72, low = L.h - vh + (speech ? 150 : 0);
+    const tx = me.x + lean - vw / 2, duck = me.ctl?.down && me.onGround ? 24 : 0;
+    const ty = L.h <= vh && !speech ? (L.h - vh) / (L.ground || L.sky ? 1 : 2) : clamp(me.y - vh * share + duck, Math.min(0, low),
+      Math.max(0,
+      low));
     const first = c.cold === undefined;
     c.cold = 0;
-    c.x = first ? tx : damp(c.x, tx, 7, dt);
-    c.y = first ? ty : damp(c.y, ty, me.onGround || me.climb ? 6 : 3.2, dt);
-    c.x = L.w <= view.vw ? (L.w - view.vw) / 2 : clamp(c.x, 0, L.w - view.vw);
-    c.y = L.h <= view.vh ? (L.h - view.vh) / (L.ground ? 1 : 2) : clamp(c.y, 0, L.h - view.vh);
+    c.x = first ? tx : damp(c.x, tx, this.camTo?.slow || 7, dt);
+    c.y = first ? ty : damp(c.y, ty, !me.onGround && me.vy > 240 ? 12 : me.onGround || me.climb || speech ? 6 : 3.2, dt);
+    c.x = L.w <= vw ? (L.w - vw) / 2 : clamp(c.x, 0, L.w - vw);
   }
 
   draw(st, hour, real) {
@@ -549,7 +585,6 @@ export class World {
   }
   drawMark(st, f) {
     if (!(f.markT > 0)) return;
-    f.markT -= 1 / 60;
     const im = bang(f.mark), y = Math.round(f.y - f.h - 16 - Math.sin(f.markT * 14) * 3);
     st.front.cx.drawImage(im, Math.round(f.x) - (im.width >> 1), y - (im.height >> 1));
     st.glow(f.x, y, 18, C.lemon, 0.4);
@@ -566,7 +601,6 @@ export class World {
     if (q) {
       const y = Math.round(n.y - 104 * (n.scale || 1) + Math.sin(n.t * 3) * 3), im = bang(q);
       cx.drawImage(im, Math.round(n.x) - (im.width >> 1), y - (im.height >> 1));
-      st.light(n.x, y, 60, C.lemon, 0.9);
       st.glow(n.x, y, 22, C.lemon, 0.35);
     }
     if (n.sayT > 0) st.over(m => bubble(m, n.say, st.sx(n.x), st.sy(n.y - 80 * (n.scale || 1)), { alpha: Math.min(1, n.sayT * 3) }));
@@ -617,11 +651,13 @@ export class World {
         alpha: clamp(p.life * 3, 0, 1) });
       const u = this.near, me = this.me;
       if (me && !this.peaceful && !this.fight) {
-        const far = q => Math.abs(me.x - q.x), tip = this.level.tips.filter(q => far(q) < 200 && (!q.if || q.if())).sort((a,
+        const far = q => Math.abs(me.x - q.x), tip = this.level.tips.filter(q => far(q) < (q.r || 200) && (!q.if || q.if())).sort((a,
           b) => far(a) - far(b))[0];
-        if (tip) this.drawTip(m, st, tip, clamp(1.6 - far(tip) / 130, 0, 1));
+        this.tipping = !!tip;
+        if (tip) this.drawTip(m, tip, clamp(1.6 - far(tip) / (tip.r || 200) * 1.55, 0, 1));
       }
-      if (u && !this.peaceful) {
+      const hot = !this.calm && me && this.foes.some(f => !f.barren && !f.soft && dist(f.x, f.y, me.x, me.y) < 220);
+      if (u && !this.peaceful && !(hot && (u.hold || u.look))) {
         const key = hintKey('use'), y = st.sy(u.y - (u.npc ? 92 * (u.npc.scale || 1) + 16 : u.h || 88) + Math.sin(t * 4) * 2),
           px = textScale(), label = u.label;
         m.font = `${12 * px}px mmr`;
@@ -634,18 +670,40 @@ export class World {
       }
     });
   }
-  drawTip(m, st, tip, a) {
-    const keys = tip.text.split(/(\{\w+\})/).map(s => (/^\{\w+\}$/.test(s) ? { key: hintKey(s.slice(1, -1)) || { jump: 'прыжок',
-      fire: 'огонь', use: 'действие', dash: 'рывок', ult: 'приём' }[s.slice(1, -1)] || s } : { s })), px = textScale();
+  /** Lessons always appear in the same place under the goal, on a dark plate, wrapped to the width of the screen. */
+  drawTip(m, tip, a) {
+    const px = textScale(), max = Math.min(view.W * 0.92, 330 * px), text = tip[input.device] || tip.text;
     m.font = `${12 * px}px mmr`;
-    const width = keys.reduce((n, k) => n + (k.key ? m.measureText(k.key).width + 8 * px : m.measureText(k.s).width), 0);
-    let x = clamp(st.sx(tip.x) - width / 2, 8, Math.max(8, view.W - width - 8));
-    const y = st.sy(tip.y);
+    m.textAlign = 'left';
+    m.textBaseline = 'alphabetic';
+    const lines = [{ w: 0, list: [] }];
+    for (const s of text.split(/(\{\w+\})/)) for (const t of /^\{\w+\}$/.test(s) ? [s] : s.split(/(?<= )/)) {
+      if (!t) continue;
+      const key = t[0] === '{' && (hintKey(t.slice(1, -1)) || BUTTONS[t.slice(1, -1)]), w = m.measureText(key || t)
+        .width + (key ? 8 * px : 0);
+      if (lines.at(-1).w + w > max && lines.at(-1).w) lines.push({ w: 0, list: [] });
+      lines.at(-1).list.push({ key, s: t, w });
+      lines.at(-1).w += w;
+    }
+    const W = Math.max(...lines.map(l => l.w)) + 16 * px, H = lines.length * 17 * px + 7 * px, X = Math.round((view.W - W) / 2);
+    let y = Math.round(view.H * (view.portrait ? (view.touch ? 0.445 : 0.3) : 0.235));
+    m.globalAlpha = a * 0.8;
+    m.fillStyle = C.line;
+    m.fillRect(X - 2 * px, y - 2 * px, W + 4 * px, H + 4 * px);
+    m.fillStyle = C.night;
+    m.fillRect(X, y, W, H);
     m.globalAlpha = a;
-    for (const k of keys) {
-      if (k.key) { const w = m.measureText(k.key).width + 6 * px; m.fillStyle = C.line; m.fillRect(x, y - 10 * px, w, 14 * px);
-        m.fillStyle = C.mint; m.fillRect(x + px, y - 9 * px, w - 2 * px, 11 * px); m.fillStyle = C.line; m.fillText(k.key, x + 3 * px, y);
-        x += w + 2 * px; } else { write(m, k.s, x, y, { align: 'left', alpha: a }); m.globalAlpha = a; x += m.measureText(k.s).width; }
+    y += 15 * px;
+    for (const l of lines) {
+      let x = Math.round((view.W - l.w) / 2);
+      for (const k of l.list) {
+        if (k.key) { m.fillStyle = C.line; m.fillRect(x, y - 10 * px, k.w - 2 * px, 14 * px); m.fillStyle = C.mint; m.fillRect(x + px,
+          y - 9 * px,
+          k.w - 4 * px, 11 * px); m.fillStyle = C.line; m.fillText(k.key, x + 3 * px, y); } else { m.fillStyle = C.white; m.fillText(k.s,
+            x, y); }
+        x += k.w;
+      }
+      y += 17 * px;
     }
     m.globalAlpha = 1;
   }

@@ -282,3 +282,20 @@ prop('mirror', 90, 104, q => q.r(0, 0, 90, 104, C.steel).grad(4, 4, 82, 96, ['#7
 prop('weights', 110, 60, q => { q.r(2, 20, 106, 5, C.slate).r(2, 46, 106, 5, C.slate).r(6, 16, 5, 44, C.slate).r(99, 16, 5, 44, C.slate);
   for (let i = 0; i < 4; i++) q.r(16 + i * 22, 8, 5, 12, C.line).r(28 + i * 22, 8, 5, 12, C.line).r(20 + i * 22, 12, 9, 4, C.mist)
   .e(24 + i * 22, 38, 7, 7, [C.red, C.teal, C.gold, '#5aa7f2'][i]); q.out(); });
+/** The roof of the hero's house seen from the side: snow, a beam and a chimney with smoke. */
+prop('roof', 960, 80, q => {
+  q.r(776, 6, 34, 46, '#8a4650').r(772, 2, 42, 8, '#a85560').r(772, 0, 42, 4, C.white);
+  for (let y = 12; y < 50; y += 7) for (let x = 776 + (y / 7 % 2 | 0) * 6; x < 808; x += 12) q.r(x, y, 11, 1, '#5e2e3a').r(x, y, 1, 7,
+    '#5e2e3a');
+  q.r(0, 58, 960, 20, '#5f4250').r(0, 58, 960, 2, '#7c5a68').r(0, 74, 960, 4, '#3a2a38').r(0, 78, 960, 1, C.line);
+  for (let x = 0; x < 960; x += 58) q.r(x, 60, 1, 14, '#3a2a38');
+  const top = x => 40 + Math.sin(x * 0.021) * 5 + Math.sin(x * 0.053 + 2) * 2.4;
+  for (let x = 0; x < 960; x++) { const t = Math.round(top(x)), b = 61 + Math.round(Math.sin(x * 0.13) * 1.6 + Math.sin(x * 0.047) * 2);
+    q.r(x, t, 1, b - t, C.snow).r(x, t, 1, 2, C.white).r(x, b - 5, 1, 5, C.frost).r(x, b - 1, 1, 1, C.mist); }
+  for (let x = 14; x < 950; x += 23 + (x * 7) % 19) { const h = 5 + (x * 13) % 9; q.poly([x, 60, x + 5, 60, x + 2.5, 62 + h], '#cfeaf6'); }
+}, { anim(cx, x, y, t) {
+  for (let i = 0; i < 5; i++) { const k = (t * 0.16 + i / 5) % 1; cx.globalAlpha = 0.4 * (1 - k); cx.fillStyle = C.frost;
+    const s = Math.round(4 + k * 9); cx.fillRect(Math.round(x + 790 + Math.sin(t * 0.7 + i * 2) * 5 * k + k * 16),
+      Math.round(y - 4 - k * 52), s, s); }
+  cx.globalAlpha = 1;
+} });

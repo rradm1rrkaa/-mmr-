@@ -22,10 +22,13 @@ const [INK, RIVET, ICEHI, LEAF, LEAF2, LEAFHI] = w3([C.line, '#aebbd6', '#eafcff
 /** Edge distances of a pixel: how far to the empty space above, below, left and right. */
 const SHADE = {
   snow(x, y, u) {
-    const wave = 8 + Math.sin(x * 0.11) * 1.6 + Math.sin(x * 0.043 + 1) * 1.8;
+    const wave = 21 + Math.sin(x * 0.11) * 1.6 + Math.sin(x * 0.043 + 1) * 2.8,
+      crust = 6 + Math.sin(x * 0.031) * 2.4 + Math.sin(x * 0.09) * 1.2;
     if (u < 2) return WHITE;
-    if (u < wave - 2) return hash(x, y, 4) < 0.05 ? FROST : SNOW;
-    if (u < wave) return FROST;
+    if (u < crust) return hash(x, y, 4) < 0.05 ? WHITE : SNOW;
+    if (u < wave - 4) { const n = hash(x >> 2, y >> 1, 6); return n < 0.035 ? WHITE : n < 0.075 ? MIST : deep([SNOW, FROST], u - crust, x,
+      y, 9); }
+    if (u < wave) return bayer(x, y) < (u - wave + 4) / 5 ? MIST : FROST;
     const hang = wave + 2 + hash(x >> 1, 3) * 7;
     if (u < hang) return TURF[u < wave + 2 ? 0 : u < hang - 2 ? 1 : 2];
     const row = Math.floor(y / 11), bx = (((x + (row % 2) * 13) % 26) + 26) % 26, by = ((y % 11) + 11) % 11;
