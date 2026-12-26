@@ -10,7 +10,7 @@ import { serve } from './server.mjs';
 const word = process.argv[2] || '', only = word === 'all' ? '' : word, began = Date.now();
 const site = await serve(), browser = await launch();
 const dir = new URL('./cases/', import.meta.url), results = [];
-const cases = [], SLOW = ['06-monkey', '07-reach', '10-net', '11-devices', '12-economy', '13-sound'];
+const cases = [], SLOW = ['05-house', '06-monkey', '07-reach', '09-claw', '10-net', '11-devices', '12-economy', '13-sound', '14-arms'];
 for (const f of readdirSync(dir).sort()) {
   if (!word && SLOW.some(q => f.startsWith(q))) continue;
   const m = await import(new URL(f, dir));
