@@ -33,6 +33,19 @@ function fade(cv) {
   }
   return faded.get(cv);
 }
+/** Lettering of signs without half-transparent edges: blown up three times they would look like soap. */
+function letters(s, color) {
+  const cv = makeCanvas(s.length * 10 + 6, 17), cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.font = '12px mmr';
+  cx.fillText(s, 1, 12);
+  const im = cx.getImageData(0, 0, cv.width, cv.height);
+  for (let i = 3; i < im.data.length; i += 4) im.data[i] = im.data[i] > 110 ? 255 : 0;
+  cx.putImageData(im, 0, 0);
+  cx.globalCompositeOperation = 'source-in';
+  cx.fillStyle = color;
+  cx.fillRect(0, 0, cv.width, cv.height);
+  return cv;
+}
 /** Names of the buttons on the screen of a phone. */
 const BUTTONS = { jump: 'Прыжок', fire: 'Огонь', use: 'Действие', dash: 'Рывок', ult: 'Приём', low: 'Присесть', up: 'палец вверх',
   down: 'палец вниз' };
@@ -43,7 +56,7 @@ function picture(p) {
     drawn.set(cv, 1);
     const list = PROPS[p.name].text?.(p.o) || [];
     const cx = cv.getContext('2d');
-    for (const [s, x, y, c] of list) { cx.font = '12px mmr'; cx.fillStyle = c; cx.fillText(s, x, y); }
+    for (const [s, x, y, c] of list) cx.drawImage(letters(s, c), x - 1, y - 12);
   }
   return p.dim ? fade(cv) : cv;
 }
@@ -675,7 +688,9 @@ export class World {
   }
   /** Lessons always appear in the same place under the goal, on a dark plate, wrapped to the width of the screen. */
   drawTip(m, tip, a) {
-    const px = textScale(), max = Math.min(view.W * 0.92, 330 * px), text = tip[input.device] || tip.text;
+    // On a phone lying on its side the left corner belongs to the weapons, so the plate moves to the right of them.
+    const side = view.touch && !view.portrait, mid = view.W * (side ? 0.575 : 0.5);
+    const px = textScale(), max = Math.min(view.W * (side ? 0.56 : 0.92), 330 * px), text = tip[input.device] || tip.text;
     m.font = `${12 * px}px mmr`;
     m.textAlign = 'left';
     m.textBaseline = 'alphabetic';
@@ -688,7 +703,7 @@ export class World {
       lines.at(-1).list.push({ key, s: t, w });
       lines.at(-1).w += w;
     }
-    const W = Math.max(...lines.map(l => l.w)) + 16 * px, H = lines.length * 17 * px + 7 * px, X = Math.round((view.W - W) / 2);
+    const W = Math.max(...lines.map(l => l.w)) + 16 * px, H = lines.length * 17 * px + 7 * px, X = Math.round(mid - W / 2);
     let y = Math.round(view.H * (view.portrait ? (view.touch ? 0.445 : 0.3) : 0.235));
     m.globalAlpha = a * 0.8;
     m.fillStyle = C.line;
@@ -698,7 +713,7 @@ export class World {
     m.globalAlpha = a;
     y += 15 * px;
     for (const l of lines) {
-      let x = Math.round((view.W - l.w) / 2);
+      let x = Math.round(mid - l.w / 2);
       for (const k of l.list) {
         if (k.key) { m.fillStyle = C.line; m.fillRect(x, y - 10 * px, k.w - 2 * px, 14 * px); m.fillStyle = C.mint; m.fillRect(x + px,
           y - 9 * px,

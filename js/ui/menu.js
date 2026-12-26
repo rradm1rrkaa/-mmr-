@@ -18,7 +18,8 @@ import { snowWaits } from '../game/loot.js';
 
 let screen = null;
 /** The address of the published game: people in the audience can type it from the screen. */
-const site = /^(localhost|127\.|\[|$)/.test(location.hostname) ? '' : location.host + location.pathname.replace(/index\.html$/, '');
+const site = /^(localhost|127\.|\[|$)/.test(location.hostname) ? 'rradm1rrkaa.github.io/-mmr-'
+  : location.host + location.pathname.replace(/(index\.html|\/)$/, '');
 const mode = (icon, name, sub, go, cls = '') => btn([pic(icon()), el('span', name, el('small', sub))], go, `mode ${cls}`.trim());
 
 export function openTitle() {
