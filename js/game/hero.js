@@ -116,7 +116,7 @@ export class Hero {
       w.noise?.(this.x, this.y, 150 * this.st.quiet, this, false, 'step');
     }
     if (this.dashT > 0) {
-      this.dashT -= dt;
+      this.dashT = Math.max(0, this.dashT - dt); // exactly zero at the end: ladders and aiming wait for it
       this.vx = this.dashDir * 440;
       this.vy = 0;
       this.dir = this.dashDir;
