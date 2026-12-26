@@ -22,7 +22,8 @@ for (let n = 1; n <= times; n++) {
     if (Math.abs(v) < 12) await p.key('Space', 160); if (Date.now() > end) { await p.keyUp(key);
     throw new Error(`не дошёл до ${x}, стоит на ${Math.round(hx)}`); } await sleep(25); } await p.keyUp(key); await sleep(160); };
   const talkOut = async (answers = []) => { for (let i = 0; i < 60; i++) { const s = await p.eval(() => ({ busy: mmr.talk.busy
-    || !!document.querySelector('.screen'), opts: [...document.querySelectorAll('.talk .opts button')].map(b => b.textContent) }));
+    || !!document.querySelector('.screen:not(.thought)'),
+      opts: [...document.querySelectorAll('.talk .opts button')].map(b => b.textContent) }));
     if (!s.busy) return; if (s.opts.length) { const want = answers.find(a => s.opts.some(o => o.includes(a)));
     await click(s.opts.find(o => want && o.includes(want)) || s.opts[0]); } else await p.key('KeyE'); await sleep(170);
     } throw new Error('разговор не кончается'); };
@@ -34,7 +35,7 @@ for (let n = 1; n <= times; n++) {
       return f.length ? [1000 / (f.reduce((a, b) => a + b, 0) / f.length), f[Math.floor(f.length * 0.95)]] : [0, 0]; });
       log.push(`       ${name}: ${r[0].toFixed(0)} кадров в секунду, 95% кадров не дольше ${r[1].toFixed(1)} мс`); return r; };
     await sleep(2500); await step('титул'); await fps('титул');
-    await click('История'); await p.until(() => mmr.app.name === 'story' && mmr.story.world, 9000); await sleep(1200);
+    await click('История'); await p.until(() => mmr.app.name === 'story' && !!mmr.story.world, 9000); await sleep(1200);
     await walk(172); await p.key('KeyE'); await talkOut(); await sleep(300); await step('будильник выключен');
     await walk(838); await p.key('KeyE'); await sleep(500); await step('записка на холодильнике'); await talkOut();
     await walk(905); await p.key('KeyE'); await p.until(() => mmr.save().story.place === 'town', 5000); await sleep(3400);

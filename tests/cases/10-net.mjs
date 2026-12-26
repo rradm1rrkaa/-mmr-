@@ -24,7 +24,10 @@ const battler = `w => { const h = w.me, c = { left: 0, right: 0, up: 0, down: 0,
     if (Math.abs(d) > 150) { c.left = d < 0 ? 1 : 0; c.right = d > 0 ? 1 : 0; }
   if ((t.y < h.y - 50 || Math.random() < 0.02) && (h.onGround || h.vy > 0)) c.jump = 1; return c; }`;
 /** Every tab runs by itself about twelve times faster than life. */
-const race = list => Promise.all(list.map(p => p.eval(() => { clearInterval(window.racing); window.racing = setInterval(() => mmr.step(6, 1 / 40), 12); })));
+const race = list => Promise.all(list.map(p => p.eval(() => {
+  clearInterval(window.racing);
+  window.racing = setInterval(() => mmr.step(6, 1 / 40), 12);
+})));
 const halt = list => Promise.all(list.map(p => p.eval(() => { clearInterval(window.racing); })));
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 const spin = (list, n, dt) => Promise.all(list.map(p => p.eval((n, dt) => mmr.step(n, dt), n, dt)));
@@ -73,7 +76,6 @@ export default {
     await race(list.slice(0, 1));
     for (let i = 0; i < 200 && (await look(list[0])).state !== 'over'; i++) await pause(400);
     await halt(list.slice(0, 1));
-      if (s.state === 'over') break; }
     const end = await look(list[0]);
     check(end.state === 'over' && end.wave === 8, `конец: ${JSON.stringify(end)}`);
     note(`до обрыва волна ${before.wave}, после обрыва хозяин доиграл один: волна ${end.wave}, ёлка ${end.tree}`);
