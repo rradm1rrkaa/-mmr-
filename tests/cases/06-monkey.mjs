@@ -12,7 +12,7 @@ export default {
       mmr.ui.clear(); mmr.talk.auto = o => Math.floor(Math.random() * o.length);
       for (const place of list) for (let k = n % 2; k < 3; k += 2) {
         const s = mmr.save(), id = heroes[n % 12];
-        Object.assign(s, { hero: id, pet: pets[n % 8], board: boards[n % 4], hat: hats[n % 4], shoe: shoes[n % 5], ny: false });
+        Object.assign(s, { hero: id, pet: pets[n % 8], board: boards[n % 4], hat: hats[n % 4], shoe: shoes[n % 5], ny: n % 2 === 1 });
         s.bag = { mandarin: 3, cocoa: 3, energy: 3, pelmeni: 3, plaid: 3, petard: 3, frost: 3 };
         await mmr.goto('story', { fresh: true });
         Object.assign(s.story.flags, { woke: 1, note: 1, tik: k > 0, hole: 1, tower: 1 }); Object.assign(s.story.items, { key: 1,

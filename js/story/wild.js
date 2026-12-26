@@ -21,6 +21,7 @@ export const forest = {
     time: true, sub: 'Верхом быстрее, но вороны против' }),
   build(L, s) {
     const f = s.flags;
+    L.birds = [260, 1450, 2180, 3100, 3850];
     L.terrain(0, 760, 400, 752, 700, 770, 1100, 744, 1500, 764, 1900, 750, 2300, 768, 2600, 744, 2720, 716, 2960, 716, 3150, 740, 3500,
       764, 4300, 760);
     L.door('west', 44, L.groundAt(44), ['town', 'forest'], 'вернуться в город');
@@ -74,6 +75,8 @@ export const forest = {
       [3330, 150, 9], [3580, 180, 10], [3780, 140, 11]]) L.prop('fir', x, undefined, { s: k, h, w: Math.round(h * 0.6) });
     for (const [x, k] of [[60, 21], [830, 22], [1820, 23], [2660, 24], [3420, 25], [4210, 26]]) L.prop('bush', x, L.groundAt(x) + 14, {
       z: 2, k });
+    L.tip(960, 'Спрыгнуть с ветки: {down} и {jump}', { y: 420 });
+    L.tip(500, '{dash}: рывок сквозь удар. На голову тоже можно прыгнуть', { if: () => S().day < 3 });
     L.tip(760, 'Лестница: {up} вверх, {down} вниз', { if: () => !S().items.bag && !S().items.key });
   },
 };
@@ -306,7 +309,8 @@ export const server = {
       async before() {
         await say('rex', '«Нет подключения к январю. Попробуйте: проверить кабель, перезагрузить год, победить динозавра».', {
           keep: true });
-        if (await ask('rex', '«Нажмите ПРОБЕЛ, чтобы начать».', ['Нажать пробел', 'Не сейчас']) === 1) { L.world.zones.forEach(z => {
+        if (await ask('rex', '«Нажмите ПРОБЕЛ, чтобы начать».', ['Нажать пробел', 'Не сейчас']) === 1) { await say('me', mine('no'));
+          L.world.zones.forEach(z => {
           z.done = false; }); return false; }
         return true;
       },

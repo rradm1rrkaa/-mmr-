@@ -1,5 +1,5 @@
 import { clamp, approach, rnd, dist, pick, TAU } from '../core/util.js';
-import { HEROES } from '../data/heroes.js';
+import { HEROES, VOICE } from '../data/heroes.js';
 import { ARMS, USABLES } from '../data/stuff.js';
 import { sheet } from '../art/sheets.js';
 import { arm, GRIP, putHat, board as boardArt, rainbow } from '../art/gear.js';
@@ -351,6 +351,8 @@ export class Hero {
     w.stop(0.06);
     w.pop(this.x, this.y - 78, `−${Math.round(dmg)}`, '#ff8a8a', 1.2);
     if (this === w.me) w.redness = 1;
+    if (this === w.me && this.hp > 0 && this.hp <= this.maxHp * 0.34 && !(this.moan > w.t)) { this.moan = w.t + 25; w.pop(this.x,
+      this.y - 104, VOICE[this.id].low, '#ffb0b0', 1.1); }
     if (this.hp <= 0) { this.hp = 0; w.fallen(this, why); }
     return true;
   }

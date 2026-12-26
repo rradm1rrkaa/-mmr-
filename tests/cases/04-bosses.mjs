@@ -1,6 +1,8 @@
+/** The quick set checks the two ends of the scale, the full one every difficulty. */
+const LEVELS = process.argv[2] ? ['story', 'easy', 'normal', 'hard'] : ['story', 'hard'];
 const fight = (place, x, name) => async ({ open, check, note }) => {
   const p = await open(), lines = [];
-  for (const level of ['story', 'easy', 'normal', 'hard']) {
+  for (const level of LEVELS) {
     const r = await p.eval(async (place, x, level) => {
       mmr.ui.clear();
       const out = { wins: 0, tries: 0, time: 0, hp: 0, why: {} };

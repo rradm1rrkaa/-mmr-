@@ -16,6 +16,7 @@ import { Foe } from './foes.js';
 import { drawShot } from './arms.js';
 import { ARMS, GUNS } from '../data/stuff.js';
 import { lineHit } from './java.js';
+import { Birds } from './birds.js';
 
 const drawn = new Map();
 /** Prop picture with its lettering; the text needs the font, so it is added once after painting. */
@@ -52,12 +53,15 @@ export class World {
     for (const f of level.foes) this.spawn(f.kind, f.x, f.y, f.o);
     for (const i of level.items) this.put(i);
     this.uses = level.uses;
+    this.birds = level.birds ? new Birds(level, level.birds) : null;
     this.zones = level.zones.map(z => ({ ...z }));
     for (const n of level.npcs) this.npcs.push(this.makeNpc(n));
   }
   get me() { return this.heroes[0]; }
-  makeNpc(n) { return { dir: -1, t: rnd(9), frame: 'idle', w: 20, h: 60, say: '', sayT: 0, sheet: n.sheet === null ? null : sheet(n.sheet
-    || n.id), ...n }; }
+  makeNpc(n) {
+    return { dir: -1, t: rnd(9), frame: 'idle', w: 20, h: 60, say: '', sayT: 0, ...n, sheet: n.sheet === null ? null : sheet(n.sheet
+      || n.id) };
+  }
   spawn(kind, x, y, o) { const f = new Foe(this, kind, x, y, o); this.foes.push(f); return f; }
   put(i) {
     const o = { ...i, vx: i.vx || 0, vy: i.vy || 0, t: rnd(6), age: 0, w: 12, h: 12 };
@@ -268,6 +272,7 @@ export class World {
       }
       this.findUse(me);
     }
+    this.birds?.update(this, dt);
     this.level.tick?.(this, dt);
     this.camera(dt);
   }
@@ -483,6 +488,7 @@ export class World {
       cx.fillStyle = C.mist; cx.fillRect(p.x - 3, p.y, 5, 2); } }
     cx.globalAlpha = 1;
     for (const [x, y, r, col, q, when] of L.lights) st.light(x, y, r, col, when === 'night' ? q * dark : q);
+    this.birds?.draw(cx, st, real);
     for (const i of this.items) this.drawItem(cx, st, i, real);
     for (const f of this.foes) if (st.sees(f.x, f.y, 80)) { f.draw(cx, this, st); this.drawMark(st, f); }
     for (const b of this.bosses) { b.draw(cx, this, st, fr); this.drawMark(st, b); }
@@ -616,7 +622,7 @@ export class World {
         if (tip) this.drawTip(m, st, tip, clamp(1.6 - far(tip) / 130, 0, 1));
       }
       if (u && !this.peaceful) {
-        const key = hintKey('use'), y = st.sy(u.y - (u.npc ? 92 * (u.npc.scale || 1) + 14 : u.h || 62) + Math.sin(t * 4) * 2),
+        const key = hintKey('use'), y = st.sy(u.y - (u.npc ? 92 * (u.npc.scale || 1) + 16 : u.h || 88) + Math.sin(t * 4) * 2),
           px = textScale(), label = u.label;
         m.font = `${12 * px}px mmr`;
         const w = m.measureText(label).width, kw = key ? m.measureText(key).width + 8 * px : 0, x = Math.max(kw + 8,
@@ -650,6 +656,8 @@ export class World {
     m.fillStyle = this.vig.g;
     m.fillRect(0, 0, W, H);
     if (this.flashK > 0) { m.globalAlpha = this.flashK; m.fillStyle = C.white; m.fillRect(0, 0, W, H); }
+    const low = this.me && !this.me.gone && !this.peace && this.me.hp <= this.me.maxHp * 0.34;
+    if (low && save.settings.flash) this.redness = Math.max(this.redness, 0.22 + Math.sin(this.t * 5) * 0.16);
     if (this.redness > 0 && save.settings.flash) { m.globalAlpha = this.redness * 0.24; m.fillStyle = '#c23b47'; m.fillRect(0, 0, W, H); }
     m.globalAlpha = 1;
   }

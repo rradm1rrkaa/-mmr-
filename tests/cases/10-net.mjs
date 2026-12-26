@@ -102,4 +102,11 @@ export default {
     check(/не отвечает/.test(none), none);
     note(`«${text}» / «${none}»`);
   },
+  async 'ссылка-приглашение открывает сразу комнату, а не чёрный экран'({ open, check }) {
+    const p = await open({ title: 1, query: '&net=local&room=qqqqq' });
+    await p.eval(() => { mmr.step(30); mmr.draw(); });
+    check(await p.eval(() => mmr.app.name === 'net' && /QQQQQ/.test(document.getElementById('ui').textContent)),
+      'не стучится в комнату из ссылки');
+    check(/не отвечает/.test(await p.until(() => document.querySelector('.rose')?.textContent, 20000)), 'нет объяснения');
+  },
 };

@@ -24,6 +24,7 @@ export function arenaLevel(mode) {
     L.prop('fir', 40, undefined, { s: 3 }); L.prop('fir', 1460, undefined, { s: 5 });
   for (const [x, y, w] of [[120, 456, 130], [330, 380, 120], [560, 440, 110], [690, 340, 130], [850, 440, 110], [1060, 380, 120], [1260,
     456, 130]]) L.plat(x, y, w, 'snow');
+  L.birds = [440, 1090];
   drift(L, 200); drift(L, 1300);
   return L;
 }

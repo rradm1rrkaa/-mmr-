@@ -13,6 +13,8 @@ import { openCalendar } from './calendar.js';
 import { isSnowDay } from '../data/calendar.js';
 import { openJournal } from './journal.js';
 import { sfx } from '../core/audio.js';
+import { eggsFound, EGGS } from '../game/eggs.js';
+import { snowWaits } from '../game/loot.js';
 
 let screen = null;
 const mode = (icon, name, sub, go, cls = '') => btn([pic(icon()), el('span', name, el('small', sub))], go, `mode ${cls}`.trim());
@@ -44,7 +46,9 @@ export function openTitle() {
         'Начать')) { closeTitle(); goto('story', { fresh: true }); } }, 'quiet') : null)),
   el('div.top', el('span.coins', pic(gift(0)), fmt(save.gifts)), el('span.coins', pic(item('mmr')),
     `${fmt(save.mmr)} · ${rankOf(save.mmr).name}`),
-    btn(isSnowDay() ? 'День снега!' : 'Календарь', () => openCalendar(again), isSnowDay() ? 'warm' : 'quiet')));
+    btn(isSnowDay() ? 'День снега!' : 'Календарь', () => openCalendar(again), isSnowDay() ? `warm${snowWaits() ? ' dot' : ''}` : 'quiet')),
+  el('div.badge', el('span', `Концовок найдено: ${Object.keys(save.endings).length} из 3`),
+    eggsFound() ? el('span.dim', `Пасхалок: ${eggsFound()} из ${Object.keys(EGGS).length}`) : null));
   screen = ui.show(node, { id: 'title', pause: false });
 }
 export function closeTitle() { if (screen) { ui.hide(screen); screen = null; } }

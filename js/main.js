@@ -28,6 +28,7 @@ app.before.push(touchFrame);
 app.before.push(() => { ui.update(); if (input.pressed('mute')) { save.settings.mute = !save.settings.mute; volumes();
   hud.toast(save.settings.mute ? 'Звук выключен' : 'Звук включён'); } });
 watchers.push(({ got, rank }) => {
+  if (save.earned === got) hud.toast('MMR это рейтинг и валюта. Каждый заработанный двигает батл-пасс', item('mmr'));
   if (rank) { hud.toast(`Новый ранг: ${rank.name}`, item('mmr')); sfx('quest'); }
   app.lastMmr = got;
 });

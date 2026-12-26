@@ -1,6 +1,6 @@
 // Automated tests in one command.
 //   node tests/run.mjs          the quick set, under a minute
-//   node tests/run.mjs all      everything, about two minutes
+//   node tests/run.mjs all      everything, about three minutes
 //   node tests/run.mjs 03-story only the cases whose name contains the text
 import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -10,7 +10,7 @@ import { serve } from './server.mjs';
 const word = process.argv[2] || '', only = word === 'all' ? '' : word, began = Date.now();
 const site = await serve(), browser = await launch();
 const dir = new URL('./cases/', import.meta.url), results = [];
-const cases = [], SLOW = ['06-monkey', '07-reach', '10-net', '11-devices', '12-economy'];
+const cases = [], SLOW = ['06-monkey', '07-reach', '10-net', '11-devices', '12-economy', '13-sound'];
 for (const f of readdirSync(dir).sort()) {
   if (!word && SLOW.some(q => f.startsWith(q))) continue;
   const m = await import(new URL(f, dir));

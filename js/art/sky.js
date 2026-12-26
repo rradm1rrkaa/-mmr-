@@ -131,7 +131,12 @@ function rocks(w, h, seed, c, crystals) {
     const b = h * 0.8 + Math.sin(u * 2 + seed * 2) * 18 + Math.sin(u * 9 + 1) * 8 - hash(x >> 3, 5, seed) * 14;
     q.r(x, 0, 1, a, c).r(x, a - 3, 1, 3, light(c, 0.12)).r(x, b, 1, h - b, c).r(x, b, 1, 2, light(c, 0.22));
   }
-  q.atop().speck(0, 0, w, h, dark(c, 0.25), 0.06, seed).atop(false);
+  q.atop();
+  for (let i = 0; i < 260; i++) {
+    const x = r.int(0, w), y = r.int(0, h), a = r.int(8, 30);
+    q.r(x, y, a, r.int(3, 8), i % 3 ? dark(c, 0.14) : light(c, 0.07)).r(x, y, a, 1, light(c, 0.12));
+  }
+  q.speck(0, 0, w, h, dark(c, 0.25), 0.04, seed).atop(false);
   for (let i = 0; i < crystals; i++) {
     const x = r.int(20, w - 20), y = h * 0.82 + r.range(-4, 22), s = r.range(8, 20), g = r.pick([C.mint, '#5aa7f2', '#b07cf0']);
     win.poly([x - s * 0.3, y, x - s * 0.1, y - s, x + s * 0.25, y - s * 0.75, x + s * 0.4, y], g).l(x - s * 0.1, y - s, x, y, C.white);
@@ -240,6 +245,11 @@ export function drawSky(cx, { set, h, t, camX = 0, camY = 0, glitch = 0 }) {
   if (set === 'cave' || set === 'mine') {
     cx.fillStyle = set === 'cave' ? '#101830' : '#19141f';
     cx.fillRect(0, 0, w, H);
+    const c = set === 'cave' ? '#16203e' : '#211a29';
+    for (let y = 0; y < H + 30; y += 26) for (let x = -(y / 26 % 2) * 22; x < w + 44; x += 44) {
+      const k = hash(Math.floor((x + camX * 0.08) / 44), y, 3);
+      if (k < 0.55) { cx.fillStyle = c; cx.fillRect(Math.round(x - (camX * 0.08) % 44), y, 22 + k * 30, 18); }
+    }
     drawSet(cx, set, sky, camX, camY, w, H);
     return sky;
   }

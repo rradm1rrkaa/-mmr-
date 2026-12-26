@@ -23,6 +23,7 @@ import { openShop } from '../ui/shop.js';
 import { openLocker } from '../ui/locker.js';
 import { fmt, hhmm } from '../core/util.js';
 import { isSnowDay } from '../data/calendar.js';
+import { egg } from '../game/eggs.js';
 
 const RATE = 17.3 / 840; // a day from 6:30 to 23:48 lasts fourteen minutes
 export const LEVELS = { story: { name: 'Просто хочу историю', k: 0.35 }, easy: { name: 'Легко', k: 0.7 }, normal: { name: 'Нормально',
@@ -144,7 +145,7 @@ class StoryScene {
   shop() { this.pack(); openShop(() => this.refresh()); }
   locker() { this.pack(); openLocker(() => this.refresh()); }
   claw() { this.pack(); goto('claw', { back: 'story' }); }
-  runnerInside() { this.pack(); goto('runner', { back: 'story' }); }
+  runnerInside() { egg('self'); this.pack(); goto('runner', { back: 'story' }); }
   refresh() { this.reload(); }
   /** Caught: out on the street, and a trap waits where it happened. */
   caught(n, why) {
@@ -173,7 +174,9 @@ class StoryScene {
 
   // ---- events of the world -------------------------------------------------------------------------
   onKill(f) { if (f.barren) return; save.stats.kills++; earn(f.d?.mmr || 5); if (f.key) this.taken.push(f.key); }
-  onGift(n, h, i) { addGifts(n); if (i.key >= 0) this.taken.push(i.key); }
+  onGift(n, h, i) {
+    if (!save.stats.gifts) hud.toast('Подарки это валюта. Тратить можно в ларьке у Геннадия', item('token'));
+    addGifts(n); if (i.key >= 0) this.taken.push(i.key); }
   onArm(i) { if (i.key >= 0) this.taken.push(i.key); }
   onUse(i) { if (i.key >= 0) this.taken.push(i.key); }
   onItem(i) { if (i.key >= 0) this.taken.push(i.key); }
@@ -193,11 +196,13 @@ class StoryScene {
   lost(why, mmr, boss) {
     if (this.over) return;
     this.over = true;
+    const s = S();
     const node = el('div.screen'), end = near => { ui.hide(r); this.over = false; this.newDay(near ? boss : null); };
     node.append(el('div.panel.snowy.col', { style: { maxWidth: '620px', textAlign: 'center' } }, el('h2', 'День начинается заново'),
       el('p', why ? `Тебя победил: ${why}.` : 'Так бывает.'), el('p.dim',
         mmr ? `−${mmr} MMR. Найденное оружие осталось во вчера, всё остальное с тобой.` : 'Найденное оружие осталось во вчера, всё ' +
           'остальное с тобой.'),
+      s.deaths >= 3 && save.settings.level !== 'story' ? el('p.mint', 'Тяжело? В настройках есть сложность «Просто хочу историю».') : null,
       boss ? btn('Очнуться у двери босса', () => end(true), 'go', { 'data-first': '' }) : null, btn('Проснуться в 6:30', () => end(false),
         boss ? '' : 'go')));
     const r = ui.show(node, { id: 'lost' });
@@ -239,6 +244,9 @@ class StoryScene {
     w.update(dt, free ? readControls(w) : IDLE);
     if (this.world !== w) return;
     save.stats.time += dt;
+    const c = h.ctl || {};
+    this.calmT = free && s.place === 'town' && !c.left && !c.right && !c.jump && !c.fire ? (this.calmT || 0) + dt : 0;
+    if (this.calmT > 31) egg('still');
     if (w.level.time && !talk.busy && !this.running) {
       s.hour += dt * RATE * (w.level.time === true ? 1 : w.level.time);
       if (s.hour > 23.5 && !this.warned) { this.warned = true; hud.toast('Скоро 23:48. День споткнётся', item('token')); }
@@ -253,7 +261,8 @@ class StoryScene {
     const s = S(), w = this.world, b = w.bosses.find(q => q.shown && !q.dead);
     hud.update(h, { clock: s.hour, goal: b ? '' : this.goalText(), boss: b ? [b.name, Math.max(0, Math.round(b.hp / b.max * 100))] : null,
       extra: [this.snowDay ? 'ДЕНЬ СНЕГА' : '', s.place === 'house' ? `Сосед ${this.stealth || ''}` : ''].filter(Boolean),
-        clockText: w.level.clock ? '23:48' : hhmm(s.hour) });
+        unarmed: !!w.peace,
+      clockText: w.level.clock ? '23:48' : hhmm(s.hour) });
   }
   goalText() {
     const g = goals()[0];

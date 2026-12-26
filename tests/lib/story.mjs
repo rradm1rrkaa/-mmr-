@@ -7,7 +7,8 @@ export const hands = `(() => {
     async settle(n = 400) { for (let i = 0; i < n; i++) { await rest(); if (!mmr.story.running && !mmr.story.moving && !mmr.talk.busy) {
       await rest(); if (!mmr.story.running) return; } mmr.step(1); } throw new Error('сцена не закончилась: ' + mmr.talk.log.slice(-2)
       .join(' / ')); },
-    async begin() { mmr.ui.clear(); mmr.talk.auto = (o, who, text) => { for (const [k, v] of Object.entries(T.picks)) {
+    async begin() { mmr.ui.clear(); mmr.talk.onLine = () => mmr.draw(); mmr.talk.auto = (o, who, text) => { for (const [k,
+      v] of Object.entries(T.picks)) {
       const i = o.findIndex(t => t.includes(k)); if (i >= 0 && v) return i; } return 0; }; await mmr.goto('story', { fresh: true });
       mmr.step(5); },
     get w() { return mmr.story.world; },
@@ -21,6 +22,7 @@ export const hands = `(() => {
       mmr.step(5);
       if (T.w.near?.fn !== u.fn) { h.x = u.x + 9; mmr.step(2); }
       if (T.w.near?.fn !== u.fn) throw new Error('«' + label + '» не предлагается, вместо него «' + T.w.near?.label + '»');
+      mmr.draw();
       mmr.input.tap('use');
       mmr.step(1);
       await T.settle();

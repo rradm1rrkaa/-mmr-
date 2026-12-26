@@ -56,10 +56,23 @@ export class Foe {
         const p = this.prey;
         if (p && this.touches(p) && !(this.biteT > 0)) { this.biteT = 0.5; w.damage(p, this.d.dmg, { x: this.x, y: this.y, kick: 160 }); }
         this.biteT = Math.max(0, (this.biteT || 0) - dt);
-      } else for (const h of w.heroes) if (this.touches(h)) h.hurt(this.d.dmg, this.x, this.d.name, this);
+      } else for (const h of w.heroes) if (this.touches(h) && !this.stomped(w, h)) h.hurt(this.d.dmg, this.x, this.d.name, this);
     }
   }
   touches(o) { return Math.abs(o.x - this.x) < (o.w + this.w) / 2 - 3 && o.y > this.y - this.h + 3 && o.y - o.h < this.y - 3; }
+  /** Landing on a head hurts the enemy and tosses the hero up. Crystals are the exception: they are sharp. */
+  stomped(w, h) {
+    if (this.kind === 'beetle' || w.pace || h.remote || h.vy < 90 || h.y > this.y - this.h * 0.55) return false;
+    h.vy = -350;
+    h.rising = false;
+    h.jumps = 1;
+    h.inv = Math.max(h.inv, 0.25);
+    w.sfx('jump2', this.x, 0.8);
+    w.puff(this.x, this.y - this.h, 10, C.white, 110);
+    w.pop(this.x, this.y - this.h - 22, 'Бум!', C.lemon);
+    w.damage(this, 14 * h.pow, { x: this.x, y: this.y, owner: h, sharp: true, stun: 0.3 });
+    return true;
+  }
   sees(w, p, r = 270) { return p && !p.gone && dist(this.x, this.y, p.x, p.y) < r && w.clear(this.x, this.y - this.h * 0.7, p.x,
     p.y - p.h * 0.6); }
   go(st) { this.st = st; this.t = 0; }

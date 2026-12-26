@@ -158,6 +158,8 @@ class Runner {
     save.runner.runs++;
     hud.build(h);
     hud.place('Беги!', input.device === 'touch' ? 'Прыгай, приседай, собирай' : 'Пробел: прыжок (дважды: выше). S: присесть');
+    this.taught = save.runner.runs > 3;
+    if (!this.taught) L.tips.push({ x: 600, y: 150, text: '{jump}: прыжок. Дважды: выше' });
     this.extend();
     w.camera(0);
   }
@@ -201,6 +203,7 @@ class Runner {
   }
   place(k, x) {
     const w = this.world, block = (kind, at) => w.foes.push(new Block(w, kind, at));
+    if (k === 'icicles' && !this.taught) { this.taught = true; this.road.tips.push({ x: x - 40, y: 130, text: '{down}: пригнись' }); }
     if (k === 'pit') { this.road.pits.push({ x: x - 46, w: clamp(this.v * 0.36, 78, 150) }); this.arc(x - 34, 4, 78, 0);
       } else if (k === 'pair') { block('drift', x); block(pick(['snowman', 'ice']), x + 58); this.arc(x - 6, 3, 100, 0);
       } else if (k === 'combo') { block('ice', x); block('icicles', x + this.v * 0.75); } else if (k === 'crow' || k === 'penguin') {

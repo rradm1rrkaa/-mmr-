@@ -48,7 +48,7 @@ function type(d, text, pitch, onDone) {
 
 export async function say(who, text, o = {}) {
   talk.log.push(`${who}: ${text}`);
-  if (talk.auto) return;
+  if (talk.auto) { talk.onLine?.(who); return; }
   talk.busy = true;
   const d = open(who, o.name);
   d.opts.replaceChildren();

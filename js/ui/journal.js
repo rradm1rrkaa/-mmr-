@@ -1,8 +1,9 @@
 import { el, windowOf, pic } from './dom.js';
 import { item, arm } from './pics.js';
-import { S, MEMORIES, memories, gears } from '../story/state.js';
+import { goals, S, MEMORIES, MEMORY_IDS, memories, gears } from '../story/state.js';
 import { ARMS } from '../data/stuff.js';
 import { sfx } from '../core/audio.js';
+import { eggsFound } from '../game/eggs.js';
 
 const THINGS = { crowbar: 'Лом бабы Нюры', key: 'Ключ от дома соседа', bag: 'Термосумка Толика', padlock: 'Ключ от навесного замка' };
 /** Goals, things and memories. Undiscovered memories show the hint that the world has already given. */
@@ -17,7 +18,7 @@ export function openJournal() {
         i < gears() ? undefined : '#36406b'))), ...things.map(k => el('span.coins', pic(item(k === 'padlock' ? 'key' : k)), THINGS[k]))),
       s.arms.some(Boolean) ? el('div.row', ...s.arms.filter(Boolean).map(a => el('span.coins', pic(arm(a.kind)),
         `${ARMS[a.kind].name} ×${a.ammo}`))) : null,
-      el('p.dim', `День ${s.day}. Повторов: ${s.deaths + Math.max(0, s.day - 1 - s.deaths)}.`)),
+      el('p.dim', `День ${s.day}. Поражений: ${s.deaths}. Пасхалок: ${eggsFound()}.`)),
     el('section.col', el('h3.lemon', `Воспоминания: ${memories()} из 5`), ...MEMORY_IDS.map(k => el(`div.memo${s.memory[k] ? '.on' : ''}`,
       el('b', s.memory[k] ? MEMORIES[k].name : '???'), el('p', s.memory[k] ? MEMORIES[k].text : (s.flags[`hint_${k}`] || s.day > 1
       || s.flags.tik) ? MEMORIES[k].hint : 'Пока ничего. Смотри по сторонам.'))))),

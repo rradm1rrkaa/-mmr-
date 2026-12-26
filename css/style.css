@@ -2,7 +2,7 @@
 :root {
   --night: #1c2138; --navy: #2b3357; --slate: #4a5284; --steel: #6473a3; --mist: #8ea3c4; --frost: #b9cbe0; --snow: #dfeaf2; --white: #f7fbfa;
   --line: #15131f; --teal: #2f9089; --mint: #4fd6a8; --glow: #8cf5c0; --red: #c23b47; --gold: #d4b02c; --lemon: #f7ec6a;
-  --fs: 24px; --p: 4px; --gap: 12px; --stage: 100vh;
+  --fs: 24px; --p: 4px; --gap: 12px; --stage: 100vh; --full: 100dvh;
 }
 @media (min-resolution: 1.9dppx) { :root { --fs: 18px; --p: 3px; } }
 @media (min-resolution: 2.9dppx) { :root { --fs: 20px; --p: 3px; } }
@@ -47,7 +47,7 @@ button:focus { outline: none; }
 .screen { position: absolute; inset: 0; pointer-events: auto; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(12, 14, 30, .62); animation: rise .18s ease-out; }
 .screen.clear { background: none; }
 @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
-.window { width: min(1060px, 100%); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); display: flex; flex-direction: column; gap: var(--gap); }
+.window { width: min(1060px, 100%); max-height: calc(var(--full) - 28px); display: flex; flex-direction: column; gap: var(--gap); }
 .window > .body { overflow: auto; flex: 1; min-height: 0; padding: 6px; margin: -6px; touch-action: pan-y; scrollbar-color: var(--steel) transparent; scrollbar-width: thin; }
 .head { display: flex; align-items: center; gap: var(--gap); flex-wrap: wrap; }
 .head h2 { flex: 1; min-width: 160px; }
@@ -93,7 +93,7 @@ button:focus { outline: none; }
 #hud { position: fixed; left: 0; top: 0; right: 0; height: var(--stage); pointer-events: none; z-index: 10; text-shadow: 2px 0 0 var(--line), -2px 0 0 var(--line), 0 2px 0 var(--line), 0 -2px 0 var(--line); color: var(--white); padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 #hud > * { position: absolute; }
 .hud-me { left: max(12px, env(safe-area-inset-left)); top: 12px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }
-.hud-me .mug { grid-row: 1 / 4; width: 68px; height: 68px; background: var(--slate); box-shadow: 0 0 0 4px var(--line); overflow: hidden; } .hud-me .mug canvas { width: 100%; height: 100%; display: block; }
+.hud-me .mug { grid-row: 1 / 5; width: 68px; height: 68px; background: var(--slate); box-shadow: 0 0 0 4px var(--line); overflow: hidden; } .hud-me .mug canvas { width: 100%; height: 100%; display: block; }
 .hearts { display: flex; gap: 3px; height: 28px; } .hearts canvas { width: 30px; height: 28px; }
 .bar { width: 170px; height: 16px; background: var(--line); padding: 3px; } .bar i { display: block; height: 100%; width: 0; background: linear-gradient(var(--lemon), var(--gold)); } .bar.full i { background: linear-gradient(#fff, var(--mint)); animation: blinky .5s steps(2) infinite; }
 @keyframes blinky { 50% { filter: brightness(1.35); } }
@@ -175,3 +175,8 @@ input[type=range] { accent-color: var(--mint); height: 32px; width: 100%; }
 .portrait .hud-me { max-width: calc(100% - 128px); } .portrait .hud-me .bar { width: 120px; } .portrait .hud-goal { top: 122px; } .portrait.touch .hud-arms { top: 178px; } .portrait.touch .hud-line { top: 232px; } .portrait .place { top: 44%; }
 .portrait .clawui > * { width: auto; } .portrait .clawside { position: absolute; left: 14px; right: 14px; top: calc(var(--stage) + 10px); } .portrait .clawodds .odds { gap: 4px 14px; }
 @media (max-height: 420px) { .crate p { display: none; } }
+
+/* Big monitors and projectors: the interface grows together with the world, by a whole pixel step */
+@media (min-width: 1760px) and (min-height: 940px) and (max-resolution: 1.4dppx) { :root { --full: calc(100dvh / 1.5); } #ui, #hud, #boot { zoom: 1.5; } #hud { height: calc(var(--stage) / 1.5); } }
+.bar.dash { width: 96px; height: 9px; padding: 2px; } .bar.dash i { background: var(--frost); }
+.title .badge { display: grid; gap: 6px; justify-items: end; }

@@ -4,6 +4,7 @@ import { save } from '../core/save.js';
 import { gennady } from '../art/gennady.js';
 import { C } from '../art/palette.js';
 import { hud } from '../ui/hud.js';
+
 import { item } from '../art/gear.js';
 
 const G = 640;
@@ -71,6 +72,7 @@ async function nyura(w) {
     await T(n === 0 ? 'Золотой ты мой! Лом тебе отдам, дедов. Им хоть дверь, хоть судьбу.' : 'Ишь, деловой. Лом отдам, дедов. И ' +
       'подарков отсыплю. Но пирожков не жди.', { keep: true });
     await T('Там в лесу холм, а под холмом пещера светится. Внучка его там рисовала… Какая внучка? О чём это я?');
+    await say('me', mine('yes'));
     flag('nyura');
     w.host.quest('Баба Нюра: верни кота Шлёпу');
     return;
@@ -114,6 +116,7 @@ async function tolik(w) {
     const n = await ask('tolik', 'Без сумки я соседу лёд не довезу, а он злой, когда тает.', ['Достану твою сумку',
       'Зачем соседу лёд зимой?'], { keep: true });
     await T(n === 0 ? 'Ты лучший! Пять звёзд! Шесть!' : 'Не спрашивал. Чаевые хорошие. Но льдом. Достань сумку, а?');
+    await say('me', mine('yes'));
     flag('tolik');
     w.host.quest('Толик: сними термосумку с деревьев');
     return;
@@ -213,6 +216,7 @@ export default {
     time: true, sub: '31 декабря. Опять.' }),
   build(L, s) {
     const f = s.flags;
+    L.birds = [540, 1440, 1960, 2700, 3480, 4170, 4600];
     L.terrain(0, 566, 130, 560, 300, 562, 470, 640, 1560, 640, 1660, 634, 1800, 640, 2980, 640, 3060, 634, 3160, 640, 3560, 640, 3760,
       640, 3940, 606, 4160, 640, 4360, 616, 4560, 640, 4920, 634);
     // West: the mine and the neighbour
@@ -276,8 +280,11 @@ export default {
       n) { cx.drawImage(gennady(n.t % 4 < 0.12 ? 1 : n.talking ? 2 : 0), 0, 0, 50, 46, n.x - 25, n.y - 50, 50, 46); } });
     L.use(2116, G, 'сыграть в хватайку', w => w.host.claw(), { r: 26 });
     L.npc('streamer', 2180, { talk: streamer }); L.npc('kid', 2360, { talk: kid, quest: () => (!S().flags.kid ? '!' : '') });
-    L.prop('snowman', 2336, undefined, { wave: 1 }); L.look(2270, G, 'Городская ёлка. Гирлянда мигает в ритме 23… 48… 23… 48…', {
-      label: 'ёлка' });
+    L.prop('snowman', 2336, undefined, { wave: 1 }); L.use(2270, G, 'ёлка', async () => {
+      s.tree = (s.tree || 0) + 1;
+      if (s.tree >= 3) egg('tree');
+      await think('Городская ёлка. Гирлянда мигает в ритме 23… 48… 23… 48…');
+    }, { look: true });
     L.gifts(2210, 566, 4, 26, 34, 1);
 
     // The tower and the gym
@@ -325,7 +332,8 @@ export default {
 export function drift(L, x, y) {
   L.prop('drift', x, y === undefined ? undefined : y + 3, { z: 1 });
   L.use(x, y ?? L.groundAt(x), 'набрать снега', (w, h) => {
-    if (h.refill(3)) { w.sfx('scoop', x); w.puff(x, (y ?? L.groundAt(x)) - 12, 5, C.white, 60); flag('scooped'); } else if (!w.fullTip
+    if (h.refill(3)) { w.sfx('scoop', x); w.puff(x, (y ?? L.groundAt(x)) - 12, 5, C.white, 60); if (!S().flags.scooped) { flag('scooped');
+      think(mine('snow')); } } else if (!w.fullTip
       || w.t > w.fullTip) { w.fullTip = w.t + 2; w.pop(x, (y ?? L.groundAt(x)) - 50, 'Полно!', C.mint); }
   }, { hold: true, r: 40 });
 }

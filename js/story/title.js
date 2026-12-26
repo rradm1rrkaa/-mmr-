@@ -9,26 +9,36 @@ import { play } from '../core/music.js';
 import town from './town.js';
 import { openTitle, closeTitle } from '../ui/menu.js';
 import { hud } from '../ui/hud.js';
+import { egg } from '../game/eggs.js';
 
 /** The title is the real town square in the evening with the chosen hero in it. */
 class Title {
   async enter() {
-    if (!this.world) {
-      const s = newStory();
-      Object.assign(s.flags, { note: 1, tik: 1, sawDed: 1, kid: 1, nyura: 1, tolik: 1 });
-      const L = new Level('town', { ...town.meta(s), time: false });
-      town.build(L, s, this);
-      L.uses = []; L.tips = []; L.zones = []; L.foes = [];
-      this.world = new World(this, L);
-      for (const n of this.world.npcs) { n.quest = null; n.talk = null; }
-      this.world.peace = this.world.calm = true;
-    }
+    this.build();
     hud.hide();
     this.dress();
     openTitle();
     play('title');
+    const now = new Date();
+    if (now.getHours() === 23 && now.getMinutes() === 48) egg('midnight');
+    this.onSky ||= e => { if (app.scene === this && e.target === view.cv && Math.hypot(e.clientX / innerWidth - this.moonAt[0],
+      e.clientY / innerHeight - this.moonAt[1]) < 0.06) egg('moon'); };
+    addEventListener('pointerdown', this.onSky);
   }
-  leave() { closeTitle(); }
+  /** The town behind the menu. Also the background of the network lobby, which can be opened first by an invitation link. */
+  build() {
+    if (this.world) return;
+    const s = newStory();
+    Object.assign(s.flags, { note: 1, tik: 1, sawDed: 1, kid: 1, nyura: 1, tolik: 1 });
+    const L = new Level('town', { ...town.meta(s), time: false });
+    town.build(L, s, this);
+    L.uses = []; L.tips = []; L.zones = []; L.foes = [];
+    this.world = new World(this, L);
+    for (const n of this.world.npcs) { n.quest = null; n.talk = null; }
+    this.world.peace = this.world.calm = true;
+    this.dress();
+  }
+  leave() { closeTitle(); removeEventListener('pointerdown', this.onSky); }
   dress() {
     const h = new Hero(this.world, save.hero, { x: 2366, y: 640, ny: save.ny });
     h.dir = -1;
@@ -37,10 +47,13 @@ class Title {
   }
   update(dt) { this.world.update(dt, IDLE); }
   draw(st, t) {
+    this.build();
     const w = this.world;
     w.camTo = { x: 2300 - (view.portrait ? 0 : view.vw * 0.16) + Math.sin(t * 0.05) * 46, y: 640 + (view.portrait ? view.vh * 0.16 : 0),
       dir: 1 };
     w.peaceful = true;
+    const hour = 18.6 + Math.sin(t * 0.015) * 1.8, k = (hour - 16.5) / 16.5;
+    this.moonAt = [0.08 + 0.84 * k, 0.56 - Math.sin(k * Math.PI) * 0.42];
     w.draw(st, 18.6 + Math.sin(t * 0.015) * 1.8, t);
   }
 }

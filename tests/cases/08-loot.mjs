@@ -35,7 +35,9 @@ export default {
         && !!s.heroes.punk; out.levels = [L.PASS.free.length, L.PASS.prem.length];
       let bad = 0; for (let w = 2900; w < 3100; w++) { let n = 0; for (let d = 0; d < 7; d++) if (K.isSnowDay(w * 7 - 3 + d)) n++;
         if (n !== 3) bad++; } out.badWeeks = bad;
-      s.mmr = 10; s.box = 0; s.rankBox = 0; out.noMmr = L.openCrate('rankBox'); s.mmr = 500; const e = s.earned;
+      K.clock.fake = K.dayNumber(); while (!K.isSnowDay()) K.clock.fake++; const box = s.box; out.snow = L.snowGift() && !L.snowGift()
+        && s.box === box + 1; K.clock.fake = null; s.mmr = 10; s.box = 0; s.rankBox = 0; out.noMmr = L.openCrate('rankBox'); s.mmr = 500;
+        const e = s.earned;
         out.rank = !!L.openCrate('rankBox') && s.mmr === 100 && s.earned === e;
       return out;
     })()`);
@@ -44,6 +46,7 @@ export default {
       `пасс: ${JSON.stringify(r)}`);
     check(r.badWeeks === 0, `недель без трёх снежных дней: ${r.badWeeks}`);
     check(r.noMmr === null && r.rank, 'ранговый ящик');
+    check(r.snow, 'подарок дня снега выдан не один раз');
   },
   async 'экраны ларька, шкафчика, ящиков, пасса и настроек открываются и закрываются'({ open, check }) {
     const p = await open({ title: 1 });
@@ -65,5 +68,29 @@ export default {
       return out;
     });
     check(r.length === 6 && r.every(x => /:\d+$/.test(x)), r.join(', '));
+  },
+  async 'каждое окно истории открывается: журнал, пауза, ларёк, шкафчик, кодовый замок, зал, мультиплеер, финал'({ open, check }) {
+    const p = await open(), wait = ms => new Promise(ok => setTimeout(ok, ms)), seen = [];
+    const go = (place, x) => p.eval(async (place, x) => { mmr.ui.clear(); mmr.talk.auto = () => 0; mmr.talk.busy = false;
+      mmr.story.running = false;
+      await mmr.goto('story', { fresh: true }); const s = mmr.save().story; Object.assign(s.flags, { woke: 1, note: 1, tik: 1, sawDed: 1,
+      gena: 1, gym: 1, l1: 1, l2: 1, houseTip: 1 }); s.memory = { photo: 1 }; mmr.story.go(place, 'in', true);
+      if (mmr.story.world.nb) mmr.story.world.nb.away = true; mmr.story.world.foes = []; mmr.story.world.me.x = x; mmr.step(5);
+      mmr.talk.auto = null; }, place, x);
+    const look = async (name, text) => { await wait(120); await p.eval(() => { mmr.step(2); mmr.draw(); });
+      const got = await p.eval(() => document.getElementById('ui').textContent); check(got.includes(text),
+      `${name}: нет «${text}», есть «${got.slice(0, 80)}»`); seen.push(name); };
+    const press = k => p.eval(k => { mmr.input.tap(k); mmr.step(1); }, k);
+    await go('town', 1500); await press('journal'); await look('журнал', 'Воспоминания: 1 из 5');
+    await go('town', 1500); await press('pause'); await look('пауза', 'Дальше');
+    await go('town', 1500); await p.eval(() => mmr.story.shop()); await look('ларёк', 'Ларёк Геннадия');
+    await go('home', 442); await press('use'); await look('шкафчик', 'Шкафчик');
+    await go('house', 1094); await press('use'); await look('замок', 'Кодовый замок');
+    await go('gym', 270); await press('use'); await look('зал', 'Штанга');
+    await p.eval(async () => { mmr.ui.clear(); await mmr.goto('net'); }); await look('сеть', 'Создать комнату');
+    await go('town', 1500); await p.eval(() => { mmr.talk.auto = () => 0; }); await p.eval(async () => { const {
+      finale } = await import('./js/story/ending.js'); for (const k of ['january', 'loop', 'remember']) { await mmr.goto('story', {
+      fresh: true }); await finale(mmr.story, k); mmr.draw(); } });
+    check(seen.length === 7 && await p.eval(() => Object.keys(mmr.save().endings).length === 3), seen.join());
   },
 };

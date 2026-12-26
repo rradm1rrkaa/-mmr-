@@ -2,7 +2,7 @@ import { view } from './view.js';
 import { C } from '../art/palette.js';
 
 /** Pixel text on the main canvas; the size follows the density of the screen, not the scale of the world. */
-export const textScale = () => Math.max(2, Math.round(1.9 * view.dpr));
+export const textScale = () => Math.max(2, Math.round(1.9 * view.dpr), Math.round(view.S * 0.9 - (view.dpr > 1.4 ? 9 : 0)));
 export function write(cx, str, x, y, { color = C.white, k = 1, align = 'center', edge = C.line, alpha = 1 } = {}) {
   const px = Math.max(1, Math.round(textScale() * k));
   cx.font = `${12 * px}px mmr`;

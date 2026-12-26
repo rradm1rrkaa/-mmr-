@@ -28,9 +28,11 @@ export const hud = {
         hidden: true }), extra: el('div'), friends: el('div.pals'),
     };
     n.bar = el('div.bar', n.ult);
+    n.dash = el('i');
+    n.dashBar = el('div.bar.dash', { title: 'Рывок' }, n.dash);
     n.clockRow = el('div.n', n.clock);
     root().replaceChildren(
-      el('div.hud-me', el('div.mug', face(hero.id, hero.ny)), n.hearts, n.bar, n.buffs),
+      el('div.hud-me', el('div.mug', face(hero.id, hero.ny)), n.hearts, n.bar, n.dashBar, n.buffs),
       el('div.hud-top', el('div.n', n.gifts, pic(gift(0))), el('div.n', n.mmr, pic(item('mmr'))), n.clockRow, n.extra),
       n.goal, n.friends, n.line, n.arms, n.items, n.boss, n.toasts,
     );
@@ -46,6 +48,7 @@ export const hud = {
       n.hearts.setAttribute('aria-label', `Здоровье ${Math.round(hero.hp)} из ${max}`);
     });
     this.set('ult', Math.floor(hero.ultK), v => { n.ult.style.width = `${v}%`; n.bar.classList.toggle('full', v >= 100); });
+    this.set('dash', Math.round((1 - Math.min(1, hero.dashCd / (0.75 * hero.st.dash))) * 10), v => { n.dash.style.width = `${v * 10}%`; });
     this.set('buffs', [hero.ultK >= 100 ? hintKey('ult') || 'Приём' : '', ...Object.entries(hero.buffs).map(([k,
       b]) => `${{ fast: 'скорость', tempo: 'темп', power: `урон ×${b.k}`, turbo: 'турбо', guard: 'щит', rainbow: 'радуга' }[k]} ` +
         `${Math.ceil(b.t)}`)], ([ready, ...l]) => {
@@ -57,10 +60,10 @@ export const hud = {
       if (v !== '') n.clock.textContent = info.clockText || hhmm(Math.floor(info.clock * 12) / 12); });
     this.set('goal', info.goal || '', v => { n.goal.replaceChildren(...String(v).split(/(<.*?>)/).map(s => (s[0] === '<' ? el('b',
       s.slice(1, -1)) : s))); });
+    this.set('peace', !!info.unarmed, v => { n.arms.hidden = v; });
     this.set('arms', [hero.cur, ...hero.slots.map(s => s && [s.kind, s.ammo])], ([cur, ...slots]) => {
       n.arms.replaceChildren(...slots.map((s, i) => (s ? el(`div.slot${i === cur ? '.on' : ''}`, el('span.kb', String(i + 1)),
         pic(arm(s[0])), el('span.am', String(s[1]))) : el('div.slot', el('span.kb', String(i + 1))))));
-      n.arms.hidden = !!info.unarmed;
     });
     this.set('line', hero.base === 'java' && hero.cur === 0 && !info.unarmed ? [hero.line.code, hero.line.tip, hero.line.c] : null, v => {
       n.line.replaceChildren(...(v ? [el('span', { style: { color: v[2] } }, v[0]), el('span.dim', ` ${v[1]}`)] : [])); });

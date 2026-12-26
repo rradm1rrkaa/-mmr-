@@ -114,10 +114,10 @@ export function claim(lane, n) {
 export const waiting = () => { let n = 0; for (let i = 1; i <= passLevel(); i++) for (const l of ['free', 'prem']) if (canClaim(l,
   i)) n++; return n; };
 /** Snow day bonus: once a day a free box and a token for coming in. */
+export const snowWaits = () => isSnowDay() && save.seenSnow !== String(dayNumber());
 export function snowGift() {
-  const d = String(dayNumber());
-  if (!isSnowDay() || save.seenSnow === d) return false;
-  save.seenSnow = d;
+  if (!snowWaits()) return false;
+  save.seenSnow = String(dayNumber());
   save.box++;
   save.tokens += 2;
   commit();
