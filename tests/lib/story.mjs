@@ -1,6 +1,7 @@
 /** Runs in the page: small hands for the story tests. Everything goes through the same action key a person presses. */
 export const hands = `(() => {
-  const rest = () => new Promise(ok => setTimeout(ok, 0));
+  const line = new MessageChannel(), waiting = []; line.port1.onmessage = () => waiting.shift()?.();
+  const rest = () => new Promise(ok => { waiting.push(ok); line.port2.postMessage(0); });
   const T = window.T = {
     want: 0, picks: {},
     async settle(n = 400) { for (let i = 0; i < n; i++) { await rest(); if (!mmr.story.running && !mmr.story.moving && !mmr.talk.busy) {

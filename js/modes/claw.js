@@ -15,7 +15,7 @@ import { reveal, oddsTable } from '../ui/crates.js';
 import { coin } from '../ui/things.js';
 import { hud } from '../ui/hud.js';
 
-export const PRICE = 60;
+export const PRICE = 180;
 const W = 280, H = 346, GLASS = { x: 16, y: 42, w: 248, h: 188 }, FLOOR = 226, WALL = 212, RAIL = 56, HOME = 36, CHUTE = 238;
 const BUTTON = { x: 66, y: 290, r: 26 }, CROSS = { x: 156, y: 290, r: 27 };
 /** How well the prize is held: 1 is dead centre, 0 is the very edge. Nothing else decides the outcome. */

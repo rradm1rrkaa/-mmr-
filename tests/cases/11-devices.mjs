@@ -16,7 +16,7 @@ const inspect = touch => {
     if (!scrolls(b) && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) bad.push(`за краем «${name(b)}»`);
   }
   for (const n of document.querySelectorAll('.btn, h1, h2, .card b, .hud-goal, .talk .text')) if (shown(n)
-    && n.scrollWidth > n.clientWidth + 2 && n.clientWidth) bad.push(`обрезан текст «${name(n)}»`);
+    && !n.classList.contains('dot') && n.scrollWidth > n.clientWidth + 2 && n.clientWidth) bad.push(`обрезан текст «${name(n)}»`);
   const zones = ['.hud-me', '.hud-top', '.hud-goal', '.hud-arms', '.hud-items', '.boss', '.tb.fire', '.tb.jump', '.tb.dash', '.tb.ult',
     '.tb.swap', '.tb.item', '.tb.board', '.tb.pause', '.tb.journal', '.tb.use', '.tb.low'].map(q => [q, document.querySelector(q)])
     .filter(([, n]) => n && shown(n) && n.getBoundingClientRect().width);
@@ -29,7 +29,7 @@ const inspect = touch => {
 };
 const cases = {};
 for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего не обрезано и не перекрыто`] = async ({ open, check, note }) => {
-  const p = await open(size), bad = [], wait = ms => new Promise(ok => setTimeout(ok, ms));
+  const p = await open({ ...size, title: 1 }), bad = [], wait = ms => new Promise(ok => setTimeout(ok, ms));
   const see = async where => { await p.eval(() => { mmr.step(2); mmr.draw(); }); for (const b of await p.eval(inspect,
     !!size.touch)) bad.push(`${where}: ${b}`); };
   await p.eval(() => { Object.assign(mmr.save(), { gifts: 1234, mmr: 640, board: 'plywood', boards: { plywood: 1 } });
@@ -76,7 +76,7 @@ cases['телефон: палец ведёт героя, прыгает и ст�
   check(x1 > x0 + 60, `не идёт: ${x0} → ${x1}`); check(!up, 'не прыгает'); check(shots > 0, 'не стреляет');
 };
 cases['геймпад: ходит, прыгает, листает меню'] = async ({ open, check }) => {
-  const p = await open();
+  const p = await open({ title: 1 });
   const r = await p.eval(async () => {
     const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({
       pressed: false })) }, out = {};

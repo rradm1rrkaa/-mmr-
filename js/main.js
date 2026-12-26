@@ -59,14 +59,15 @@ async function run() {
   const id = HEROES[save.hero].png && save.ny ? `${save.hero}_ny` : save.hero;
   await sheet(id).load(['idle']);
   bar.style.width = '80%';
-  await goto(query.has('room') ? 'net' : 'title', {}, true);
+  // Most tests go straight to their scene: painting the title town for each of them would only waste time.
+  if (!(app.manual && query.has('quick'))) await goto(query.has('room') ? 'net' : 'title', {}, true);
   bar.style.width = '100%';
   boot.hidden = true;
   app.ready = true;
   sheet(id).load().catch(() => {});
 }
 let drawn = 0;
-if (app.manual) {
+if (app.manual || query.has('show')) {
   import('./game/bots.js').then(m => { window.mmr.bots = m.bots; });
   window.mmr = { app, save: () => save, view, ui, talk, input, story, goto, play, music, tick, draw, flush, NS, pic,
     /** Turn time by hand: n steps of dt seconds, without waiting for frames. */

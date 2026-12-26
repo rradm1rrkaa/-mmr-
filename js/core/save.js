@@ -5,7 +5,7 @@ const KEY = `${NS}:save`, SPARE = `${NS}:save-spare`;
 export const fresh = () => ({
   v: 1, born: Date.now(), hero: 'teacher', ny: false,
   heroes: { teacher: 1 }, hats: {}, hat: '', pets: {}, pet: '', boards: {}, board: '', shoes: {}, shoe: '',
-  gifts: 80, mmr: 0, earned: 0, premium: false, claimed: { free: {}, prem: {} },
+  gifts: 240, mmr: 0, earned: 0, premium: false, claimed: { free: {}, prem: {} },
   tokens: 3, box: 2, heroBox: 1, rankBox: 0, pity: 0, opened: 0, bag: { mandarin: 1 },
   gym: { day: '', left: 3, power: 0, speed: 0 }, seenSnow: '',
   runner: { best: 0, runs: 0 }, claw: { tries: 0, wins: 0 }, net: { nick: '', wins: 0, best: 0 },

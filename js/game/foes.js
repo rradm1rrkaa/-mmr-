@@ -4,14 +4,14 @@ import { foeArt, flashArt } from '../art/foeart.js';
 
 /** hp, body size, contact damage, MMR and gifts for a win. */
 export const FOES = {
-  snowball: { name: 'Снежок-злюка', hp: 22, w: 24, h: 26, dmg: 12, mmr: 4, loot: 2 },
-  penguin: { name: 'Скользящий пингвин', hp: 32, w: 24, h: 40, dmg: 16, mmr: 5, loot: 2 },
-  crow: { name: 'Пикирующая ворона', hp: 16, w: 24, h: 18, dmg: 12, mmr: 5, loot: 2, fly: true },
-  rider: { name: 'Курьер-лихач', hp: 46, w: 40, h: 60, dmg: 18, mmr: 8, loot: 4 },
-  bat: { name: 'Летучая мышь', hp: 14, w: 22, h: 16, dmg: 10, mmr: 4, loot: 1, fly: true },
-  beetle: { name: 'Кристальный жук', hp: 48, w: 44, h: 30, dmg: 16, mmr: 8, loot: 4, heavy: true },
-  gunner: { name: 'Снеговик-стрелок', hp: 42, w: 32, h: 66, dmg: 10, mmr: 8, loot: 3, heavy: true },
-  mine: { name: 'Ёлочная мина', hp: 8, w: 24, h: 38, dmg: 26, mmr: 4, loot: 2, heavy: true },
+  snowball: { name: 'Снежок-злюка', hp: 22, w: 24, h: 26, dmg: 12, mmr: 3, loot: 2 },
+  penguin: { name: 'Скользящий пингвин', hp: 32, w: 24, h: 40, dmg: 16, mmr: 4, loot: 2 },
+  crow: { name: 'Пикирующая ворона', hp: 16, w: 24, h: 18, dmg: 12, mmr: 4, loot: 2, fly: true },
+  rider: { name: 'Курьер-лихач', hp: 46, w: 40, h: 60, dmg: 18, mmr: 6, loot: 4 },
+  bat: { name: 'Летучая мышь', hp: 14, w: 22, h: 16, dmg: 10, mmr: 3, loot: 1, fly: true },
+  beetle: { name: 'Кристальный жук', hp: 48, w: 44, h: 30, dmg: 16, mmr: 6, loot: 4, heavy: true },
+  gunner: { name: 'Снеговик-стрелок', hp: 42, w: 32, h: 66, dmg: 10, mmr: 6, loot: 3, heavy: true },
+  mine: { name: 'Ёлочная мина', hp: 8, w: 24, h: 38, dmg: 26, mmr: 3, loot: 2, heavy: true },
 };
 const G = 1150;
 

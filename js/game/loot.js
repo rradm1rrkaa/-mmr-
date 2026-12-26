@@ -11,13 +11,13 @@ export const KINDS = {
   pet: { name: 'Питомцы', table: PETS, own: 'pets', on: 'pet' }, board: { name: 'Доски', table: BOARDS, own: 'boards', on: 'board' },
   shoe: { name: 'Обувь', table: SHOES, own: 'shoes', on: 'shoe' },
 };
-const HERO_COST = { common: 180, rare: 320, super: 560, epic: 1000, myth: 1700, legend: 3000, chroma: 6000 };
+const HERO_COST = { common: 540, rare: 960, super: 1680, epic: 3000, myth: 5100, legend: 9000, chroma: 18000 };
 /** A repeat turns into gifts: roughly a third of what the thing costs in the stall. */
-export const REPEAT = { common: 30, rare: 50, super: 85, epic: 170, myth: 320, legend: 600, chroma: 1300 };
+export const REPEAT = { common: 90, rare: 150, super: 260, epic: 520, myth: 950, legend: 1800, chroma: 3900 };
 export const CRATES = {
-  box: { name: 'Ящик', cost: 100, coin: 'gifts', about: 'Любая вещь: герой, шапка, питомец, доска или обувь.' },
-  heroBox: { name: 'Ящик героев', cost: 260, coin: 'gifts', about: 'Всегда герой.' },
-  rankBox: { name: 'Ранговый ящик', cost: 150, coin: 'mmr', about: 'Любая вещь за MMR. Рейтинг уменьшится: такова цена.' },
+  box: { name: 'Ящик', cost: 300, coin: 'gifts', about: 'Любая вещь: герой, шапка, питомец, доска или обувь.' },
+  heroBox: { name: 'Ящик героев', cost: 800, coin: 'gifts', about: 'Всегда герой.' },
+  rankBox: { name: 'Ранговый ящик', cost: 400, coin: 'mmr', about: 'Любая вещь за MMR. Рейтинг уменьшится: такова цена.' },
 };
 export const PITY = 20;
 
@@ -86,15 +86,15 @@ export function wear(kind, id) {
 }
 
 // ---- battle pass ---------------------------------------------------------------------------------
-export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 130, PREMIUM = 700;
+export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 540, PREMIUM = 2100;
 const g = n => ({ gifts: n }), b = (n = 1) => ({ box: n }), t = n => ({ tokens: n }), u = (id, n = 2) => ({ use: id, n });
 export const PASS = {
-  free: [g(30), u('mandarin'), b(), t(1), g(40), { pet: 'penguin' }, u('cocoa'), b(), g(50), { hero: 'zaya' }, t(2), u('petard', 3), b(),
-    g(60), { board: 'plywood' }, u('energy'), b(), t(2), g(80), { hat: 'cap' },
-    u('pelmeni'), b(), g(90), t(3), { shoe: 'kicks' }, b(), u('plaid', 3), g(120), { heroBox: 1 }, { hero: 'blond' }],
-  prem: [{ hat: 'ushanka' }, g(60), t(2), b(), { hero: 'vest' }, g(70), u('frost', 3), b(2), { pet: 'fox' }, g(80), { shoe: 'magnets' },
-    b(), t(3), g(90), { hero: 'hoodie' }, b(2), g(100), { board: 'edge' }, u('cocoa', 4), { pet: 'dragon' },
-    g(120), b(2), { shoe: 'springs' }, g(140), { heroBox: 1 }, { hat: 'crown' }, b(2), g(160), { board: 'rocket' }, { hero: 'punk' }],
+  free: [g(90), u('mandarin'), b(), t(1), g(120), { pet: 'penguin' }, u('cocoa'), b(), g(150), { hero: 'zaya' }, t(2), u('petard', 3), b(),
+    g(180), { board: 'plywood' }, u('energy'), b(), t(2), g(240), { hat: 'cap' },
+    u('pelmeni'), b(), g(270), t(3), { shoe: 'kicks' }, b(), u('plaid', 3), g(360), { heroBox: 1 }, { hero: 'blond' }],
+  prem: [{ hat: 'ushanka' }, g(180), t(2), b(), { hero: 'vest' }, g(210), u('frost', 3), b(2), { pet: 'fox' }, g(240), { shoe: 'magnets' },
+    b(), t(3), g(270), { hero: 'hoodie' }, b(2), g(300), { board: 'edge' }, u('cocoa', 4), { pet: 'dragon' },
+    g(360), b(2), { shoe: 'springs' }, g(420), { heroBox: 1 }, { hat: 'crown' }, b(2), g(480), { board: 'rocket' }, { hero: 'punk' }],
 };
 export const passLevel = () => Math.min(LEVELS, Math.floor(save.earned / STEP));
 export const canClaim = (lane, n) => n <= passLevel() && !save.claimed[lane][n] && (lane === 'free' || save.premium);

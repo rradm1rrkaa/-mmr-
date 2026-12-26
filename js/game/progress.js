@@ -3,8 +3,8 @@ import { statsOf } from './stats.js';
 import { isSnowDay } from '../data/calendar.js';
 
 export const RANKS = [
-  { name: 'Снежок', from: 0 }, { name: 'Саночник', from: 200 }, { name: 'Лыжник', from: 500 }, { name: 'Метель', from: 1000 },
-  { name: 'Вьюга', from: 1800 }, { name: 'Ледник', from: 3000 }, { name: 'Абсолютный ноль', from: 5000 },
+  { name: 'Снежок', from: 0 }, { name: 'Саночник', from: 400 }, { name: 'Лыжник', from: 1200 }, { name: 'Метель', from: 2800 },
+  { name: 'Вьюга', from: 5500 }, { name: 'Ледник', from: 9000 }, { name: 'Абсолютный ноль', from: 14000 },
 ];
 export const rankOf = n => RANKS.filter(r => n >= r.from).at(-1);
 export const watchers = [];

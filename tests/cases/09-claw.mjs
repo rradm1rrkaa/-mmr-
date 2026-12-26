@@ -33,11 +33,11 @@ export default {
       for (let k = 0; k < 5; k++) { c.fill(); mmr.step(1200); }
       out.free = s.claw.wins - wins;
       s.tokens = 2; c.press(); mmr.step(30); out.paid = s.tokens; await mmr.goto('title'); out.back = s.tokens;
-      s.tokens = 0; s.gifts = 100; mmr.ui.clear(); await mmr.goto('claw'); c.press(); mmr.step(5); out.gifts = s.gifts;
+      s.tokens = 0; s.gifts = 200; mmr.ui.clear(); await mmr.goto('claw'); c.press(); mmr.step(5); out.gifts = s.gifts;
         await mmr.goto('title'); out.giftsBack = s.gifts;
       s.gifts = 10; mmr.ui.clear(); await mmr.goto('claw'); c.press(); mmr.step(5); out.poor = c.st; await mmr.goto('title');
       return out;
     });
-    check(r.free === 0 && r.paid === 1 && r.back === 2 && r.gifts === 40 && r.giftsBack === 100 && r.poor === 'idle', JSON.stringify(r));
+    check(r.free === 0 && r.paid === 1 && r.back === 2 && r.gifts === 20 && r.giftsBack === 200 && r.poor === 'idle', JSON.stringify(r));
   },
 };

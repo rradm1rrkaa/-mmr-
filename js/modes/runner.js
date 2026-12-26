@@ -180,7 +180,7 @@ class Runner {
       this.place(k, x);
       L.built += gap + ({ pair: 60, combo: this.v * 0.75 }[k] || 0);
       // Gifts lead the way: an arc over an obstacle, a row on the ground, a high row for the double jump.
-      if (r.chance(0.62)) this.trail(L.built - gap * 0.5, r.pick(['row', 'arc', 'high']), zone);
+      if (r.chance(0.3)) this.trail(L.built - gap * 0.5, r.pick(['row', 'arc', 'high']), zone);
       if (m > 250 && r.chance(0.035)) w.put({ kind: 'heart', id: 'heart', gold: true, x: L.built - gap * 0.5, y: BASE - 132 });
     }
     while (this.decorated < edge) {
@@ -201,8 +201,8 @@ class Runner {
   }
   place(k, x) {
     const w = this.world, block = (kind, at) => w.foes.push(new Block(w, kind, at));
-    if (k === 'pit') { this.road.pits.push({ x: x - 46, w: clamp(this.v * 0.36, 78, 150) }); this.arc(x - 60, 6, 78, 0);
-      } else if (k === 'pair') { block('drift', x); block(pick(['snowman', 'ice']), x + 58); this.arc(x - 30, 5, 100, 1);
+    if (k === 'pit') { this.road.pits.push({ x: x - 46, w: clamp(this.v * 0.36, 78, 150) }); this.arc(x - 34, 4, 78, 0);
+      } else if (k === 'pair') { block('drift', x); block(pick(['snowman', 'ice']), x + 58); this.arc(x - 6, 3, 100, 0);
       } else if (k === 'combo') { block('ice', x); block('icicles', x + this.v * 0.75); } else if (k === 'crow' || k === 'penguin') {
       const f = new Foe(w, k, x + 160, k === 'crow' ? BASE - 52 : BASE, {});
       f.d = { ...f.d, dmg: 40, loot: 2 };
@@ -210,17 +210,17 @@ class Runner {
         this.frame = Math.floor(this.age * 8) % 2 ? 'up' : ''; }
         : function slide() { this.dir = -1; this.h = 18; this.frame = 'slide'; this.vx = -90; };
       w.foes.push(f);
-    } else { block(k, x); if (k !== 'icicles' && chance(0.6)) this.arc(x - 44, 5, k === 'tree' ? 112 : 92, chance(0.2) ? 3 : 0);
-      else if (k === 'icicles') for (let i = 0; i < 3; i++) this.gift(x - 24 + i * 24, BASE - 16, 1); }
+    } else { block(k, x); if (k !== 'icicles' && chance(0.3)) this.arc(x - 34, 4, k === 'tree' ? 112 : 92, chance(0.12) ? 3 : 0);
+      else if (k === 'icicles') if (chance(0.5)) this.gift(x, BASE - 16, 1); }
   }
   gift(x, y, id) { this.world.put({ kind: 'gift', id, x, y }); }
   arc(x, n, h, id) { for (let i = 0; i < n; i++) this.gift(x + i * 24, BASE - 24 - Math.sin(i / (n - 1) * Math.PI) * h, id); }
   trail(x, kind) {
     if (this.road.pitAt(x) || this.road.pitAt(x + 90)) return;
-    const id = chance(0.07) ? 2 : chance(0.16) ? 3 : chance(0.28) ? 1 : 0;
-    if (kind === 'row') for (let i = 0; i < 4; i++) this.gift(x + i * 24, BASE - 22, id === 2 ? 0 : id);
-    if (kind === 'arc') this.arc(x, 5, 70, id === 2 ? 1 : id);
-    if (kind === 'high') for (let i = 0; i < 3; i++) this.gift(x + i * 26, BASE - 138, i === 1 && id === 2 ? 2 : 1);
+    const id = chance(0.05) ? 2 : chance(0.08) ? 3 : chance(0.12) ? 1 : 0;
+    if (kind === 'row') for (let i = 0; i < 3; i++) this.gift(x + i * 24, BASE - 22, id === 2 ? 0 : id);
+    if (kind === 'arc') this.arc(x, 4, 70, id === 2 ? 1 : id);
+    if (kind === 'high') for (let i = 0; i < 3; i++) this.gift(x + i * 26, BASE - 138, i === 1 ? (id === 2 ? 2 : 1) : 0);
   }
 
   // ---- frame ---------------------------------------------------------------------------------------
@@ -241,7 +241,7 @@ class Runner {
     h.dir = 1;
     if (h.y > BASE + 34 && !h.gone) this.fallIn(h);
     const m = (h.x - x0) / METER;
-    if (m > 0) { this.clean += m; this.mmr += m * 0.034 * this.mult; }
+    if (m > 0) { this.clean += m; this.mmr += m * 0.042 * this.mult; }
     const mult = this.mult;
     if (mult > (this.shown || 1)) { hud.toast(`Без единого удара: ×${mult}`, item('star')); sfx('quest'); }
     this.shown = mult;

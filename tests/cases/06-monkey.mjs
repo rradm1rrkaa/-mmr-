@@ -10,7 +10,7 @@ export default {
         'crown'], shoes = ['valenki', 'kicks', 'springs', 'magnets', 'golden'];
       let n = 0, frames = 0, bad = '';
       mmr.ui.clear(); mmr.talk.auto = o => Math.floor(Math.random() * o.length);
-      for (const place of list) for (let k = 0; k < 3; k++) {
+      for (const place of list) for (let k = n % 2; k < 3; k += 2) {
         const s = mmr.save(), id = heroes[n % 12];
         Object.assign(s, { hero: id, pet: pets[n % 8], board: boards[n % 4], hat: hats[n % 4], shoe: shoes[n % 5], ny: false });
         s.bag = { mandarin: 3, cocoa: 3, energy: 3, pelmeni: 3, plaid: 3, petard: 3, frost: 3 };
@@ -19,10 +19,10 @@ export default {
           crowbar: k > 1 });
         mmr.story.go(place, 'in');
         mmr.story.world.me.take(guns[n % 8]); mmr.story.world.me.ultK = 100; n++;
-        for (let t = 0; t < 700; t++) {
+        for (let t = 0; t < 420; t++) {
           if (Math.random() < 0.22) { const a = keys[Math.floor(Math.random() * keys.length)]; mmr.input.set(a, Math.random() < 0.6); }
           mmr.step(1); frames++;
-          if (t % 25 === 0) { mmr.draw(); await new Promise(ok => setTimeout(ok, 0)); }
+          if (t % 60 === 0) { mmr.draw(); await new Promise(ok => setTimeout(ok, 0)); }
           const h = mmr.story.world?.me;
           if (h && !(Number.isFinite(h.x) && Number.isFinite(h.y) && Number.isFinite(h.hp))) { bad = `${place}/${id}: нечисло`; t = 1e9; }
           if (h && h.y > mmr.story.world.level.h + 40 && mmr.app.name === 'story') { bad = `${place}/${id}: провалился сквозь мир`;

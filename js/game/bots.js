@@ -75,6 +75,8 @@ const MOVES = [{}, { dir: -1 }, { dir: 1 }, { low: 1 }, { at: [0] }, { at: [0], 
 /** Fights a boss: dodges by looking ahead, keeps distance, picks up weapons, eats and uses the signature move. */
 bots.fighter = w => {
   const h = w.me, b = w.bosses[0], c = { ...IDLE, jumpHeld: 1, slot: -1 }, box = w.level.arena;
+  // Thinking thirty times a second is enough and twice as cheap.
+  if (bots.last && bots.lastT > w.t - 0.02 && bots.lastT <= w.t) return { ...bots.last, jump: 0, dash: 0, ult: 0, item: 0, slot: -1 };
   if (!b || h.gone) return c;
   const loot = w.items.filter(i => (i.kind === 'arm' && (!h.slots[1] || !h.slots[2])) || (i.kind === 'heart' && h.hp < h.maxHp * 0.8))
     .sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x))[0];
@@ -99,6 +101,8 @@ bots.fighter = w => {
   if (h.arms.ammo <= 0 && h.cur === 0) { const d = w.uses.find(u => u.hold && Math.abs(u.x - h.x) < u.r); if (d) h.refill(1); }
   if (h.ultK >= 100 && !b.books) c.ult = 1;
   if (h.hp < h.maxHp * 0.55 && (h.bag.mandarin > 0 || h.bag.cocoa > 0)) { h.pickItem = h.bag.cocoa > 0 ? 'cocoa' : 'mandarin'; c.item = 1; }
+  bots.last = c;
+  bots.lastT = w.t;
   return c;
 };
 
@@ -142,5 +146,20 @@ bots.sneak = (w, way) => {
   }
   if (goTo(x, f)) way.shift();
   if (close) c.down = h.climb || c.up ? c.down : 1;
+  return c;
+};
+
+/** Walks to a place like a person in a hurry: jumps over what is in the way, shoots at what is near, picks gifts up on the road. */
+bots.walker = (w, x) => {
+  const h = w.me, c = { ...IDLE, jumpHeld: 1 }, d = x - h.x, dir = Math.sign(d);
+  c.left = dir < 0 ? 1 : 0; c.right = dir > 0 ? 1 : 0;
+  const gift = w.items.find(i => i.gift !== undefined && Math.abs(i.x - h.x) < 90 && (i.x - h.x) * dir > 0 && i.y < h.y - 60),
+    foe = w.targets('hero').filter(f => !f.soft && Math.hypot(f.x - h.x, f.y - h.y) < 280).sort((a,
+    b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+  if ((h.hitX || gift || (foe && Math.abs(foe.x - h.x) < 70)) && (h.onGround || h.vy > 40)) c.jump = 1;
+  if (foe) { c.aim = { x: foe.x - h.x, y: foe.y - foe.h / 2 - h.muzzleY }; c.fire = 1; if (Math.abs(foe.x - h.x) < 120) {
+    c.left = c.right = 0; } }
+  if (h.slots[1] || h.slots[2]) c.slot = h.slots[1] ? 1 : 2;
+  if (h.ultK >= 100 && foe) c.ult = 1;
   return c;
 };

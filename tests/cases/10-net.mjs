@@ -23,6 +23,10 @@ const battler = `w => { const h = w.me, c = { left: 0, right: 0, up: 0, down: 0,
   const d = t.x - h.x; c.aim = { x: d, y: t.y - 30 - h.muzzleY - Math.abs(d) * 0.05 }; c.fire = Math.abs(d) < 340 ? 1 : 0;
     if (Math.abs(d) > 150) { c.left = d < 0 ? 1 : 0; c.right = d > 0 ? 1 : 0; }
   if ((t.y < h.y - 50 || Math.random() < 0.02) && (h.onGround || h.vy > 0)) c.jump = 1; return c; }`;
+/** Every tab runs by itself about twelve times faster than life. */
+const race = list => Promise.all(list.map(p => p.eval(() => { clearInterval(window.racing); window.racing = setInterval(() => mmr.step(6, 1 / 40), 12); })));
+const halt = list => Promise.all(list.map(p => p.eval(() => { clearInterval(window.racing); })));
+const pause = ms => new Promise(ok => setTimeout(ok, ms));
 const spin = (list, n, dt) => Promise.all(list.map(p => p.eval((n, dt) => mmr.step(n, dt), n, dt)));
 const look = p => p.eval(() => { const s = mmr.app.scenes.net; return { state: s.state, wave: s.wave,
   kills: [...s.players.values()].map(q => `${q.card[0]} ${q.kills}`), heroes: s.world?.heroes.length, foes: s.world?.foes.length,
@@ -36,14 +40,17 @@ export default {
     for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'game', 5000);
       await p.eval(`(() => { const s = mmr.app.scenes.net; s.world.free = true; s.world.me.buff('tempo', 2.4, 999); s.bot = ` +
       `${battler}; })()`); }
-    let ticks = 0;
-    for (; ticks < 2600; ticks++) { await spin(list, 4, 1 / 40); if (ticks % 25 === 0 && (await look(list[0])).state === 'over') break; }
+    const t0 = Date.now();
+    await race(list);
+    while (Date.now() - t0 < 90000 && (await look(list[0])).state !== 'over') await pause(400);
+    await pause(600);
+    await halt(list);
     const all = [];
     for (const p of list) { await p.until(() => mmr.app.scenes.net.state === 'over', 4000).catch(() => {}); all.push(await look(p)); }
     check(all.every(a => a.state === 'over'), `не закончили: ${JSON.stringify(all)}`);
     check(all.every(a => a.kills.join() === all[0].kills.join()) && all[0].kills.some(k => k.endsWith(' 10')),
       `счёт разошёлся: ${JSON.stringify(all.map(a => a.kills))}`);
-    note(`счёт у всех одинаковый: ${all[0].kills.join(', ')}; ${Math.round(ticks / 10)} с игры`);
+    note(`счёт у всех одинаковый: ${all[0].kills.join(', ')}`);
   },
   async 'оборона ёлки вдвоём, обрыв гостя не ломает игру'({ open, check, note }) {
     const list = await tabs(open, 2);
@@ -53,7 +60,7 @@ export default {
       await p.eval(`(() => { const s = mmr.app.scenes.net; s.bot = ${battler}; s.world.free = true; s.world.me.pow; ` +
       `Object.assign(s.world.me.st, { p: 6 }); s.world.me.take('garland'); })()`); }
     let sawFoes = 0, both = 0;
-    for (let i = 0; i < 700; i++) { await spin(list, 4, 1 / 40); if (i % 20 === 0) { const [a, b] = [await look(list[0]),
+    for (let i = 0; i < 400; i++) { await spin(list, 8, 1 / 36); if (i % 10 === 0) { const [a, b] = [await look(list[0]),
       await look(list[1])]; if (b.foes > 0) sawFoes++; if (a.wave === b.wave) both++; if (a.wave >= 3) break; } }
     const before = await look(list[0]);
     check(sawFoes > 0 && both > 0 && before.wave >= 2, `гость не видит врагов: ${sawFoes}, ${JSON.stringify(before)}`);
@@ -63,7 +70,9 @@ export default {
       await new Promise(ok => setTimeout(ok, 250)); }
     const alone = await look(list[0]);
     check(alone.state === 'game' && alone.heroes === 1, `после обрыва: ${JSON.stringify(alone)}`);
-    for (let i = 0; i < 4000; i++) { await spin(list.slice(0, 1), 12, 1 / 40); const s = await look(list[0]);
+    await race(list.slice(0, 1));
+    for (let i = 0; i < 200 && (await look(list[0])).state !== 'over'; i++) await pause(400);
+    await halt(list.slice(0, 1));
       if (s.state === 'over') break; }
     const end = await look(list[0]);
     check(end.state === 'over' && end.wave === 8, `конец: ${JSON.stringify(end)}`);

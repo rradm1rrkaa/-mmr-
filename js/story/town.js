@@ -81,7 +81,7 @@ async function nyura(w) {
     s.items.crowbar = 1;
     w.host.gain('crowbar', 'Лом бабы Нюры');
     if (f.nyuraKind) await T('И заходи по утрам: какао на тебя варить буду. Каждый день. Даже если забуду почему.');
-    else { save.gifts += 40; await T('Вот тебе сорок подарков, как договаривались. Бухгалтер ты мой.'); }
+    else { save.gifts += 120; await T('Вот тебе сто двадцать подарков, как договаривались. Бухгалтер ты мой.'); }
     w.host.reload();
     return;
   }
@@ -165,9 +165,9 @@ async function gena(w) {
   const mock = why && s.today.genaWhy === undefined;
   const hello = mock ? `Вчера тебя победил ${why}. Я бы на твоём месте никому не рассказывал.` : plain;
   s.today.genaWhy = 1;
-  const n = await ask('gennady', hello, ['Покажи товар', 'Продай подсказку (15 подарков)', 'Кто наш сосед?', 'Ничего, просто смотрю']);
+  const n = await ask('gennady', hello, ['Покажи товар', 'Продай подсказку (40 подарков)', 'Кто наш сосед?', 'Ничего, просто смотрю']);
   if (n === 0) w.host.shop();
-  if (n === 1) { if (save.gifts < 15) await say('gennady', 'Пятнадцать. Подсказка для бедных: копи.'); else { save.gifts -= 15;
+  if (n === 1) { if (save.gifts < 40) await say('gennady', 'Сорок. Подсказка для бедных: копи.'); else { save.gifts -= 40;
     w.sfx('gold'); await say('gennady', hint(s)); } }
   if (n === 2) await say('gennady',
     memories() >= 3 ? 'Ты уже почти сам сказал. Красная подкладка, мешок, олени в отпуске. Дальше без меня, у меня профессиональная ' +
@@ -188,7 +188,7 @@ function hint(s) {
     'правда?';
   if (!m.paper) return 'Лучший вид на город с крыши панельки. И лучшая пресса тоже там.';
   if (!m.letter) return 'Чердак соседа. Письмо. Он его перечитывает и плачет. Ледяшками.';
-  return 'Ты знаешь уже больше меня. Верни пятнадцать… хотя нет, не верну.';
+  return 'Ты знаешь уже больше меня. Верни сорок… хотя нет, это я должен. Не верну.';
 }
 
 // ---- the neighbour outdoors: the first strange thing the player sees ------------------------------

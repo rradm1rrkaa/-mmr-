@@ -261,8 +261,12 @@ class Net {
     this.state = 'over';
     const battle = this.mode === 'battle', won = battle ? id === this.me : id === 'win', p = this.players.get(id), wave = this.wave;
     let gifts, mmr;
-    if (battle) { gifts = won ? 45 : 15 + (this.players.get(this.me)?.kills || 0) * 2; mmr = won ? earn(26, 'битва') : -lose(6);
-      if (won) save.net.wins++; } else { gifts = wave * 5 + (won ? 30 : 0); mmr = earn(4 + wave * 4 + (won ? 22 : 0), 'оборона');
+    if (battle) {
+      const kills = this.players.get(this.me)?.kills || 0;
+      gifts = won ? 290 : 120 + kills * 8;
+      mmr = won ? earn(200, 'битва') : earn(kills * 14 + 6, 'битва') - lose(15);
+      if (won) save.net.wins++;
+    } else { gifts = wave * 5 + (won ? 30 : 0); mmr = earn(4 + wave * 3 + (won ? 20 : 0), 'оборона');
       save.net.best = Math.max(save.net.best, won ? WAVES : wave - 1); }
     addGifts(gifts);
     commit();

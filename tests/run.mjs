@@ -1,20 +1,27 @@
-// All automated tests in one command: node tests/run.mjs [filter]
+// Automated tests in one command.
+//   node tests/run.mjs          the quick set, under a minute
+//   node tests/run.mjs all      everything, about two minutes
+//   node tests/run.mjs 03-story only the cases whose name contains the text
 import { readdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { launch } from './chrome.mjs';
 import { serve } from './server.mjs';
 
-const only = process.argv[2] || '', began = Date.now();
+const word = process.argv[2] || '', only = word === 'all' ? '' : word, began = Date.now();
 const site = await serve(), browser = await launch();
 const dir = new URL('./cases/', import.meta.url), results = [];
-const cases = [];
+const cases = [], SLOW = ['06-monkey', '07-reach', '10-net', '11-devices', '12-economy'];
 for (const f of readdirSync(dir).sort()) {
+  if (!word && SLOW.some(q => f.startsWith(q))) continue;
   const m = await import(new URL(f, dir));
   for (const [name, fn] of Object.entries(m.default)) if (`${f} ${name}`.includes(only)) cases.push({ file: f.replace('.mjs', ''), name,
     fn });
 }
+const HEAVY = ['10-net', '06-monkey', '02-runner', '04-bosses', '12-economy', '11-devices', '03-story'];
+cases.sort((a, b) => (HEAVY.indexOf(a.file) + 1 || 99) - (HEAVY.indexOf(b.file) + 1 || 99));
 /** A fresh page with the test switch: time stands still until the test turns it. */
 async function open(o = {}) {
-  const p = await browser.page(`${site.url}?test=1${o.fresh === false ? '' : '&fresh=1'}${o.query || ''}`, o);
+  const p = await browser.page(`${site.url}?test=1${o.fresh === false ? '' : '&fresh=1'}${o.title ? '' : '&quick=1'}${o.query || ''}`, o);
   await p.until(() => window.mmr?.app.ready, 20000);
   await p.eval(() => { mmr.talk.auto = () => 0; mmr.seed(7); });
   return p;
@@ -40,7 +47,7 @@ async function worker() {
       `с)${notes.length ? `\n    ${notes.join('\n    ')}` : ''}${error ? `\n    ${error.message}` : ''}`);
   }
 }
-await Promise.all(Array.from({ length: Math.min(4, cases.length) }, worker));
+await Promise.all(Array.from({ length: Math.min(Math.max(4, availableParallelism() + 1), cases.length) }, worker));
 await browser.close();
 site.server.close();
 const failed = results.filter(r => r.error).length;

@@ -21,14 +21,14 @@ export default {
     site.server.close();
   },
   async 'сохранение переживает перезапуск, испорченное не ломает игру'({ open, check }) {
-    const p = await open();
+    const p = await open({ title: 1 });
     await p.eval(() => { const s = mmr.save(); s.gifts = 777; s.heroes.zaya = 1; mmr.flush(); });
     check(await p.eval(() => Object.keys(localStorage).every(k => k.startsWith('-mmr-'))), 'ключи без имени репозитория');
-    const q = await open({ fresh: false });
+    const q = await open({ fresh: false, title: 1 });
     check(await q.eval(() => mmr.save().gifts === 777 && mmr.save().heroes.zaya === 1), 'сохранение не прочитано');
     await q.eval(() => { for (const k of Object.keys(localStorage)) localStorage.setItem(k, '{"gifts":"много","heroes":[],"settings":7}');
       });
-    const r = await open({ fresh: false });
+    const r = await open({ fresh: false, title: 1 });
     check(await r.eval(() => Number.isFinite(mmr.save().gifts) && mmr.app.name === 'title'), 'испорченное сохранение сломало запуск');
   },
 };

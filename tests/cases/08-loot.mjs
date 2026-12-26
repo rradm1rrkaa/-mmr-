@@ -35,8 +35,8 @@ export default {
         && !!s.heroes.punk; out.levels = [L.PASS.free.length, L.PASS.prem.length];
       let bad = 0; for (let w = 2900; w < 3100; w++) { let n = 0; for (let d = 0; d < 7; d++) if (K.isSnowDay(w * 7 - 3 + d)) n++;
         if (n !== 3) bad++; } out.badWeeks = bad;
-      s.mmr = 10; s.box = 0; s.rankBox = 0; out.noMmr = L.openCrate('rankBox'); s.mmr = 400; const e = s.earned;
-        out.rank = !!L.openCrate('rankBox') && s.mmr === 250 && s.earned === e;
+      s.mmr = 10; s.box = 0; s.rankBox = 0; out.noMmr = L.openCrate('rankBox'); s.mmr = 500; const e = s.earned;
+        out.rank = !!L.openCrate('rankBox') && s.mmr === 100 && s.earned === e;
       return out;
     })()`);
     check(!r.poor && r.rich && !r.twice && r.rep, `покупки: ${JSON.stringify(r)}`);
@@ -46,7 +46,7 @@ export default {
     check(r.noMmr === null && r.rank, 'ранговый ящик');
   },
   async 'экраны ларька, шкафчика, ящиков, пасса и настроек открываются и закрываются'({ open, check }) {
-    const p = await open();
+    const p = await open({ title: 1 });
     const r = await p.eval(async () => {
       const wait = ms => new Promise(ok => setTimeout(ok, ms)), out = [];
       mmr.talk.auto = null;
