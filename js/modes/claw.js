@@ -217,7 +217,7 @@ class Claw {
     if (this.toys.length < 15) for (let i = 0; i < 6; i++) this.toys.push(this.toy(rnd(40, 190), 40 - i * 26, Math.round(rnd(12, 15)),
       Math.floor(rnd(8))));
   }
-  exit() { goto(this.from === 'story' ? 'story' : 'title'); }
+  exit() { goto(this.from === 'story' ? 'story' : 'title', { resume: true }); }
 
   // ---- pointer: the buttons on the machine are real buttons -----------------------------------------
   spot() { return { x: Math.round((view.vw - W) / 2), y: Math.round(Math.max(view.portrait ? 40 : 2, (view.vh - H) / 2)) }; }

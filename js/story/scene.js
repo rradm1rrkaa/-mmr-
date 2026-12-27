@@ -29,6 +29,7 @@ const RATE = 17.3 / 840; // a day from 6:30 to 23:48 lasts fourteen minutes
 export const LEVELS = { story: { name: 'Просто хочу историю', k: 0.35 }, easy: { name: 'Легко', k: 0.7 }, normal: { name: 'Нормально',
   k: 1 }, hard: { name: 'Больно', k: 1.45 } };
 
+const CALM = ['home', 'town', 'gym'];
 /** The story mode: owns the current world, the clock, the errands and everything that happens between places. */
 class StoryScene {
   get stage() { return app.stage; }
@@ -41,8 +42,12 @@ class StoryScene {
     await sheet(HEROES[save.hero].png && save.ny ? `${save.hero}_ny` : save.hero).load();
     this.moving = false;
     this.wind ||= hum(420, 0.5);
-    if (resume && this.world) { hud.build(this.world.me); play(this.world.level.music); return; }
+    if (resume && this.world) { this.reload(); return; } // from the claw, the gym or mmr.exe: the hero stands where he left
+    const at = S().at;
     this.go(S().place, S().spot, true);
+    // In quiet places the story goes on from the same spot, not from the last door.
+    if (at?.[0] === S().place && CALM.includes(at[0])) { Object.assign(this.world.me, { x: at[1], y: at[2], dir: at[3] });
+      this.world.camera(0); }
   }
   leave() { hud.hide(); hush(); this.wind?.(0); }
 
@@ -60,6 +65,7 @@ class StoryScene {
       ny: save.ny });
     s.arms.forEach((a, i) => { h.slots[i + 1] = a ? { ...a } : null; });
     if (h.slots[s.cur]) h.cur = s.cur; // a door does not change what is in the hands
+    h.bare = !!s.bare;
     if (s.hp > 0) h.hp = Math.min(h.maxHp, s.hp);
     h.ultK = s.ult;
     w.heroes.push(h);
@@ -77,6 +83,8 @@ class StoryScene {
     const h = this.world.me, s = S();
     s.arms = [h.slots[1], h.slots[2]];
     s.cur = h.cur;
+    s.bare = h.bare;
+    s.at = [s.place, Math.round(h.x), Math.round(h.y), h.dir];
     s.hp = Math.max(1, h.hp);
     s.ult = h.ultK;
   }
@@ -128,6 +136,7 @@ class StoryScene {
   gain(id, name, n = 40) { sfx('secret'); addGifts(n * this.giftK); earn(35, name); hud.toast(`${name}. +${n * this.giftK} подарков`,
     item(id)); commit(); }
   giveArm(kind) {
+    this.world.me.bare = false;
     const old = this.world.me.take(kind);
     hud.toast(ARMS[kind].name, arm(kind));
     sfx('take');
@@ -218,7 +227,7 @@ class StoryScene {
   /** The loop: a new morning, the same 31 December. `door` lets the hero wake up next to a boss. */
   newDay(door) {
     const s = S();
-    Object.assign(s, { day: s.day + 1, hour: START, arms: [], hp: 0, today: {}, ult: Math.max(s.ult, 40) });
+    Object.assign(s, { at: null, day: s.day + 1, hour: START, arms: [], hp: 0, today: {}, ult: Math.max(s.ult, 40) });
     s.nb.wary = Math.max(0, s.nb.wary - 1);
     this.hinted = {};
     sfx('rewind');
@@ -252,6 +261,7 @@ class StoryScene {
     w.update(dt, free ? readControls(w) : IDLE);
     if (this.world !== w) return;
     save.stats.time += dt;
+    if (h.bare) s.flags.hands = 1;
     const c = h.ctl || {};
     this.calmT = free && s.place === 'town' && !c.left && !c.right && !c.jump && !c.fire ? (this.calmT || 0) + dt : 0;
     if (this.calmT > 31) egg('still');
@@ -274,7 +284,7 @@ class StoryScene {
     const s = S(), w = this.world, b = w.bosses.find(q => q.shown && !q.dead);
     hud.update(h, { clock: s.hour, goal: b ? '' : this.goalText(), boss: b ? [b.name, Math.max(0, Math.round(b.hp / b.max * 100))] : null,
       extra: [this.snowDay ? 'ДЕНЬ СНЕГА' : '', s.place === 'house' ? `Сосед ${this.stealth || ''}` : ''].filter(Boolean),
-        unarmed: !!w.peace,
+        unarmed: !!w.peace && !w.armed,
       clockText: w.level.clock ? '23:48' : hhmm(s.hour) });
   }
   goalText() {

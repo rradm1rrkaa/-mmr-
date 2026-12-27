@@ -20,7 +20,8 @@ const TV = [
 export default {
   meta: () => ({ name: 'Дом', w: 960, h: 350, sky: 'town', skyY: 60, amb: '#8f84a8', bg: '#15131f', music: 'home', time: true,
     floor: 290 }),
-  start(scene, w) { w.peace = w.calm = true; },
+  /** At home nobody shoots, but everything the hero owns stays in sight. */
+  start(scene, w) { w.peace = w.calm = w.armed = true; },
   build(L, s) {
     const f = s.flags, floor = 290;
     L.wall(20, 78, 470, 212, 'paper').wall(490, 78, 450, 212, 'kitchen');

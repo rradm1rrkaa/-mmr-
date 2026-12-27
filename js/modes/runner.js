@@ -334,7 +334,7 @@ class Runner {
   }
   onUlt() {}
   onFire() {}
-  exit() { goto(this.back === 'story' ? 'story' : 'title'); }
+  exit() { goto(this.back === 'story' ? 'story' : 'title', { resume: true }); }
   advice() { return pick(['Прыгай. Потом ещё раз прыгай.', 'Сосульки не кусаются, если присесть.',
     `Дистанция: ${Math.floor(this.metres)} м. Держи темп.`]); }
   fail(e) { throw e; }
