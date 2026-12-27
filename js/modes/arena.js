@@ -55,6 +55,8 @@ export class Puppet extends Hero {
     if (!this.onGround) n.y += n.vy * dt;
     this.x = damp(this.x, n.x, 15, dt); this.y = damp(this.y, n.y, 17, dt);
     this.vx = n.vx; this.vy = n.vy;
+    // A crouching hero cannot run that fast: a friend who does is sliding.
+    this.slideT = this.crouch && this.onGround && Math.abs(n.vx) > 150 ? 0.1 : 0;
     this.stride += Math.abs(n.vx) * dt;
     this.flash = Math.max(0, this.flash - dt * 5); this.recoil = Math.max(0, this.recoil - dt * 9);
     for (const g of this.trail) g.a -= dt * 2.4;

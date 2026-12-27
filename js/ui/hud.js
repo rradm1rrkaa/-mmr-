@@ -2,12 +2,12 @@ import { el, pic } from './dom.js';
 import { face, item, gift, arm } from './pics.js';
 import { save } from '../core/save.js';
 import { fmt, hhmm } from '../core/util.js';
-import { hintKey } from '../core/input.js';
 import { ARMS } from '../data/stuff.js';
 import { HEART } from '../game/stats.js';
 import { sprite } from '../art/paint.js';
 import { C } from '../art/palette.js';
 import { view } from '../core/view.js';
+import { hintKey, input } from '../core/input.js';
 
 const heartArt = q => sprite(`hud:heart${q}`, 16, 15, p => {
   const shape = c => p.e(5, 5, 4, 4, c).e(11, 5, 4, 4, c).poly([1, 6, 15, 6, 8, 14], c);
@@ -18,6 +18,8 @@ const heartArt = q => sprite(`hud:heart${q}`, 16, 15, p => {
 });
 
 const root = () => document.getElementById('hud');
+/** A phone has no room for nine digits: 999 999 999 becomes "999 млн". */
+const brief = v => (view.touch && v >= 1e6 ? `${fmt(Math.floor(v / 1e6))} млн` : fmt(v));
 let n = null, was = {};
 const queue = [];
 export const hud = {
@@ -53,21 +55,23 @@ export const hud = {
     });
     this.set('ult', Math.floor(hero.ultK), v => { n.ult.style.width = `${v}%`; n.bar.classList.toggle('full', v >= 100); });
     this.set('dash', Math.round((1 - Math.min(1, hero.dashCd / (0.75 * hero.st.dash))) * 10), v => { n.dash.style.width = `${v * 10}%`; });
-    this.set('buffs', [hero.ultK >= 100 ? hintKey('ult') || 'Приём' : '', ...Object.entries(hero.buffs).map(([k,
+    // On a phone the button of the signature move shines by itself.
+    this.set('buffs', [hero.ultK >= 100 && !view.touch ? hintKey('ult') : '', ...Object.entries(hero.buffs).map(([k,
       b]) => `${{ fast: 'скорость', tempo: 'темп', power: `урон ×${b.k}`, turbo: 'турбо', guard: 'щит', rainbow: 'радуга' }[k]} ` +
         `${Math.ceil(b.t)}`)], ([ready, ...l]) => {
       n.buffs.replaceChildren(...(ready ? [el('span.mint', `${ready}: ${hero.info.ult}!`)] : []), ...l.map(t => el('span.lemon', t)));
     });
-    this.set('gifts', save.gifts, v => { n.gifts.textContent = fmt(v); });
-    this.set('mmr', save.mmr, v => { n.mmr.textContent = `${fmt(v)} MMR`; });
+    this.set('gifts', save.gifts, v => { n.gifts.textContent = brief(v); });
+    this.set('mmr', save.mmr, v => { n.mmr.textContent = view.touch ? brief(v) : `${fmt(v)} MMR`; });
     this.set('clock', info.clock === undefined ? '' : Math.floor(info.clock * 12), v => { n.clockRow.hidden = v === '';
       if (v !== '') n.clock.textContent = info.clockText || hhmm(Math.floor(info.clock * 12) / 12); });
     this.set('goal', info.goal || '', v => { n.goal.replaceChildren(...String(v).split(/(<.*?>)/).map(s => (s[0] === '<' ? el('b',
       s.slice(1, -1)) : s))); });
     this.set('peace', !!info.unarmed, v => { n.arms.hidden = v; });
     this.set('arms', [hero.bare ? -1 : hero.cur, ...hero.slots.map(s => s && [s.kind, s.ammo])], ([cur, ...slots]) => {
-      n.arms.replaceChildren(...slots.map((s, i) => (s ? el(`div.slot${i === cur ? '.on' : ''}`, el('span.kb', String(i + 1)),
-        pic(arm(s[0])), el('span.am', String(s[1]))) : el('div.slot', el('span.kb', String(i + 1))))),
+      n.arms.replaceChildren(...slots.map((s, i) => (s ? el(`div.slot${i === cur ? '.on' : ''}`, {
+        onpointerdown: e => { e.preventDefault(); input.tap(`w${i + 1}`); } }, el('span.kb', String(i + 1)),
+        pic(arm(s[0])), el('span.am', String(s[1]))) : el('div.slot.none', el('span.kb', String(i + 1))))),
         el(`div.slot.hand${cur < 0 ? '.on' : ''}`, el('span.kb', hintKey('hands')), pic(item('hand'))));
     });
     this.set('line', hero.base === 'java' && hero.cur === 0 && !hero.bare && !info.unarmed ? [hero.line.code, hero.line.tip,
@@ -103,6 +107,7 @@ export const hud = {
   place(name, sub) {
     if (!n) return;
     root().querySelector('.place')?.remove();
+    view.sign = performance.now() + 2800; // the world keeps its lessons back while the name of the place is shown
     const p = el('div.place', name, sub ? el('small', sub) : null);
     root().append(p);
     setTimeout(() => p.remove(), 2800);

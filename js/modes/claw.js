@@ -220,7 +220,9 @@ class Claw {
   exit() { goto(this.from === 'story' ? 'story' : 'title', { resume: true }); }
 
   // ---- pointer: the buttons on the machine are real buttons -----------------------------------------
-  spot() { return { x: Math.round((view.vw - W) / 2), y: Math.round(Math.max(view.portrait ? 40 : 2, (view.vh - H) / 2)) }; }
+  /** On a low screen the sign may go under the edge, but the button and the cross never do. */
+  spot() { return { x: Math.round((view.vw - W) / 2), y: Math.round(Math.min(view.vh - BUTTON.y - 32, Math.max(view.portrait ? 40 : 2,
+    (view.vh - H) / 2))) }; }
   tap(e) {
     const r = view.cv.getBoundingClientRect(), o = this.spot(), x = (e.clientX - r.left) * view.W / r.width / view.S - o.x,
       y = (e.clientY - r.top) * view.H / r.height / view.S - o.y;

@@ -11,7 +11,7 @@ export function openJournal() {
   const s = S();
   sfx('take');
   const things = Object.keys(THINGS).filter(k => s.items[k]);
-  windowOf('Журнал', el('div.journal',
+  windowOf('Журнал', el('div.notes',
     el('section.col', el('h3.lemon', 'Дела'), ...goals().map(([t], i) => el('p', { className: i ? '' : 'mint' },
       `${i ? '•' : '→'} ${t.replace(/[<>]/g, '')}`)),
       el('h3.lemon', 'Вещи'), el('div.row', ...Array.from({ length: 3 }, (_, i) => pic(item('gear',

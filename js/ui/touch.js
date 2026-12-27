@@ -7,6 +7,8 @@ import { talk } from './talk.js';
 import { item } from '../art/gear.js';
 import { clamp } from '../core/util.js';
 import { save } from '../core/save.js';
+import { sprite } from '../art/paint.js';
+import { C } from '../art/palette.js';
 
 /** On-screen controls: a stick that appears under the left thumb and buttons for the right one. */
 let box = null, n = null, mode = '', seen = {};
@@ -19,7 +21,13 @@ const hold = (b, action) => {
   b.addEventListener('contextmenu', e => e.preventDefault());
   return b;
 };
-const key = (cls, label, action) => hold(el(`button.tb.${cls}`, { type: 'button', ariaLabel: label }, label), action);
+/** Lying on its side a phone has no room for words in the top row, so these two buttons turn into pictures. */
+const book = () => sprite('ui:book', 18, 16, q => { q.r(1, 2, 8, 12, C.white).r(9, 2, 8, 12, C.snow).r(8, 1, 2, 14, C.steel);
+  for (const y of [5, 8, 11]) q.r(3, y, 4, 1, C.mist).r(11, y, 4, 1, C.mist); q.out(); });
+const cloud = () => sprite('ui:bubble', 18, 16, q => { q.rr(1, 1, 16, 10, C.white, 2).poly([4, 10, 9, 10, 4, 15], C.white);
+  for (const x of [5, 8, 11]) q.r(x, 5, 2, 2, C.steel); q.out(); });
+const key = (cls, label, action, art) => hold(el(`button.tb.${cls}`, { type: 'button', ariaLabel: label },
+  art ? [pic(art()), el('span.word', label)] : label), action);
 
 function build() {
   box = document.getElementById('touch');
@@ -51,10 +59,11 @@ function build() {
   fire.addEventListener('pointermove', e => { if (fire.pid !== e.pointerId) return; const dx = e.clientX - fx, dy = e.clientY - fy;
     input.aim = Math.hypot(dx, dy) > 16 ? { x: dx, y: dy } : null; });
   for (const t of ['pointerup', 'pointercancel']) fire.addEventListener(t, () => { input.aim = null; });
-  n = { zone, fire, jump: key('jump', 'Прыжок', 'jump'), dash: key('dash', 'Рывок', 'dash'), ult: key('ult', 'Приём', 'ult'),
+  n = { zone, fire, jump: key('jump', 'Прыжок', 'jump'), dash: key('dash', 'Рывок', 'dash'), slide: key('slide', 'Скользи', 'slide'),
+    ult: key('ult', 'Приём', 'ult'),
     use: key('use', 'Действие', 'use'), item: key('item', '', 'item'), swap: key('swap', 'Оружие', 'swap'),
     board: key('board', 'Доска', 'board'), low: key('low', 'Присесть', 'down'), pause: key('pause', 'II', 'pause'),
-      journal: key('journal', 'Журнал', 'journal'), chat: key('chat', 'Фразы', 'chat') };
+      journal: key('journal', 'Журнал', 'journal', book), chat: key('chat', 'Фразы', 'chat', cloud) };
   box.replaceChildren(...Object.values(n));
 }
 const set = (k, v, f) => { if (seen[k] !== v) { seen[k] = v; f(v); } };
@@ -75,7 +84,16 @@ export function touchFrame() {
   set('board', !!h.st.board && !w.noBoard, v => { n.board.hidden = !v; });
   set('item', h.item ? `${h.item}${h.bag[h.item]}` : '', v => { n.item.hidden = !v; if (v) n.item.replaceChildren(pic(item(h.item)),
     el('span', `×${h.bag[h.item]}`)); });
-  set('extra', mode, v => { n.zone.hidden = v === 'runner'; n.low.hidden = v !== 'runner'; n.journal.hidden = v !== 'story';
+  set('extra', mode, v => { n.zone.hidden = n.slide.hidden = v === 'runner'; n.low.hidden = v !== 'runner';
+    n.journal.hidden = v !== 'story';
     n.chat.hidden = v !== 'net'; });
-  set('size', save.settings.buttons, v => box.style.setProperty('--bs', v));
+  set('size', `${save.settings.buttons} ${view.epoch}`, () => box.style.setProperty('--u', `${unit()}px`));
+}
+/**
+ * One unit of the button layout in CSS pixels: the whole fan of buttons shrinks on a small phone, but never below the size of a finger.
+ * 256 units is its height in portrait; lying down it must leave the hero in the middle uncovered.
+ */
+function unit() {
+  const w = innerWidth, h = innerHeight, room = view.portrait ? (h - view.H / view.dpr - 62) / 256 : Math.min(h / 330, w / 700);
+  return Math.round(clamp(Math.min(save.settings.buttons, room), 0.72, 1.3) * 100) / 100;
 }

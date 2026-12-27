@@ -10,7 +10,7 @@ export function codeLock(answer) {
     const draw = () => cells.forEach((c, i) => { c.textContent = digits[i]; });
     const end = v => { ui.hide(s); done(v); };
     const turn = (i, d) => { digits[i] = (digits[i] + d + 10) % 10; sfx('spin'); draw(); };
-    const node = el('div.screen', el('div.panel.snowy.col', { style: { width: 'min(460px, 100%)', textAlign: 'center' } }, el('h2',
+    const node = el('div.screen', el('div.panel.snowy.col.lock', el('h2',
       'Кодовый замок'), note,
       el('div.code', ...digits.map((_, i) => el('div.col', btn('▲', () => turn(i, 1), 'quiet', { ariaLabel: `Цифра ${i + 1} больше` }),
         cells[i], btn('▼', () => turn(i, -1), 'quiet', { ariaLabel: `Цифра ${i + 1} меньше` })))),

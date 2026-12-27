@@ -1,5 +1,5 @@
 /** The main canvas works in device pixels; the world is drawn in art pixels and blown up by a whole number. */
-export const view = { cv: null, cx: null, W: 0, H: 0, S: 3, vw: 640, vh: 360, dpr: 1, portrait: false, touch: false, epoch: 0 };
+export const view = { cv: null, cx: null, W: 0, H: 0, S: 3, vw: 640, vh: 360, dpr: 1, portrait: false, touch: false, epoch: 0, sign: 0 };
 
 export function fit() {
   const iw = Math.max(200, innerWidth), ih = Math.max(200, innerHeight);

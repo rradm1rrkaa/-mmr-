@@ -3,17 +3,20 @@ import { view } from './view.js';
 
 export const DEFAULT_KEYS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-  jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight'], use: ['KeyE', 'Enter'], ult: ['KeyQ'], item: ['KeyF'], nextItem: ['KeyC'],
+  jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight'],
+  slide: ['ControlLeft', 'ControlRight', 'KeyZ'], use: ['KeyE', 'Enter'], ult: ['KeyQ'], item: ['KeyF'], nextItem: ['KeyC'],
   board: ['KeyG'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], hands: ['KeyX'], swap: ['KeyR'], journal: ['Tab'], chat: ['KeyT'],
   pause: ['Escape', 'KeyP'], mute: ['KeyM'],
 };
 export const ACTION_NAMES = {
-  left: 'Влево', right: 'Вправо', up: 'Вверх', down: 'Присесть', jump: 'Прыжок', dash: 'Рывок', use: 'Действие', ult: 'Коронный приём',
+  left: 'Влево', right: 'Вправо', up: 'Вверх', down: 'Присесть', jump: 'Прыжок', dash: 'Рывок', slide: 'Скольжение',
+  use: 'Действие', ult: 'Коронный приём',
   item: 'Предмет', nextItem: 'Другой предмет', board: 'Сноуборд', swap: 'Сменить оружие', hands: 'Пустые руки', journal: 'Журнал',
     chat: 'Фразы', mute: 'Звук',
 };
 const NICE = {
-  Space: 'Пробел', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc', Enter: 'Enter', Tab: 'Tab',
+  Space: 'Пробел', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Escape: 'Esc', Enter: 'Enter',
+    Tab: 'Tab',
   ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
 };
 export const keyName = code => NICE[code] || (code || '').replace(/^Key|^Digit/, '');
@@ -34,7 +37,8 @@ export const input = {
   end() { this.hit = {}; this.let = {}; this.any = false; this.wheel = 0; },
 };
 export const bound = a => [save.settings.keys[a] || DEFAULT_KEYS[a][0], ...DEFAULT_KEYS[a].slice(1)];
-const PAD = { jump: 'A', use: 'X', ult: 'Y', dash: 'RB', fire: 'RT', item: 'LB', board: 'LT', pause: 'Start', journal: 'Back', swap: 'R3',
+const PAD = { jump: 'A', use: 'X', ult: 'Y', dash: 'RB', slide: 'B', fire: 'RT', item: 'LB', board: 'LT', pause: 'Start', journal: 'Back',
+  swap: 'R3',
   down: '↓' };
 /** What to print in a hint for the device the player holds right now. */
 export const hintKey = a => {
@@ -59,8 +63,10 @@ export const listeners = { key: null };
 export function listen(canvas) {
   addEventListener('keydown', e => {
     if (listeners.key) { e.preventDefault(); const f = listeners.key; listeners.key = null; f(e.code); return; }
-    if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (typing(e) || e.metaKey || e.altKey) return;
     const a = actionOf(e.code);
+    // Ctrl is the key of sliding: in the game Ctrl+D and Ctrl+S move the hero, in windows they belong to the browser as usual.
+    if (e.ctrlKey && (input.menu || !a)) return;
     if (a || e.code === 'Space') e.preventDefault();
     if (e.repeat) return;
     input.device = 'keys';
@@ -68,6 +74,8 @@ export function listen(canvas) {
   });
   addEventListener('keyup', e => { const a = actionOf(e.code); if (a) input.set(a, false); });
   addEventListener('blur', () => input.clear());
+  // Ctrl+W closes the tab and no page can forbid that, but it may ask first: only while the key of sliding is held in the game.
+  addEventListener('beforeunload', e => { if (input.held.slide && !input.menu) { e.preventDefault(); e.returnValue = ''; } });
   const at = e => {
     const r = canvas.getBoundingClientRect();
     input.mouse.x = (e.clientX - r.left) * view.W / r.width;
@@ -91,7 +99,7 @@ export function listen(canvas) {
   }, { passive: true });
 }
 
-const BUTTONS = ['jump', 'down', 'use', 'ult', 'item', 'dash', 'board', 'fire', 'journal', 'pause', 'chat', 'swap', 'up', 'down', 'swap',
+const BUTTONS = ['jump', 'slide', 'use', 'ult', 'item', 'dash', 'board', 'fire', 'journal', 'pause', 'chat', 'swap', 'up', 'down', 'swap',
   'nextItem'];
 const was = [];
 let stickX = 0, stickY = 0;

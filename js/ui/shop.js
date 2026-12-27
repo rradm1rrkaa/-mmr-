@@ -51,7 +51,7 @@ export function openShop(back) {
       chosen), pass = tab !== 'use' && passThing(tab, chosen);
     if (tab !== 'use') doll.dress({ [tab]: chosen, ...(tab === 'hero' ? { ny: false } : {}) });
     fill(side, tab === 'use' ? el('div.big', pic(item(chosen))) : doll, el('b.lemon', t.name),
-      tab === 'use' ? null : rareTag(t.rare), tab === 'hero' ? el('p', `С ${t.s} · У ${t.p} · Ж ${t.h}`) : null,
+      tab === 'use' ? null : rareTag(t.rare), tab === 'hero' ? el('p.stat', `С ${t.s} · У ${t.p} · Ж ${t.h}`) : null,
       tab === 'hero' ? el('p.mint', t.ult) : null, el('p', t.about),
       have ? btn(save[KINDS[tab].on] === chosen ? 'Уже на тебе' : 'Надеть', () => { if (save[KINDS[tab].on] !== chosen) wear(tab, chosen);
         sfx('take'); render(); }, 'go')

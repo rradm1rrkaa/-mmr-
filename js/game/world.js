@@ -47,7 +47,8 @@ function letters(s, color) {
   return cv;
 }
 /** Names of the buttons on the screen of a phone. */
-const BUTTONS = { jump: 'Прыжок', fire: 'Огонь', use: 'Действие', dash: 'Рывок', ult: 'Приём', low: 'Присесть', up: 'палец вверх',
+const BUTTONS = { jump: 'Прыжок', fire: 'Огонь', use: 'Действие', dash: 'Рывок', slide: 'Скользи', ult: 'Приём', low: 'Присесть',
+  up: 'палец вверх',
   down: 'палец вниз' };
 /** Prop picture with its lettering; the text needs the font, so it is added once after painting. */
 function picture(p) {
@@ -668,14 +669,15 @@ export class World {
       for (const p of this.pops) write(m, p.text, st.sx(p.x), st.sy(p.y), { color: p.c, k: p.k * (p.life > 0.85 ? 1.25 : 1),
         alpha: clamp(p.life * 3, 0, 1) });
       const u = this.near, me = this.me;
-      if (me && !this.peaceful && !this.fight) {
+      if (me && !this.peaceful && !this.fight && !(view.touch && !view.portrait && view.sign > performance.now())) {
         const far = q => Math.abs(me.x - q.x), tip = this.level.tips.filter(q => far(q) < (q.r || 200) && (!q.if || q.if())).sort((a,
           b) => far(a) - far(b))[0];
         this.tipping = !!tip;
         if (tip) this.drawTip(m, tip, clamp(1.6 - far(tip) / (tip.r || 200) * 1.55, 0, 1));
       }
       const hot = !this.calm && me && this.foes.some(f => !f.barren && !f.soft && dist(f.x, f.y, me.x, me.y) < 220);
-      if (u && !this.peaceful && !(hot && (u.hold || u.look))) {
+      // On a phone the same words are already on the green button.
+      if (u && !this.peaceful && !(hot && (u.hold || u.look)) && input.device !== 'touch') {
         const key = hintKey('use'), y = st.sy(u.y - (u.npc ? u.npc.tall || 92 * (u.npc.scale || 1) + 16 : u.h || 88) + Math.sin(t * 4) * 2),
           px = textScale(), label = u.label;
         m.font = `${12 * px}px mmr`;
@@ -708,7 +710,7 @@ export class World {
       lines.at(-1).w += w;
     }
     const W = Math.max(...lines.map(l => l.w)) + 16 * px, H = lines.length * 17 * px + 7 * px, X = Math.round(mid - W / 2);
-    let y = Math.round(view.H * (view.portrait ? (view.touch ? 0.445 : 0.3) : 0.235));
+    let y = view.portrait && view.touch ? Math.round(182 * view.dpr) : Math.round(view.H * (view.portrait ? 0.3 : 0.235));
     m.globalAlpha = a * 0.8;
     m.fillStyle = C.line;
     m.fillRect(X - 2 * px, y - 2 * px, W + 4 * px, H + 4 * px);

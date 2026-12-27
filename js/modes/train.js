@@ -5,7 +5,7 @@ import { input, hintKey } from '../core/input.js';
 import { clamp, damp, rnd, pick, TAU, plural } from '../core/util.js';
 import { play, music } from '../core/music.js';
 import { sfx } from '../core/audio.js';
-import { write, bubble, textScale } from '../core/text.js';
+import { write, wrap, bubble, textScale } from '../core/text.js';
 import { C } from '../art/palette.js';
 import { sprite } from '../art/paint.js';
 import { propArt } from '../art/props.js';
@@ -392,8 +392,9 @@ class Train {
       else if (g.st === 'push') bar(g.e, g.need * 1.05,
         g.need > top ? 'Такой вес тебе пока не по силам' : hot ? `${key} ${key} ${key}`
           : g.e >= g.need * 1.05 ? 'Идёт! Не сбавляй' : 'Быстрее!');
-      else if (g.st === 'top') write(m, g.reps ? `Ещё повтор: ${key} Хватит: просто подожди` : `${key} Начинай, штанга пойдёт вниз`,
-        view.W / 2, y + H, { color: C.lemon });
+      else if (g.st === 'top' && !(input.device === 'touch' && this.wordsT > 0)) for (const [i, l] of wrap(m, g.reps
+        ? `Ещё повтор: ${key} Хватит: просто подожди` : `${key} Начинай, штанга пойдёт вниз`, view.W * 0.94).entries()) write(m, l,
+        view.W / 2, y + H + i * 14 * px, { color: C.lemon });
       else if (g.st === 'down') write(m, 'Вниз… готовься жать', view.W / 2, y + H, {});
       return;
     }

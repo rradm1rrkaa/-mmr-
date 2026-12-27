@@ -10,7 +10,7 @@ import { statsOf, runSpeed, powerOf } from '../game/stats.js';
 /** Everything the player owns. What is not found yet is shown as a silhouette with a hint where to get it. */
 export function openLocker(back) {
   let tab = 'hero';
-  const grid = el('div.grid'), side = el('div.try'), tabs = el('div.tabs'), doll = mannequin(290);
+  const grid = el('div.grid'), side = el('div.try'), tabs = el('div.tabs.three'), doll = mannequin(290);
   function render() {
     const k = KINDS[tab], ids = Object.keys(k.table).sort((a,
       b) => RARITY_ORDER.indexOf(k.table[a].rare) - RARITY_ORDER.indexOf(k.table[b].rare)), have = ids.filter(id => owned(tab, id));
@@ -18,14 +18,15 @@ export function openLocker(back) {
       id === tab ? 'go' : 'quiet')));
     fill(grid, ...ids.map(id => { const own = owned(tab, id), on = save[k.on] === id; return card(tab, id, { on, dim: !own,
       foot: el(`span${on ? '.mint' : '.dim'}`, on ? 'Надето' : own ? 'Есть' : passThing(tab,
-        id) ? `Пасс, уровень ${passThing(tab, id).n}` : 'Не найдено'), onclick: () => { if (!own) { sfx('deny');
+        id) ? `Пасс, ур. ${passThing(tab, id).n}` : 'Не найдено'), onclick: () => { if (!own) { sfx('deny');
       return; } wear(tab, id); sfx('take'); if (tab === 'hero') { for (let i = 0; i < 4; i++) setTimeout(() => blip(HEROES[id].voice),
       i * 70); } render(); } }); }));
     const h = HEROES[save.hero], st = statsOf(save.hero), worn = tab !== 'hero' && save[k.on] ? k.table[save[k.on]] : null;
     doll.dress({ board: tab === 'board' ? save.board : '', shoe: save.shoe });
-    fill(side, doll, el('b.lemon', h.name), rareTag(h.rare), el('p.dim', h.role),
-      el('p', `Скорость ${Math.round(runSpeed(st.s))} · урон ×${powerOf(st.p).toFixed(2)} · сердец ${st.hearts}`), el('p', el('span.mint',
-        `${h.ult}: `), h.about), tab === 'hero' ? el('p.dim', `«${VOICE[save.hero].wake}»`) : null,
+    fill(side, doll, el('b.lemon', h.name), rareTag(h.rare), el('p.dim.extra', h.role),
+      el('p.stat', `Скорость ${Math.round(runSpeed(st.s))} · урон ×${powerOf(st.p).toFixed(2)} · сердец ${st.hearts}`), el('p',
+        el('span.mint',
+        `${h.ult}: `), h.about), tab === 'hero' ? el('p.dim.extra', `«${VOICE[save.hero].wake}»`) : null,
       h.png ? btn(save.ny ? 'Новогодний наряд: надет' : 'Новогодний наряд: снят', () => { save.ny = !save.ny; commit(); sfx('take');
         render(); }, save.ny ? 'go' : '') : null,
       h.png && save.ny ? el('p.dim', 'Шапка Деда Мороза уже на голове и работает. Другая поверх не надевается.') : null,

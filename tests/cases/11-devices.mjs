@@ -1,5 +1,8 @@
 const SIZES = { 'монитор 1920×1080': { w: 1920, h: 1080 }, 'ноутбук 1366×768': { w: 1366, h: 768 }, 'телефон лёжа 844×390': { w: 844,
-  h: 390, dpr: 3, touch: true }, 'телефон стоя 390×844': { w: 390, h: 844, dpr: 3, touch: true } };
+  h: 390, dpr: 3, touch: true }, 'телефон стоя 390×844': { w: 390, h: 844, dpr: 3, touch: true },
+  // The smallest phones still in use and a tablet in both positions: everything that fits here fits anywhere.
+  'малыш лёжа 568×320': { w: 568, h: 320, dpr: 2, touch: true }, 'малыш стоя 360×640': { w: 360, h: 640, dpr: 2, touch: true },
+  'планшет стоя 768×1024': { w: 768, h: 1024, dpr: 1, touch: true }, 'планшет лёжа 1024×768': { w: 1024, h: 768, dpr: 1, touch: true } };
 /** Finds what a person would call broken: things outside the screen, cut text, tiny buttons, controls on top of each other. */
 const inspect = touch => {
   const bad = [], W = innerWidth, H = innerHeight, shown = n => n.offsetParent !== null || getComputedStyle(n).position === 'fixed',
@@ -18,7 +21,8 @@ const inspect = touch => {
   for (const n of document.querySelectorAll('.btn, h1, h2, .card b, .big, .hud-goal, .talk .text')) if (shown(n)
     && !n.classList.contains('dot') && n.scrollWidth > n.clientWidth + 2 && n.clientWidth) bad.push(`обрезан текст «${name(n)}»`);
   const zones = ['.hud-me', '.hud-top', '.hud-goal', '.hud-arms', '.hud-items', '.boss', '.tb.fire', '.tb.jump', '.tb.dash', '.tb.ult',
-    '.tb.swap', '.tb.item', '.tb.board', '.tb.pause', '.tb.journal', '.tb.use', '.tb.low'].map(q => [q, document.querySelector(q)])
+    '.tb.slide', '.tb.swap', '.tb.item', '.tb.board', '.tb.pause', '.tb.journal', '.tb.use', '.tb.low', '.clawside',
+      '.clawodds'].map(q => [q, document.querySelector(q)])
     .filter(([, n]) => n && shown(n) && n.getBoundingClientRect().width);
   for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++) { const a = zones[i][1].getBoundingClientRect(),
     b = zones[j][1].getBoundingClientRect(), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom,
@@ -35,7 +39,7 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
   await p.eval(() => { Object.assign(mmr.save(), { gifts: 1234, mmr: 640, board: 'plywood', boards: { plywood: 1 } });
     mmr.talk.auto = null; });
   await see('титул');
-  for (const n of ['Пасс', 'Шкафчик', 'Ларёк', 'Ящики', 'Настройки']) { await p.eval(n => {
+  for (const n of ['Пасс', 'Шкафчик', 'Ларёк', 'Ящики', 'Книжка', 'Войти', 'Настройки']) { await p.eval(n => {
     [...document.querySelectorAll('.title button')].find(q => q.textContent.startsWith(n)).click(); }, n); await wait(80); await see(n);
     await p.eval(() => { document.querySelector('.window .close').click(); mmr.step(2); }); }
   await p.eval(async () => { mmr.ui.clear(); await mmr.goto('story', { fresh: true }); const s = mmr.save().story; Object.assign(s.flags,
@@ -48,6 +52,14 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
     await see('диалог');
   await p.eval(async () => { mmr.ui.clear(); mmr.talk.auto = () => 0; mmr.talk.busy = false; mmr.input.tap('pause'); mmr.step(1); });
     await see('пауза');
+  await p.eval(async () => { mmr.ui.clear(); mmr.story.running = false; mmr.story.go('lair', 'boss'); const w = mmr.story.world,
+    touch = document.documentElement.classList.contains('touch'); w.me.x = 170; w.me.take('garland'); w.me.take('mic');
+    (await import('./js/story/arena.js')).startFight(w, true); document.querySelector('.place')?.remove(); mmr.step(40);
+    mmr.input.device = touch ? 'touch' : 'keys'; mmr.step(2); }); await see('бой с боссом');
+  await p.eval(() => { mmr.ui.clear(); mmr.story.running = false; mmr.story.go('house', 'in', true); mmr.story.world.nb.away = true;
+    Object.assign(mmr.save().story.flags, { l1: 1, l2: 1 }); mmr.story.world.me.x = 1094; mmr.step(5); mmr.talk.auto = null;
+    mmr.input.tap('use'); mmr.step(1); }); await wait(60); await see('кодовый замок');
+  await p.eval(() => { mmr.ui.clear(); mmr.talk.auto = () => 0; mmr.story.running = false; });
   await p.eval(async () => { mmr.ui.clear(); await mmr.goto('runner'); mmr.step(30); }); await see('раннер');
   await p.eval(() => { const r = mmr.app.scenes.runner; r.world.me.inv = 0; r.world.me.ride = null; r.world.me.hurt(9999, 0, 'Сугроб');
     mmr.step(3); }); await see('конец забега');
@@ -61,7 +73,7 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
   }
   await p.eval(async () => { mmr.ui.clear(); await mmr.goto('net'); mmr.step(5); }); await see('сеть');
   check(!bad.length, bad.slice(0, 14).join('\n    '));
-  note('титул, пять окон, город, диалог, пауза, раннер, хватайка, жим, дорожка, сеть');
+  note('титул, семь окон, город, диалог, пауза, бой, замок, раннер, хватайка, жим, дорожка, сеть');
 };
 cases['телефон: палец ведёт героя, прыгает и стреляет настоящими касаниями'] = async ({ open, check }) => {
   const p = await open({ w: 844, h: 390, dpr: 3, touch: true });
@@ -82,6 +94,21 @@ cases['телефон: палец ведёт героя, прыгает и ст�
   const shots = await p.eval(() => mmr.story.world.shots.length);
   await p.touch('touchEnd', []);
   check(x1 > x0 + 60, `не идёт: ${x0} → ${x1}`); check(!up, 'не прыгает'); check(shots > 0, 'не стреляет');
+};
+cases['телефон: окна и дорожки пасса листаются настоящим пальцем'] = async ({ open, check }) => {
+  const p = await open({ w: 667, h: 340, dpr: 2, touch: true, title: 1 }), wait = ms => new Promise(ok => setTimeout(ok, ms));
+  const show = async name => { await p.eval(name => { document.querySelector('.window .close')?.click(); [...document.querySelectorAll(
+    '.title button')].find(q => q.textContent.startsWith(name)).click(); mmr.step(2); }, name); await wait(250); };
+  const drag = async (x, y, dx, dy) => { await p.touch('touchStart', [[x, y]]); for (let i = 1; i <= 8; i++) { await p.touch('touchMove', [[
+    x + dx * i / 8, y + dy * i / 8]]); await wait(16); } await p.touch('touchEnd', []); await wait(250); };
+  await p.eval(() => { mmr.talk.auto = null; });
+  await show('Пасс');
+  const track = () => p.eval(() => [document.querySelector('.track').scrollLeft, document.querySelector('.window .body').scrollTop]);
+  const a = await track(); await drag(500, 180, -240, 0); const b = await track(); await drag(500, 240, 0, -120); const c = await track();
+  check(b[0] > a[0] + 80, `дорожка пасса не едет вбок: ${a} → ${b}`);
+  check(c[1] > b[1] + 20, `окно пасса не едет вниз, если вести по наградам: ${b} → ${c}`);
+  for (const name of ['Ларёк', 'Книжка', 'Настройки']) { await show(name); await drag(260, 280, 0, -160);
+    const y = await p.eval(() => document.querySelector('.window .body').scrollTop); check(y > 60, `${name} не листается: ${y}`); }
 };
 cases['геймпад: ходит, прыгает, листает меню'] = async ({ open, check }) => {
   const p = await open({ title: 1 });

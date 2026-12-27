@@ -49,7 +49,9 @@ export function openPass(back) {
           () => { if (!subscribe()) { sfx('deny'); return; } sfx('secret'); render(true); }, save.gifts >= PREMIUM ? 'warm' : '', {
           disabled: save.gifts < PREMIUM }),
         el('span.dim', 'Только за подарки из игры. Настоящих денег тут нет. Героев и вещей из пасса нет ни в ларьке, ни в ящиках.')));
-    requestAnimationFrame(() => { track.scrollLeft = keep ? at : Math.max(0, lv * 150 - 300); });
+    // The level reached last stands second, so that both what is done and what is next are in sight.
+    requestAnimationFrame(() => { track.scrollLeft = keep ? at : (track.children[Math.max(0, lv - 2)]?.offsetLeft
+      || 0) - track.offsetLeft; });
   }
   render();
   windowOf(`Батл-пасс. ${SEASON}`, body, { back, wide: true, id: 'pass', extra: [coin(save.gifts)] });

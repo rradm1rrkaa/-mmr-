@@ -12,7 +12,7 @@ import { readControls, crosshair } from '../game/controls.js';
 import { earn, addGifts, lose, battlePay } from '../game/progress.js';
 import { item } from '../art/gear.js';
 import { hud } from '../ui/hud.js';
-import { ui, el, btn } from '../ui/dom.js';
+import { ui, el, btn, closeBtn } from '../ui/dom.js';
 import { face } from '../ui/pics.js';
 import { openPause } from '../ui/menu.js';
 import { openLocker } from '../ui/locker.js';
@@ -56,7 +56,7 @@ class Net {
       && e.target.value.length === 5) this.join(e.target.value); } });
     const back = () => goto('title');
     this.screen(el('div.screen.netbg', el('div.panel.snowy.window', { style: { width: 'min(720px, 100%)' } }, el('div.head', el('h2',
-      'Мультиплеер'), btn('✕ Назад', back, 'close quiet')), error ? el('p.rose', error) : null,
+      'Мультиплеер'), closeBtn(back)), error ? el('p.rose', error) : null,
       el('label.set2', el('span', 'Ник'), nick), el('div.two', el('div.col', el('p',
         'Позови до трёх друзей: дашь им короткий код или ссылку.'), btn('Создать комнату', () => this.create(), 'go', {
         'data-first': '' })),
@@ -72,11 +72,11 @@ class Net {
   }
   async create() {
     this.waiting('Лепим комнату');
-    this.room = new Room(this.events(), query.get('net') === 'local');
+    const room = this.room = new Room(this.events(), query.get('net') === 'local');
     this.me = 'host';
     this.players = new Map([['host', { id: 'host', card: this.myself, kills: 0 }]]);
-    const code = await this.room.host();
-    if (code) { sfx('ok'); this.lobby(); }
+    const code = await room.host();
+    if (code && this.room === room) { sfx('ok'); this.lobby(); } // the player may have left while the server was answering
   }
   async join(code) {
     this.waiting(`Стучимся в ${code}`);
@@ -93,9 +93,10 @@ class Net {
     const copy = (text, b) => { navigator.clipboard?.writeText(text).then(() => { b.textContent = 'Скопировано'; }, () => {
       b.textContent = text; }); };
     const back = () => { this.quit(); this.home(); };
-    this.screen(el('div.screen.netbg', el('div.panel.snowy.window', { style: { width: 'min(860px, 100%)' } }, el('div.head', el('h2',
+    this.screen(el('div.screen.netbg', el('div.panel.snowy.window', { style: { width: 'min(860px, 100%)' } }, el('div.head.roomhead',
+      el('h2',
       'Комната'), el('span.bigcode', code), btn('Код', e => copy(code, e.target)), btn('Ссылка', e => copy(link, e.target)),
-      btn('✕ Выйти', back, 'close quiet')),
+      closeBtn(back, 'Выйти')),
       el('div.body.col', el('div.friends', ...Array.from({ length: MAX }, (_, i) => { const p = list[i];
         return p ? el(`div.friend${p.id === this.me ? '.me' : ''}`, face(p.card[1], !!p.card[2], 96), el('b', p.card[0]), el('span.dim',
         p.id === 'host' ? 'хозяин' : HEROES[p.card[1]].name)) : el('div.friend.empty', el('span.dim', 'ждём друга')); })),
