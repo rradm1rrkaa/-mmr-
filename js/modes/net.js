@@ -9,7 +9,7 @@ import { HEROES, HERO_IDS } from '../data/heroes.js';
 import { ARMS, PETS, HATS } from '../data/stuff.js';
 import { IDLE, Hero } from '../game/hero.js';
 import { readControls, crosshair } from '../game/controls.js';
-import { earn, addGifts, lose } from '../game/progress.js';
+import { earn, addGifts, lose, battlePay } from '../game/progress.js';
 import { item } from '../art/gear.js';
 import { hud } from '../ui/hud.js';
 import { ui, el, btn } from '../ui/dom.js';
@@ -263,7 +263,7 @@ class Net {
     let gifts, mmr;
     if (battle) {
       const kills = this.players.get(this.me)?.kills || 0;
-      gifts = won ? 320 : 140 + kills * 8;
+      gifts = battlePay(this.world.t / 60, kills, won);
       mmr = won ? earn(200, 'битва') : earn(kills * 14 + 6, 'битва') - lose(15);
       if (won) save.net.wins++;
     } else { gifts = wave * 5 + (won ? 30 : 0); mmr = earn(4 + wave * 3 + (won ? 20 : 0), 'оборона');

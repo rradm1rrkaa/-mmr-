@@ -36,7 +36,9 @@ const run = async ({ open }) => {
       return t / 60 * 1.15;
     });
     // The three-tab test plays real matches: about 3.9 minutes, one wins, the others get 5.7 hits on average.
-    out['битва'] = { g: (320 + 3 * (140 + 5.7 * 8)) / 4 / 3.9, m: (200 + 3 * (5.7 * 14 + 6)) / 4 / 3.9, sec: 234 };
+    const { battlePay } = await import('./js/game/progress.js');
+    out['битва'] = { g: (battlePay(3.9, 10, true) + 3 * battlePay(3.9, 5.7, false)) / 4 / 3.9, m: (200 + 3 * (5.7 * 14 + 6)) / 4 / 3.9,
+      sec: 234 };
     out.costs = { box: L.CRATES.box.cost, hero: L.CRATES.heroBox.cost, prem: L.PREMIUM, pass: L.STEP * L.LEVELS };
     K.clock.fake = null;
     return { ...out, история: story };
