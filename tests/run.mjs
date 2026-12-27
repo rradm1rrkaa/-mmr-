@@ -1,7 +1,7 @@
 // Automated tests in one command.
 //   node tests/run.mjs          the quick set, under a minute
 //   node tests/run.mjs all      everything, about five minutes
-//   node tests/run.mjs 03-story only the cases whose name contains the text
+//   node tests/run.mjs 03-story only the cases whose name contains the text; several through a comma
 import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { launch } from './chrome.mjs';
@@ -11,11 +11,12 @@ const word = process.argv[2] || '', only = word === 'all' ? '' : word, began = D
 const site = await serve(), browser = await launch();
 const dir = new URL('./cases/', import.meta.url), results = [];
 const cases = [], SLOW = ['05-house', '06-monkey', '07-reach', '09-claw', '10-net', '11-devices', '12-economy', '13-sound', '14-arms',
-  '15-walk', '16-body', '17-review'];
+  '15-walk', '16-body', '17-review', '18-wishes'];
 for (const f of readdirSync(dir).sort()) {
   if (!word && SLOW.some(q => f.startsWith(q))) continue;
   const m = await import(new URL(f, dir));
-  for (const [name, fn] of Object.entries(m.default)) if (`${f} ${name}`.includes(only)) cases.push({ file: f.replace('.mjs', ''), name,
+  for (const [name, fn] of Object.entries(m.default)) if (only.split(',').some(q => `${f} ${name}`.includes(q))) cases.push({
+    file: f.replace('.mjs', ''), name,
     fn });
 }
 const HEAVY = ['15-walk', '10-net', '06-monkey', '02-runner', '04-bosses', '12-economy', '11-devices', '03-story'];
