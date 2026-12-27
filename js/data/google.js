@@ -2,7 +2,7 @@
  * Sign-in with Google. The id is public by design: Google accepts it only from the addresses listed in the console.
  * How to get one is written in readme.md, section "Вход через Google". While it is empty the button is not shown.
  */
-export const GOOGLE_ID = '';
+export const GOOGLE_ID = '185770281620-fij8p2cnnubcot569sd4sb5hj6oh0521.apps.googleusercontent.com';
 /** Progress on the player's own Google Drive needs more settings in the console (see readme.md). Until then its button is hidden. */
 export const GOOGLE_DRIVE = false;
 /** Presenters: salted SHA-256 of the mail address, so that the address itself is not in the public repository. */
