@@ -197,7 +197,9 @@ export class Hero {
     this.vx = this.slideDir * (w.pace ? this.speed : end + (this.slideV - end) * this.slideT / SLIDE);
     this.spray();
     for (const f of w.targets(this.team)) {
-      if (f.info || f.block || this.slid.has(f) || Math.abs(f.x - this.x) > (f.w + this.w) / 2 + 10 || f.y < this.y - 30
+      // Not the obstacles of the runner, and not the neighbour: he is caught by nothing and catches himself.
+      if (f.info || f.block || (f.soft && f.kind !== 'mine') || this.slid.has(f) || Math.abs(f.x - this.x) > (f.w + this.w) / 2 + 10
+        || f.y < this.y - 30
         || f.y - f.h > this.y) continue;
       this.slid.add(f);
       this.inv = Math.max(this.inv, 0.2);

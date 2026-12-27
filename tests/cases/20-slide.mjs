@@ -80,6 +80,31 @@ export default {
     check(!r.free && r.ask && !r.after, `вопрос перед закрытием: ${[r.free, r.ask, r.after]}`);
     check(r.menu[0] && !r.menu.slice(1).some(Boolean), `в меню: ${r.menu}`);
   },
+  async 'настоящие клавиши в реальном времени: D, потом Ctrl, потом D при зажатом Ctrl, прыжок из скольжения'({ page, site, check, note }) {
+    const p = await page(`${site.url}?show=1&fresh=1&quick=1`, {}), nap = ms => new Promise(ok => setTimeout(ok, ms));
+    await p.until(() => window.mmr?.app.ready, 20000);
+    await p.eval(async () => {
+      await mmr.goto('story', { fresh: true }); Object.assign(mmr.save().story.flags, { woke: 1, note: 1, sawDed: 1, tik: 1 });
+      mmr.story.go('forest', 'west', true); const w = mmr.story.world; w.foes = []; w.zones = []; w.me.x = 1500; w.me.y = w.level
+        .groundAt(1500) - 1; window.low = 0; window.air = 0;
+      mmr.app.before.push(() => { const h = mmr.story.world.me; if (h.slideT > 0) low = Math.max(low, h.vx);
+        if (!h.onGround) air = Math.max(air,
+        h.vx); });
+    });
+    const me = () => p.eval(() => { const h = mmr.story.world.me; return { x: h.x, slide: h.slideT, run: h.speed, right: mmr.input.down(
+      'right') }; });
+    await p.keyDown('KeyD'); await nap(500); await p.keyDown('ControlLeft');
+    const seen = await p.until(() => mmr.story.world.me.slideT > 0, 3000); await p.keyUp('KeyD'); await nap(60);
+    await p.keyDown('KeyD'); await nap(200); const held = await me(); await p.keyUp('ControlLeft'); await nap(900);
+    await p.keyDown('ControlLeft'); await p.until(() => mmr.story.world.me.slideT > 0, 3000); await p.key('Space', 120); await nap(300);
+    await p.keyUp('ControlLeft'); await p.keyUp('KeyD'); await nap(200);
+    const end = await me(), fast = await p.eval(() => [low, air]);
+    check(seen && held.right, `при зажатом Ctrl клавиша D не слышна: ${JSON.stringify(held)}`);
+    check(fast[0] > held.run * 1.4 && fast[1] > held.run * 1.15, `скольжение ${fast[0].toFixed(0)}, прыжок ${fast[1].toFixed(0)}, бег ${
+      held.run.toFixed(0)}`);
+    check(!end.right && end.x > 1800, `герой не остановился или не доехал: ${JSON.stringify(end)}`);
+    note(`бег ${held.run.toFixed(0)}, скольжение ${fast[0].toFixed(0)}, прыжок из него ${fast[1].toFixed(0)}`);
+  },
   async 'скольжение в раннере, на геймпаде и на телефоне, а друзья его видят'({ open, check }) {
     const p = await open(), out = {};
     out.run = await p.eval(async () => {

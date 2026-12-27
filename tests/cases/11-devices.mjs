@@ -1,4 +1,5 @@
-const SIZES = { 'монитор 1920×1080': { w: 1920, h: 1080 }, 'ноутбук 1366×768': { w: 1366, h: 768 }, 'телефон лёжа 844×390': { w: 844,
+const SIZES = { 'монитор 1920×1080': { w: 1920, h: 1080 }, 'ноутбук 1366×768': { w: 1366, h: 768 },
+  'проектор 1280×720': { w: 1280, h: 720 }, 'телефон лёжа 844×390': { w: 844,
   h: 390, dpr: 3, touch: true }, 'телефон стоя 390×844': { w: 390, h: 844, dpr: 3, touch: true },
   // The smallest phones still in use and a tablet in both positions: everything that fits here fits anywhere.
   'малыш лёжа 568×320': { w: 568, h: 320, dpr: 2, touch: true }, 'малыш стоя 360×640': { w: 360, h: 640, dpr: 2, touch: true },
@@ -22,7 +23,7 @@ const inspect = touch => {
     && !n.classList.contains('dot') && n.scrollWidth > n.clientWidth + 2 && n.clientWidth) bad.push(`обрезан текст «${name(n)}»`);
   const zones = ['.hud-me', '.hud-top', '.hud-goal', '.hud-arms', '.hud-items', '.boss', '.tb.fire', '.tb.jump', '.tb.dash', '.tb.ult',
     '.tb.slide', '.tb.swap', '.tb.item', '.tb.board', '.tb.pause', '.tb.journal', '.tb.use', '.tb.low', '.clawside',
-      '.clawodds'].map(q => [q, document.querySelector(q)])
+      '.clawodds', '.title .top', '.title .logo', '.title .modes', '.title .side'].map(q => [q, document.querySelector(q)])
     .filter(([, n]) => n && shown(n) && n.getBoundingClientRect().width);
   for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++) { const a = zones[i][1].getBoundingClientRect(),
     b = zones[j][1].getBoundingClientRect(), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom,
@@ -72,8 +73,15 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
     await see(`${name}, итог`);
   }
   await p.eval(async () => { mmr.ui.clear(); await mmr.goto('net'); mmr.step(5); }); await see('сеть');
+  // The longest title there is: nine digits twice, a name, the remote control and every button of the menu.
+  await p.eval(async () => { const { signIn } = await import('./js/core/save.js'), { adminSave } = await import('./js/game/admin.js');
+    signIn({ id: '0123456789abcdef0123', name: 'Александра-Виктория', admin: true }, adminSave); mmr.save().fork = {}; mmr.ui.clear();
+    await mmr.goto('title'); mmr.step(2); }); await see('титул ведущего');
+  await p.eval(() => { mmr.talk.auto = null; [...document.querySelectorAll('.title button')].find(q => q.textContent === 'Пульт').click();
+    });
+  await wait(60); await see('пульт');
   check(!bad.length, bad.slice(0, 14).join('\n    '));
-  note('титул, семь окон, город, диалог, пауза, бой, замок, раннер, хватайка, жим, дорожка, сеть');
+  note('два титула, восемь окон, город, диалог, пауза, бой, замок, раннер, хватайка, жим, дорожка, сеть');
 };
 cases['телефон: палец ведёт героя, прыгает и стреляет настоящими касаниями'] = async ({ open, check }) => {
   const p = await open({ w: 844, h: 390, dpr: 3, touch: true });

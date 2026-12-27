@@ -72,7 +72,8 @@ export function openAdmin(back) {
       part('Перейти в любое место', el('div.row', ...Object.entries(PLACES).map(([id, p]) => btn(p.meta(openState()).name,
         () => toPlace(id), 'quiet')))),
       part('Герой', el('div.row', act(`Неуязвимость: ${save.god ? 'да' : 'нет'}`, () => { save.god = !save.god; }, save.god ? 'go' : ''),
-        h ? act('Оставить полсердца', () => { h.hp = 20; }) : null, h ? act('Полное здоровье', () => { h.hp = h.maxHp; }) : null,
+        h ? act('Оставить полсердца', () => { h.hp = 20; h.hitAt = h.world.t; }) : null, h ? act('Полное здоровье', () => {
+          h.hp = h.maxHp; }) : null,
         h ? act('Зарядить приём', () => { h.ultK = 100; }) : null)),
       part('Кошелёк и вещи', el('div.row', act('Пополнить до 999 999 999', topUp), act('Открыть все вещи', ownAll),
         act('Убрать все вещи', ownNothing)), el('p.dim',

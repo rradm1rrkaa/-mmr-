@@ -69,6 +69,7 @@ export async function launch({ headless = true, args = [] } = {}) {
 }
 
 const CODES = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], Tab: ['Tab', 9], ShiftLeft: ['Shift', 16],
+  ControlLeft: ['Control', 17], F2: ['F2', 113],
   ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40] };
 
 class Page {
@@ -121,8 +122,10 @@ class Page {
   async key(code, ms = 30) { await this.keyDown(code); await sleep(ms); await this.keyUp(code); }
   keyEvent(type, code) {
     const [key, vk] = CODES[code] || [code.replace(/Key|Digit/, '').toLowerCase(), code.charCodeAt(code.length - 1)];
-    return this.send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: vk, ...(type === 'keyDown'
-      && key.length === 1 ? { text: key } : {}) });
+    if (code === 'ControlLeft') this.ctrl = type === 'keyDown' ? 2 : 0;
+    return this.send('Input.dispatchKeyEvent', { type, code, key, windowsVirtualKeyCode: vk, modifiers: this.ctrl || 0,
+      ...(type === 'keyDown'
+      && key.length === 1 && !this.ctrl ? { text: key } : {}) });
   }
   keyDown(code) { return this.keyEvent('keyDown', code); }
   keyUp(code) { return this.keyEvent('keyUp', code); }

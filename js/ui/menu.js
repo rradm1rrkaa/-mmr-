@@ -47,7 +47,7 @@ export function openTitle() {
     closeTitle();
     goto('story');
   };
-  const node = el(`div.screen.title${isAdmin() ? '.admin' : ''}`, el('div.left',
+  const node = el(`div.screen.title${account() ? '.signed' : ''}${isAdmin() ? '.admin' : ''}`, el('div.left',
     pic(logo(), 'px logo'),
     el('div.modes',
       mode(icons.story, begun ? 'Продолжить историю' : 'История', begun ? `День ${s.day}. 31 декабря, конечно` : 'Вечное 31 декабря',

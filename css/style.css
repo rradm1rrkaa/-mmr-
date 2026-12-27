@@ -74,18 +74,19 @@ button:focus { outline: none; }
 .mode small { display: block; font-size: inherit; color: #1c3440; }
 .mode.quiet small { color: var(--frost); }
 .title .side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.title .top { position: absolute; right: 14px; top: 14px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+/* The column of buttons on the left is never covered: a long row wraps beside it */
+.title .top { position: absolute; right: 14px; top: 14px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - min(520px, 100%) - 40px); }
 .title .badge { position: absolute; right: 14px; bottom: 14px; text-align: right; max-width: 460px; text-shadow: 2px 2px 0 var(--line); }
 .dot::after { content: ""; position: absolute; right: -4px; top: -8px; width: 16px; height: 16px; background: var(--red); box-shadow: 0 0 0 4px var(--line); }
 /* On phones the purse and the buttons are a row of their own: nothing lies on top of anything */
 .btn.who span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .short .title { overflow-y: auto; } .short .title .left { justify-content: flex-start; gap: 10px; width: min(720px, 100%); padding-top: 52px; } .short .title .badge, .short .mode small, .short .title .rating { display: none; }
-.short .title .logo { position: absolute; top: max(16px, env(safe-area-inset-top)); width: 128px; } .short .title .top { gap: 8px; flex-wrap: nowrap; } .short .title .top .btn { padding-left: 10px; padding-right: 10px; min-height: 44px; }
+.short .title .logo { position: absolute; top: max(16px, env(safe-area-inset-top)); width: 128px; } .short .title .top { gap: 8px; flex-wrap: nowrap; max-width: none; } .short .title .top .btn { padding-left: 10px; padding-right: 10px; min-height: 44px; }
 .short .title .modes { grid-template-columns: 1fr 1fr; gap: 10px; } .short .mode { padding: 4px 14px 8px; } .short .mode canvas { width: 44px; height: 44px; }
 .short .title .side { grid-template-columns: repeat(4, 1fr); gap: 10px; } .short .title .side .btn { padding-left: 4px; padding-right: 4px; min-height: 46px; }
-@media (max-width: 700px) { .short .title.admin .logo { display: none; } }
+@media (max-width: 700px) { .short .title.admin .logo { display: none; } } @media (max-width: 1600px) { .title.signed .rank { display: none; } }
 .portrait .title { display: flex; flex-direction: column; overflow: auto; background: linear-gradient(rgba(12, 14, 30, .2), rgba(12, 14, 30, .75) 46%); } .portrait .title .left { flex: 1 0 auto; justify-content: flex-end; width: 100%; padding: 14px 2vw 8px; }
-.portrait .title .top { position: static; order: -1; gap: 8px; justify-content: flex-start; } .portrait .title .top .btn { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; } .portrait .title .top .btn.full { flex: 0 0 52px; } .portrait .title .top .coins { flex: 1 1 40%; justify-content: center; } .portrait .title .rank { display: none; }
+.portrait .title .top { position: static; max-width: none; order: -1; gap: 8px; justify-content: flex-start; } .portrait .title .top .btn { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; } .portrait .title .top .btn.full { flex: 0 0 52px; } .portrait .title .top .coins { flex: 1 1 40%; justify-content: center; } .portrait .title .rank { display: none; }
 
 /* Dialogue */
 .talk { place-items: end center; background: linear-gradient(transparent 45%, rgba(12, 14, 30, .55)); }

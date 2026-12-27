@@ -30,10 +30,10 @@ app.frozen = () => ui.paused;
 app.before.push(touchFrame);
 app.before.push(() => { ui.update(); if (input.pressed('mute')) { save.settings.mute = !save.settings.mute; volumes();
   hud.toast(save.settings.mute ? 'Звук выключен' : 'Звук включён'); } });
-/** The clock of play: menus and pauses do not count. Once a second the book looks whether something has been finished. */
+/** The clock of play: menus, pauses and waiting for friends do not count. Once a second the book looks whether something is finished. */
 let second = 0;
 app.before.push(dt => {
-  if (app.name === 'title' || !app.scene || document.hidden || ui.paused) return;
+  if (app.name === 'title' || !app.scene || document.hidden || ui.paused || (app.name === 'net' && app.scene.state !== 'game')) return;
   save.played += dt;
   if ((second += dt) < 1) return;
   second = 0;
