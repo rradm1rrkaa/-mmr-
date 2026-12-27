@@ -88,6 +88,7 @@ async function square(scene, kind) {
 }
 async function loop(scene) {
   scene.newDay();
+  hud.hide();
   const w = scene.world;
   w.peaceful = true;
   play('home');

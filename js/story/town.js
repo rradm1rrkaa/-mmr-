@@ -315,7 +315,8 @@ export default {
     L.prop('garland', 2020, 520, { w: 220 }); L.prop('garland', 2300, 520, { w: 220 });
     L.prop('lamp', 2176, undefined, { z: 0 }); L.prop('kiosk', 1996); L.prop('citytree', 2270); L.prop('claw', 2116); L.prop('bench',
       2400); L.prop('lamp', 2440);
-    L.npcs.push({ id: 'gennady', x: 1996, y: G - 36, talk: gena, verb: 'к Геннадию', look: false, sheet: null, scale: 0.7, draw(cx, st,
+    L.npcs.push({ id: 'gennady', x: 1996, y: G - 36, talk: gena, verb: 'к Геннадию', tall: 126, look: false, sheet: null, scale: 0.7,
+      draw(cx, st,
       n) { cx.drawImage(gennady(n.t % 4 < 0.12 ? 1 : n.talking ? 2 : 0), 0, 0, 50, 46, n.x - 25, n.y - 50, 50, 46); } });
     L.use(2116, G, 'сыграть в хватайку', w => w.host.claw(), { r: 26 });
     L.npc('streamer', 2180, { talk: streamer, route: h => (h < 14 ? [2160, 2200] : h < 19 ? [2040, 2080] : [2226, 2290]) });
