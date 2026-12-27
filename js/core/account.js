@@ -1,10 +1,10 @@
 import { signIn } from './save.js';
-import { GOOGLE_ID, ADMINS, SHOW_CODES } from '../data/google.js';
+import { GOOGLE_ID, GOOGLE_DRIVE, ADMINS, SHOW_CODES } from '../data/google.js';
 import { adminSave } from '../game/admin.js';
 
 /** Sign-in without a server of our own: Google says who it is, the game remembers only a fingerprint of the address. */
-export const keys = { google: GOOGLE_ID }; // a field and not a constant, so that tests may put an id of their own
-export const googleReady = () => !!keys.google;
+export const keys = { google: GOOGLE_ID, drive: GOOGLE_DRIVE }; // fields and not constants, so that tests may put their own
+export const googleReady = () => !!keys.google, driveReady = who => googleReady() && keys.drive && !!who?.sub;
 export async function digest(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`mmr.exe:${text.trim().toLowerCase()}`));
   return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');

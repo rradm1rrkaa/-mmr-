@@ -93,7 +93,8 @@ export default {
     const p = await open({ title: 1, fresh: false }), log = [];
     /** Google Drive in ten lines: one hidden folder, the four requests the game makes. */
     const fake = async (page, file) => page.eval(async (file, good) => {
-      const A = await import('./js/core/account.js'); A.keys.google = 'test-id'; window.drive = { file, calls: [] };
+      const A = await import('./js/core/account.js'); Object.assign(A.keys, { google: 'test-id', drive: true });
+      window.drive = { file, calls: [] };
       window.google = { accounts: { id: { initialize() {}, renderButton() {}, disableAutoSelect() {} }, oauth2: { initTokenClient: o => ({
         requestAccessToken() { drive.scope = o.scope; o.callback({ access_token: 'ключ', scope: o.scope, expires_in: 3600 }); } }) } } };
       const real = window.fetch;
@@ -113,7 +114,12 @@ export default {
     const words = () => p.eval(() => document.querySelector('.window')?.textContent || '');
     await p.eval(() => { mmr.save().gifts = 1500; });
     await fake(p, '');
-    await press(p, 'Маша'); await press(p, 'Связать с Google Диском'); await nap(150);
+    // The Drive has its own settings in the console of Google: while they are not made, its button must not be shown.
+    const turn = on => p.eval(async on => { document.querySelector('.window .close')?.click(); mmr.step(1);
+      (await import('./js/core/account.js')).keys.drive = on; }, on);
+    await turn(false); await press(p, 'Маша');
+    check(!(await words()).includes('Google Диск') && (await words()).includes('Сохранить в файл'), `Диск не настроен: ${await words()}`);
+    await turn(true); await press(p, 'Маша'); await press(p, 'Связать с Google Диском'); await nap(150);
     const first = await p.eval(() => ({ ...drive, saved: JSON.parse(drive.file) }));
     log.push(...first.calls);
     check(first.scope.endsWith('/drive.appdata'), `лишние права: ${first.scope}`);
