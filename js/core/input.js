@@ -4,13 +4,13 @@ import { view } from './view.js';
 export const DEFAULT_KEYS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight'],
-  slide: ['ControlLeft', 'ControlRight', 'KeyZ'], use: ['KeyE', 'Enter'], ult: ['KeyQ'], item: ['KeyF'], nextItem: ['KeyC'],
+  slide: ['ControlLeft', 'ControlRight', 'KeyZ'], use: ['KeyE', 'Enter'], ult: ['KeyQ'], ult2: ['KeyV'], item: ['KeyF'], nextItem: ['KeyC'],
   board: ['KeyG'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], hands: ['KeyX'], swap: ['KeyR'], journal: ['Tab'], chat: ['KeyT'],
   pause: ['Escape', 'KeyP'], mute: ['KeyM'],
 };
 export const ACTION_NAMES = {
   left: 'Влево', right: 'Вправо', up: 'Вверх', down: 'Присесть', jump: 'Прыжок', dash: 'Рывок', slide: 'Скольжение',
-  use: 'Действие', ult: 'Коронный приём',
+  use: 'Действие', ult: 'Коронный приём', ult2: 'Второй приём',
   item: 'Предмет', nextItem: 'Другой предмет', board: 'Сноуборд', swap: 'Сменить оружие', hands: 'Пустые руки', journal: 'Журнал',
     chat: 'Фразы', mute: 'Звук',
 };
@@ -37,7 +37,8 @@ export const input = {
   end() { this.hit = {}; this.let = {}; this.any = false; this.wheel = 0; },
 };
 export const bound = a => [save.settings.keys[a] || DEFAULT_KEYS[a][0], ...DEFAULT_KEYS[a].slice(1)];
-const PAD = { jump: 'A', use: 'X', ult: 'Y', dash: 'RB', slide: 'B', fire: 'RT', item: 'LB', board: 'LT', pause: 'Start', journal: 'Back',
+const PAD = { jump: 'A', use: 'X', ult: 'Y', ult2: 'Y', dash: 'RB', slide: 'B', fire: 'RT', item: 'LB', board: 'LT', pause: 'Start',
+  journal: 'Back',
   swap: 'R3',
   down: '↓' };
 /** What to print in a hint for the device the player holds right now. */

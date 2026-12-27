@@ -15,7 +15,7 @@ export function readControls(w) {
       // On a phone the thumb pulled down on the run means the same as the button.
       slide: i.pressed('slide') || (i.device === 'touch' && i.pressed('down') && Math.abs(i.stick.x) > 0.35), slideHeld: i.down('slide'),
       use: i.pressed('use'), useHeld: i.down('use'),
-      fire: i.down('fire'), ult: i.pressed('ult'),
+      fire: i.down('fire'), ult: i.pressed('ult'), ult2: i.pressed('ult2'),
     item: i.pressed('item'), nextItem: i.pressed('nextItem'), board: i.pressed('board'), slot: slots.findIndex(s => i.pressed(s)),
       wheel: i.wheel || (i.pressed('swap') ? 1 : 0), hands: i.pressed('hands'), aim: null,
   };

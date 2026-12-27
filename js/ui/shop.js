@@ -2,7 +2,7 @@ import { el, btn, fill, windowOf, pic } from './dom.js';
 import { card, coin, mannequin, rareTag, item } from './things.js';
 import { KINDS, CRATES, buy, deal, owned, passThing, price, wear } from '../game/loot.js';
 import { USABLES } from '../data/stuff.js';
-import { RARITY_ORDER } from '../art/palette.js';
+import { RARITY, RARITY_ORDER } from '../art/palette.js';
 import { save, commit } from '../core/save.js';
 import { sfx } from '../core/audio.js';
 import { hud } from './hud.js';
@@ -51,8 +51,10 @@ export function openShop(back) {
       chosen), pass = tab !== 'use' && passThing(tab, chosen);
     if (tab !== 'use') doll.dress({ [tab]: chosen, ...(tab === 'hero' ? { ny: false } : {}) });
     fill(side, tab === 'use' ? el('div.big', pic(item(chosen))) : doll, el('b.lemon', t.name),
-      tab === 'use' ? null : rareTag(t.rare), tab === 'hero' ? el('p.stat', `С ${t.s} · У ${t.p} · Ж ${t.h}`) : null,
-      tab === 'hero' ? el('p.mint', t.ult) : null, el('p', t.about),
+      tab === 'use' ? null : rareTag(t.rare), tab === 'hero' ? el('p.stat',
+        `Ранг ${RARITY[t.rare].rank} · С ${t.s} · У ${t.p} · Ж ${t.h}`) : null,
+      tab === 'hero' ? el('p.mint', t.ult) : null, el('p', t.about), t.ult2 ? el('p.mint', t.ult2) : null, t.ult2 ? el('p',
+        t.about2) : null,
       have ? btn(save[KINDS[tab].on] === chosen ? 'Уже на тебе' : 'Надеть', () => { if (save[KINDS[tab].on] !== chosen) wear(tab, chosen);
         sfx('take'); render(); }, 'go')
         : pass ? btn('Открыть пасс', () => openPass(render), 'warm') : btn(['Купить ', coin(p)], () => { if (!buy(tab, chosen)) {

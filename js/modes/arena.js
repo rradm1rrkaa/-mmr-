@@ -62,6 +62,7 @@ export class Puppet extends Hero {
     for (const g of this.trail) g.a -= dt * 2.4;
     this.trail = this.trail.filter(g => g.a > 0);
     this.sayT = Math.max(0, (this.sayT || 0) - dt);
+    this.castT = Math.max(0, this.castT - dt); this.formT = Math.max(0, this.formT - dt);
   }
   /** Only the owner may take health away. Hits without a flying shell (lightning, a blast) are reported to them. */
   hurt(dmg, x, why, foe, o = {}) {
@@ -87,9 +88,9 @@ export function readHero(m) {
 }
 
 const LIMIT = { x: [-50, W + 50], y: [-400, 900], vx: [-900, 900], vy: [-900, 900], g: [0, 1400], r: [1, 40], rw: [1, 40], dmg: [0, 95],
-  life: [0, 10], blast: [0, 130], pierce: [0, 99], bounce: [0, 9], slow: [0, 5], burn: [0, 5], freeze: [0, 5],
+  life: [0, 10], blast: [0, 130], pierce: [0, 99], bounce: [0, 9], slow: [0, 5], burn: [0, 5], freeze: [0, 5], hold: [0, 3],
   kick: [0, 500], a: [-7, 7], rehit: [0, 2], big: [0.5, 3], rain: [0, 8], fork: [0, 5], vacuum: [0, 200], charm: [0, 5], fixed: [0, 30] };
-const FLAGS = ['back', 'ghost', 'sweep', 'breaks', 'sharp', 'mine', 'soft', 'iron', 'grow', 'boost', 'fetch'];
+const FLAGS = ['back', 'ghost', 'sweep', 'breaks', 'sharp', 'mine', 'soft', 'iron', 'grow', 'boost', 'fetch', 'fling'];
 /** Shells travel as plain numbers from a known list; anything else in the message is ignored. */
 export function packShot(s) {
   const o = { kind: s.kind };

@@ -39,7 +39,8 @@ export function face(id, ny = false, size = 124) {
   const cv = makeCanvas(size, size), cx = cv.getContext('2d'), h = HEROES[id];
   const put = im => {
     cx.clearRect(0, 0, size, size);
-    if (h?.png) { cx.imageSmoothingQuality = 'high'; const y = ny ? 96 : id === 'punk' || id === 'chroma' ? 92 : 58, s = ny ? 370 : 322;
+    if (h?.png) { cx.imageSmoothingQuality = 'high'; const y = ny ? 96 : id === 'punk' || id === 'chroma' ? 92 : h.cd ? 26 : 58,
+      s = ny ? 370 : 322;
       cx.drawImage(im, 256 - s / 2, y, s, s, 0, 0, size, size); } else { cx.imageSmoothingEnabled = false; cx.drawImage(im, 8, 14, 48, 48,
       0, 0, size, size); }
   };

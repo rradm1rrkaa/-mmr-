@@ -26,7 +26,8 @@ export function openLocker(back) {
     fill(side, doll, el('b.lemon', h.name), rareTag(h.rare), el('p.dim.extra', h.role),
       el('p.stat', `Скорость ${Math.round(runSpeed(st.s))} · урон ×${powerOf(st.p).toFixed(2)} · сердец ${st.hearts}`), el('p',
         el('span.mint',
-        `${h.ult}: `), h.about), tab === 'hero' ? el('p.dim.extra', `«${VOICE[save.hero].wake}»`) : null,
+        `${h.ult}: `), h.about, h.ult2 ? el('span.mint', ` ${h.ult2}: `) : null, h.ult2 ? h.about2 : null),
+          tab === 'hero' ? el('p.dim.extra', `«${VOICE[save.hero].wake}»`) : null,
       h.png ? btn(save.ny ? 'Новогодний наряд: надет' : 'Новогодний наряд: снят', () => { save.ny = !save.ny; commit(); sfx('take');
         render(); }, save.ny ? 'go' : '') : null,
       h.png && save.ny ? el('p.dim', 'Шапка Деда Мороза уже на голове и работает. Другая поверх не надевается.') : null,

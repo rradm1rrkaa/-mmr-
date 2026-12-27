@@ -3,7 +3,8 @@ export default {
   async 'случайный ввод по всем местам всеми героями без ошибок'({ open, check, note }) {
     const p = await open();
     const r = await p.eval(async list => {
-      const heroes = ['teacher', 'zaya', 'madk1d', 'capybara', 'vest', 'macan', 'hoodie', 'floppa', 'blond', 'fur', 'punk', 'chroma'],
+      const heroes = ['teacher', 'naruto', 'kaneki', 'arima', 'vest', 'akashi', 'hoodie', 'oldgod', 'blond', 'fur', 'punk', 'chroma',
+        'ogbuda'],
         keys = ['left', 'right', 'up', 'down', 'jump', 'dash', 'use', 'fire', 'ult', 'item', 'nextItem', 'board', 'w1', 'w2', 'w3', 'swap'];
       const guns = ['mandarin', 'salute', 'icicle', 'sparkler', 'garland', 'mic', 'skate', 'blower'], pets = ['penguin', 'kitten', 'fox',
         'ghost', 'dragon', 'deer', 'robo', 'dino'], boards = ['plywood', 'edge', 'rocket', 'aurora'], hats = ['santa', 'ushanka', 'cap',

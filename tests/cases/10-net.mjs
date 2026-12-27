@@ -3,7 +3,7 @@ const tabs = async (open, n) => {
   const list = [];
   for (let i = 0; i < n; i++) list.push(await open({ query: '&net=local', w: 900, h: 520, fresh: i === 0 }));
   for (const [i, p] of list.entries()) await p.eval(i => { mmr.ui.clear(); mmr.save().net.nick = ['Аня', 'Боря', 'Вика', 'Гриша'][i];
-    mmr.save().hero = ['teacher', 'zaya', 'capybara', 'floppa'][i]; mmr.seed(50 + i); }, i);
+    mmr.save().hero = ['teacher', 'naruto', 'oldgod', 'kaneki'][i]; mmr.seed(50 + i); }, i);
   return list;
 };
 const room = async (list, check) => {

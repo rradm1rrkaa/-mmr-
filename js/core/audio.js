@@ -177,6 +177,44 @@ export function sfx(name, { vol = 1, rate = 1, pan = 0 } = {}) {
 }
 export const hasSfx = name => name in SFX;
 
+/** Recordings from the folder sounds. The file comes when its hero appears and is decoded as soon as the browser allows sound. */
+const clips = new Map();
+export function loadClip(name) {
+  if (!name || clips.has(name)) return;
+  const c = { raw: null, buffer: null, src: null };
+  clips.set(name, c);
+  c.ready = fetch(`sounds/${name}.mp3`).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => { c.raw = b; if (!b) clips.delete(name); },
+    () => { clips.delete(name); });
+}
+async function decoded(name) {
+  loadClip(name);
+  const c = clips.get(name);
+  await c?.ready;
+  if (c?.raw && ac && !c.buffer) { const raw = c.raw; c.raw = null; c.buffer = await ac.decodeAudioData(raw).catch(() => null); }
+  return c;
+}
+/** Plays a recording once. The music steps back while it sounds, and the same recording started again cuts off the first one. */
+export function clip(name, { vol = 1, pan = 0 } = {}) {
+  audio.log?.push(`clip:${name}`);
+  if (!ac || ac.state !== 'running') return;
+  const asked = ac.currentTime;
+  decoded(name).then(c => {
+    if (!c?.buffer || ac.currentTime - asked > 0.6) return; // a voice that is late is worse than no voice
+    c.src?.stop();
+    const src = c.src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner?.(), t = ac.currentTime;
+    src.buffer = c.buffer;
+    g.gain.value = vol;
+    if (p) p.pan.value = clamp(pan, -1, 1);
+    (p ? src.connect(g).connect(p) : src.connect(g)).connect(sfxBus);
+    src.start();
+    src.onended = () => { if (c.src === src) c.src = null; };
+    const m = save.settings.music ** 1.5 * 0.9;
+    musicBus.gain.cancelScheduledValues(t);
+    musicBus.gain.setTargetAtTime(m * 0.4, t, 0.05);
+    musicBus.gain.setTargetAtTime(m, t + c.buffer.duration, 0.25);
+  });
+}
+
 /** Rarity fanfare: the rarer the thing, the longer the arpeggio. */
 export function fanfare(level) {
   audio.log?.push(`fanfare${level}`);

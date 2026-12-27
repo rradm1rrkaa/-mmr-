@@ -16,7 +16,7 @@ const HERO_COST = { common: 270, rare: 480, super: 840, epic: 1500, myth: 2550, 
 export const REPEAT = 0.4;
 export const CRATES = {
   box: { name: 'Ящик', cost: 330, coin: 'gifts', about: 'Герой, шапка, питомец, доска или обувь.' },
-  heroBox: { name: 'Ящик героев', cost: 900, coin: 'gifts', about: 'Всегда герой.' },
+  heroBox: { name: 'Ящик героев', cost: 1200, coin: 'gifts', about: 'Всегда герой.' },
   rankBox: { name: 'Ранговый ящик', cost: 400, coin: 'mmr', about: 'Любая вещь за MMR. Рейтинг уменьшится: такова цена.' },
 };
 export const PITY = 20;
@@ -28,10 +28,18 @@ for (const [kind, k] of Object.entries(KINDS)) for (const [id, t] of Object.entr
 const EXCLUSIVE = {};
 export const passThing = (kind, id) => EXCLUSIVE[`${kind}:${id}`] || null;
 export const pool = (rare, heroOnly) => things.filter(t => t.rare === rare && (!heroOnly || t.kind === 'hero') && !passThing(t.kind, t.id));
-/** Some rarities have no heroes outside the pass. Their share goes to the others, and this table is what the player sees. */
+/**
+ * Some rarities have nothing outside the pass. Their share goes to the nearest simpler one, and when there is none, to all the others.
+ * This table is what the player sees and what is rolled.
+ */
 export function odds(heroOnly = false, from = 0) {
-  const list = RARITY_ORDER.slice(from).filter(r => pool(r, heroOnly).length), all = list.reduce((n, r) => n + RARITY[r].chance, 0);
-  return list.map(r => [r, RARITY[r].chance / all * 100]);
+  const share = {};
+  let last = null;
+  for (const r of RARITY_ORDER.slice(from)) {
+    if (pool(r, heroOnly).length) { last = r; share[r] = RARITY[r].chance; } else if (last) share[last] += RARITY[r].chance;
+  }
+  const all = Object.values(share).reduce((n, c) => n + c, 0);
+  return Object.entries(share).map(([r, c]) => [r, c / all * 100]);
 }
 export const owned = (kind, id) => (id === 'teacher' && kind === 'hero') || !!save[KINDS[kind].own][id];
 export function costOf(kind, id) {
@@ -98,7 +106,7 @@ export function wear(kind, id) {
 export const SEASON = 'Сезон 1: Вечная зима', LEVELS = 30, STEP = 520, PREMIUM = 2300;
 const g = n => ({ gifts: n }), b = (n = 1) => ({ box: n }), t = n => ({ tokens: n }), u = (id, n = 2) => ({ use: id, n });
 export const PASS = {
-  free: [g(90), u('mandarin'), b(), t(1), g(120), { pet: 'penguin' }, u('cocoa'), b(), g(150), { hero: 'zaya' }, t(2), u('petard', 3), b(),
+  free: [g(90), u('mandarin'), b(), t(1), g(120), { pet: 'penguin' }, u('cocoa'), b(), g(150), { heroBox: 1 }, t(2), u('petard', 3), b(),
     g(180), { board: 'plywood' }, u('energy'), b(), t(2), g(240), { hat: 'cap' },
     u('pelmeni'), b(), g(270), t(3), { shoe: 'kicks' }, b(), u('plaid', 3), g(360), { heroBox: 1 }, { hero: 'blond' }],
   prem: [{ hat: 'ushanka' }, g(180), t(2), b(), { hero: 'vest' }, g(210), u('frost', 3), b(2), { pet: 'fox' }, g(240), { shoe: 'magnets' },

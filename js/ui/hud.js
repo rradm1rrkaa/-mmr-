@@ -56,10 +56,13 @@ export const hud = {
     this.set('ult', Math.floor(hero.ultK), v => { n.ult.style.width = `${v}%`; n.bar.classList.toggle('full', v >= 100); });
     this.set('dash', Math.round((1 - Math.min(1, hero.dashCd / (0.75 * hero.st.dash))) * 10), v => { n.dash.style.width = `${v * 10}%`; });
     // On a phone the button of the signature move shines by itself.
-    this.set('buffs', [hero.ultK >= 100 && !view.touch ? hintKey('ult') : '', ...Object.entries(hero.buffs).map(([k,
-      b]) => `${{ fast: 'скорость', tempo: 'темп', power: `урон ×${b.k}`, turbo: 'турбо', guard: 'щит', rainbow: 'радуга' }[k]} ` +
-        `${Math.ceil(b.t)}`)], ([ready, ...l]) => {
-      n.buffs.replaceChildren(...(ready ? [el('span.mint', `${ready}: ${hero.info.ult}!`)] : []), ...l.map(t => el('span.lemon', t)));
+    this.set('buffs', [hero.ultK >= 100 && !view.touch ? hintKey('ult') : '', hero.info.ult2 && hero.ult2K >= 100
+      && !view.touch ? hintKey('ult2') : '', ...Object.entries(hero.buffs).map(([k,
+      b]) => `${{ fast: b.k >= 2 ? `скорость ×${b.k}` : 'скорость', tempo: 'темп', power: `урон ×${b.k}`, turbo: 'турбо', guard:
+      'щит', rainbow: 'радуга' }[k]} ` +
+        `${Math.ceil(b.t)}`)], ([ready, two, ...l]) => {
+      n.buffs.replaceChildren(...(ready ? [el('span.mint', `${ready}: ${hero.info.ult}!`)] : []), ...(two ? [el('span.mint',
+        `${two}: ${hero.info.ult2}!`)] : []), ...l.map(t => el('span.lemon', t)));
     });
     this.set('gifts', save.gifts, v => { n.gifts.textContent = brief(v); });
     this.set('mmr', save.mmr, v => { n.mmr.textContent = view.touch ? brief(v) : `${fmt(v)} MMR`; });

@@ -3,6 +3,7 @@ import { ARMS } from '../data/stuff.js';
 import { arm } from '../art/gear.js';
 import { C } from '../art/palette.js';
 import { sfx } from '../core/audio.js';
+import { fxArt } from './hero.js';
 
 /** One trigger pull. `h` is the shooter, `a` the angle, `pow` the damage multiplier. */
 export function shoot(w, h, kind, a, pow) {
@@ -88,6 +89,13 @@ export function drawShot(cx, s, t, st) {
       cx.restore(); break;
     case 'wave': cx.strokeStyle = s.c || C.mint; cx.lineWidth = 2; cx.globalAlpha = clamp(s.life * 2, 0, 1); cx.beginPath(); cx.arc(x, y,
       7, s.a - 1.1, s.a + 1.1); cx.stroke(); cx.globalAlpha = 1; st.glow(x, y, 14, C.mint, 0.4); break;
+    case 'rasengan': { const im = fxArt('rasengan'); cx.save(); cx.translate(x, y); cx.rotate(t * 14); cx.imageSmoothingEnabled = true;
+      if (im) cx.drawImage(im, -21, -21, 42, 42); cx.restore(); cx.imageSmoothingEnabled = false; st.light(x, y, 120, '#8fe8ff', 1);
+      st.glow(x, y, 46, '#5ad0ff', 0.8); break; }
+    case 'aah': case 'hold': { const k = clamp(Math.ceil((1 - s.life / s.max) * 6), 1, 4), im = fxArt(`${s.kind}_${k}`);
+      if (im) cx.drawImage(im, x - (im.width >> 1), y - (im.height >> 1)); st.light(x, y, 90, s.kind === 'aah' ? '#ffb347' : '#8a7cff',
+        0.9);
+      break; }
     case 'word': st.over((m) => s.paint(m, s, st)); st.light(x, y, 46, s.c, 0.5); break;
     default: s.draw?.(cx, s, t, st);
   }

@@ -1,4 +1,4 @@
-import { HEROES } from '../data/heroes.js';
+import { GONE, HEROES } from '../data/heroes.js';
 import { HATS, PETS, BOARDS, SHOES, USABLES } from '../data/stuff.js';
 
 /** Several versions of the game live on one domain: every key starts with the repository name from `git remote`. */
@@ -21,7 +21,7 @@ export const fresh = () => ({
   gym: { day: '', left: 3, power: 0, speed: 0, best: 0, run: 0, kg: 0, kmh: 0, spot: false }, seenSnow: '',
   runner: { best: 0, runs: 0 }, claw: { tries: 0, wins: 0 }, net: { nick: '', wins: 0, best: 0 },
   stats: { kills: 0, deaths: 0, gifts: 0, bosses: 0, jumps: 0, slides: 0, talks: 0, time: 0, secrets: 0 },
-  eggs: {}, endings: {}, story: null, played: 0, god: false,
+  eggs: {}, endings: {}, story: null, played: 0, god: false, roster: {},
   // The book of progress remembers for ever what the story forgets with every new beginning.
   book: { bosses: {}, memories: {}, places: {}, feats: {}, unread: 0 }, tour: null, rev: '',
   settings: {
@@ -47,6 +47,12 @@ function adopt(base, data) {
 
 /** What came from a file or another device may name things this version does not have. */
 function mend(s) {
+  // Heroes that are gone: the one who took their name is given instead, and for the rest the price comes back.
+  for (const [old, [id, cost]] of Object.entries(GONE)) {
+    if (s.hero === old) s.hero = id || 'teacher';
+    if (!s.heroes[old]) continue;
+    if (id && !s.heroes[id]) s.heroes[id] = 1; else s.gifts += cost;
+  }
   for (const [own, on, table] of [['heroes', 'hero', HEROES], ['hats', 'hat', HATS], ['pets', 'pet', PETS], ['boards', 'board', BOARDS],
     ['shoes', 'shoe', SHOES]]) {
     for (const id of Object.keys(s[own])) if (!Object.hasOwn(table, id)) delete s[own][id];

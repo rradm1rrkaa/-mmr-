@@ -1,5 +1,7 @@
 import { clamp, approach, rnd, dist, pick, TAU } from '../core/util.js';
-import { HEROES, VOICE } from '../data/heroes.js';
+import { EYES, HEROES, skin, VOICE } from '../data/heroes.js';
+import { loadClip } from '../core/audio.js';
+import { image } from '../core/assets.js';
 import { ARMS, USABLES } from '../data/stuff.js';
 import { sheet } from '../art/sheets.js';
 import { arm, GRIP, putHat, board as boardArt, rainbow } from '../art/gear.js';
@@ -14,7 +16,7 @@ import { HEART, powerOf, runSpeed, statsOf } from './stats.js';
 export const G = 1150;
 const JUMP = 470, JUMP2 = 415, SLIDE = 0.6; // seconds of a slide
 export const IDLE = { left: 0, right: 0, up: 0, down: 0, jump: 0, jumpHeld: 0, dash: 0, slide: 0, slideHeld: 0, use: 0, useHeld: 0,
-  fire: 0, ult: 0, item: 0,
+  fire: 0, ult: 0, ult2: 0, item: 0,
   nextItem: 0, board: 0, slot: -1, wheel: 0, aim: null };
 
 export class Hero {
@@ -26,8 +28,10 @@ export class Hero {
     this.wear = o.wear;
     this.fair = !!o.fair;
     this.ny = o.ny ?? false;
-    this.sheet = sheet(this.info.png && this.ny ? `${id}_ny` : id);
+    this.sheet = sheet(skin(id, this.ny));
     this.sheet.load().catch(e => world.host.fail?.(e));
+    if (this.info.form) { this.second = sheet(skin(id, this.ny, this.info.form)); this.second.load().catch(() => {}); }
+    loadClip(this.info.sound); loadClip(this.info.sound2);
     Object.assign(this, { x: o.x || 0, y: o.y || 0, vx: 0, vy: 0, w: 20, h: 60, dir: 1, team: o.team || 'hero', name: o.name
       || this.info.name, remote: !!o.remote });
     this.maxHp = this.st.hearts * HEART;
@@ -38,7 +42,9 @@ export class Hero {
     this.aim = 0;
     this.line = nextLine();
     this.nextUp = nextLine(this.line);
-    this.ultK = o.fair ? 0 : 40;
+    this.ultK = o.fair ? 0 : this.info.cd ? 100 : 40;
+    this.ult2K = o.fair ? 0 : 100;
+    this.formT = this.castT = 0;
     Object.assign(this, { cool: 0, inv: 0, coyote: 0, buffer: 0, jumps: 1, dashT: 0, dashCd: 0, slideT: 0, slideCd: 0, slideBuf: 0,
       crouch: false, climb: null, stride: 0,
       flash: 0, recoil: 0,
@@ -56,7 +62,8 @@ export class Hero {
   get muzzleY() { return this.y - (this.crouch ? 20 : 30); }
   get arms() { return this.slots[this.cur] || this.slots[0]; }
   get quiet() { return this.crouch; }
-  buff(name, k, t) { this.buffs[name] = { k, t, max: t }; }
+  /** A weaker potion does not spoil a stronger power. */
+  buff(name, k, t) { if (!(this.buffs[name]?.k > k)) this.buffs[name] = { k, t, max: t }; }
   has(name) { return !!this.buffs[name]; }
 
   update(dt, ctl) {
@@ -70,8 +77,13 @@ export class Hero {
     this.squash = approach(this.squash, 0, dt * 5);
     for (const [k, b] of Object.entries(this.buffs)) if ((b.t -= dt) <= 0) delete this.buffs[k];
     if (this.gone) return;
-    if (!w.calm) this.ultK = Math.min(100, this.ultK + dt * 2.2);
-    const c = this.lock > 0 || this.hidden ? IDLE : ctl || IDLE;
+    const { cd, cd2 } = this.info;
+    if (!w.calm || cd) this.ultK = Math.min(100, this.ultK + dt * (cd ? 100 / cd : 2.2));
+    if (cd2) this.ult2K = Math.min(100, this.ult2K + dt * 100 / cd2);
+    this.castT = Math.max(0, this.castT - dt);
+    this.formT = Math.max(0, this.formT - dt);
+    const c = this.lock > 0 || this.hidden ? IDLE : this.castT > 0 && !w.pace && ctl ? { ...IDLE, aim: ctl.aim, keepAim: ctl.keepAim }
+      : ctl || IDLE;
     this.ctl = c;
     if (this.hidden) { this.vx = this.vy = 0; return; }
     this.arming(dt, c);
@@ -137,15 +149,16 @@ export class Hero {
     }
     if (this.dashT > 0) {
       this.dashT = Math.max(0, this.dashT - dt); // exactly zero at the end: ladders and aiming wait for it
-      this.vx = this.dashDir * 440;
+      this.vx = this.dashDir * Math.max(440, this.speed);
       this.vy = 0;
       this.dir = this.dashDir;
       this.trail.push({ x: this.x, y: this.y, a: 0.5, frame: 'run_1' });
       if (this.dashT <= 0) this.vx = this.dashDir * this.speed;
     } else if (this.slideT > 0) this.glide(dt, dir);
     else {
-      const max = this.speed * (this.crouch && !w.pace ? 0.42 : 1), to = dir * max;
-      this.vx = approach(this.vx, to, (dir ? (this.onGround ? 1500 : 1050) : this.onGround ? (w.icy ? 260 : 1900) : 520) * dt);
+      const max = this.speed * (this.crouch && !w.pace ? 0.42 : 1), to = dir * max, z = Math.max(1, (this.buffs.fast?.k || 1) / 1.5);
+      if (this.flung) { this.vx = this.flung.dir * 760; if ((this.flung.t -= dt) <= 0 || this.hitX) this.flung = null; }
+      else this.vx = approach(this.vx, to, z * (dir ? (this.onGround ? 1500 : 1050) : this.onGround ? (w.icy ? 260 : 1900) : 520) * dt);
       if (dir) this.dir = dir;
       if (this.ride) this.vx = approach(this.vx, this.dir * this.speed, 900 * dt);
     }
@@ -168,7 +181,7 @@ export class Hero {
       if (fall > 300) w.noise?.(this.x, this.y, 170 * this.st.quiet, this, false, 'jump');
     }
     if (this.onGround && Math.abs(this.vx) > 20) {
-      this.stride += Math.abs(this.vx) * dt;
+      this.stride += Math.abs(this.vx) * dt / Math.max(1, (this.buffs.fast?.k || 1) / 2);
       if (Math.floor(this.stride / 34) !== this.stepN) {
         this.stepN = Math.floor(this.stride / 34);
         w.sfx(w.soft ? 'stepWood' : 'step', this.x, this.crouch ? 0.8 : 1, this.crouch ? 0.3 : 0.8);
@@ -183,7 +196,7 @@ export class Hero {
     this.slideBuf = 0;
     this.slideT = SLIDE;
     this.slideDir = this.dir = dir;
-    this.slideV = Math.max(Math.abs(this.vx), this.speed * 1.75);
+    this.slideV = Math.min(1100, Math.max(Math.abs(this.vx), this.speed * 1.75));
     this.slid = new Set();
     w.sfx('slide', this.x);
     w.noise?.(this.x, this.y, 150 * this.st.quiet, this, false, 'step');
@@ -250,7 +263,9 @@ export class Hero {
     if (!this.bare) if (c.fire || Math.abs(Math.cos(this.aim)) > 0.25 && c.aim && !(c.left || c.right)) { if (!this.dashT
       && !this.ride) this.dir = Math.cos(this.aim) >= 0 ? 1 : -1; }
     if (c.fire && this.cool <= 0 && !w.peace) this.fire();
-    if (c.ult) this.ult();
+    // One button is enough for two moves: while the first one rests it gives the second.
+    if (c.ult) this.ult(this.info.ult2 && this.ultK < 100 ? 2 : 1);
+    if (c.ult2) this.ult(2);
     if (c.item) this.useItem();
     if (c.nextItem) this.nextItem();
   }
@@ -375,24 +390,71 @@ export class Hero {
       for (const f of w.targets(this.team)) if (dist(f.x, f.y - f.h / 2, this.x, this.y - 30) < 46 && !(f.rammed > w.t)) {
         f.rammed = w.t + 0.35; w.damage(f, 30 * this.pow, { x: this.x, y: this.y, kick: 320, owner: this, sharp: true }); }
     }
+    if (this.formT > 0 && this.castT <= 0) this.power(dt);
     if (this.has('rainbow')) { this.trail.push({ x: this.x, y: this.y, a: 0.34, tint: rainbow(this.t) });
       if (Math.floor(this.t * 2) !== this.rb) { this.rb = Math.floor(this.t * 2); this.hp = Math.min(this.maxHp, this.hp + 3); } }
     for (const g of this.trail) g.a -= dt * 2.4;
     this.trail = this.trail.filter(g => g.a > 0).slice(-12);
   }
-  ult() {
-    const w = this.world;
-    if (this.ultK < 100) { if (this === w.me) { w.sfx('deny', this.x); w.pop(this.x, this.y - 84,
-      `${this.info.ult}: ${Math.floor(this.ultK)}%`, C.mist); } return; }
-    this.ultK = 0;
-    w.sfx('ulti', this.x);
+  ult(n = 1) {
+    const w = this.world, i = this.info, key = n > 1 ? 'ult2K' : 'ultK', name = n > 1 ? i.ult2 : i.ult, cd = n > 1 ? i.cd2 : i.cd;
+    if (!name || this.castT > 0) return;
+    if (this[key] < 100) { if (this === w.me) { w.sfx('deny', this.x); w.pop(this.x, this.y - 84,
+      `${name}: ${cd ? `${Math.ceil((100 - this[key]) / 100 * cd)} с` : `${Math.floor(this[key])}%`}`, C.mist); } return; }
+    this[key] = 0;
+    this.perform(n);
     w.shake(0.35);
     w.flash(0.22);
     w.fx.push({ kind: 'ring', x: this.x, y: this.y - 34, r: 90, t: 0, life: 0.45, c: C.lemon });
-    ULTS[this.id](w, this);
-    w.onUlt?.(this);
+    ULTS[n > 1 ? `${this.id}2` : this.id](w, this);
+    w.host.onUlt?.(this, n);
   }
-  charge(k) { const old = this.ultK; this.ultK = Math.min(100, old + k); if (old < 100 && this.ultK >= 100 && this === this.world.me) {
+  /** What everybody sees and hears: the pose, the second body and the voice, once per activation. */
+  perform(n = 1) {
+    const i = this.info, voice = n > 1 ? i.sound2 : i.sound;
+    if (i.cast) { this.castN = n; this.castT = this.castLen = i.cast; this.inv = Math.max(this.inv, i.cast + 0.1); }
+    if (i.lasts) this.formT = i.lasts + i.cast;
+    if (voice) this.world.clip(voice, this.x); else this.world.sfx(i.form ? 'roar' : 'ulti', this.x);
+  }
+  /** The body of the moment: the second one is worn while the power lasts. */
+  get body() { return this.formT > 0 && this.castT <= 0 && this.second?.art.idle ? this.second : this.sheet; }
+  /** While the power lasts it works by itself: lasers burn along the look, kagune and lightning reach for those who are near. */
+  power(dt) {
+    const w = this.world, laser = this.id === 'oldgod';
+    this.tickT = (this.tickT || 0) - dt;
+    if (this.tickT > 0) return;
+    this.tickT = laser ? 0.1 : 0.3;
+    if (laser) {
+      for (const [x, y, len, a] of this.beams()) for (const f of w.targets(this.team)) {
+        const px = f.x - x, py = f.y - f.h / 2 - y, u = px * Math.cos(a) + py * Math.sin(a);
+        if (u < 0 || u > len + f.w / 2 || Math.abs(py * Math.cos(a) - px * Math.sin(a)) > Math.max(f.w, f.h * 0.7) / 2 + 3) continue;
+        if (f.info) { if (f.laserT > w.t) continue; f.laserT = w.t + 0.6; }
+        w.damage(f, (f.info ? 14 : 6) * this.pow, { x: this.x, y: this.y, owner: this, sharp: true, quiet: true, burn: 0.6 });
+      }
+      w.sfx('spark', this.x);
+      return;
+    }
+    const near = w.targets(this.team).filter(f => !f.block && dist(f.x, f.y - f.h / 2, this.x, this.y - 34) < 110).sort((a, b) =>
+      Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0];
+    if (!near) return;
+    w.fx.push({ kind: this.id === 'arima' ? 'zap' : 'claw', pts: [[this.x, this.y - 38], [near.x, near.y - near.h / 2]], t: 0, life: 0.2,
+      draw: whip });
+    w.damage(near, 8 * this.pow, { x: this.x, y: this.y, owner: this, sharp: true, kick: 120 });
+    w.sfx(this.id === 'arima' ? 'zap' : 'swing', this.x);
+  }
+  /** Two rays from the eyes to the first wall: [x, y, length, angle]. */
+  beams() {
+    const w = this.world, e = EYES[this.frame()] || EYES.idle, a = this.aim, side = Math.cos(a) < 0 ? -1 : 1;
+    this.dir = side;
+    return [0, 2].map(i => {
+      const x = this.x + e[i] * side, y = this.y + e[i + 1];
+      let d = 8;
+      while (d < 560 && !w.solidAt(x + Math.cos(a) * d, y + Math.sin(a) * d)) d += 8;
+      return [x, y, d, a];
+    });
+  }
+  charge(k) { if (this.info.cd) return; const old = this.ultK; this.ultK = Math.min(100, old + k); if (old < 100 && this.ultK >= 100
+    && this === this.world.me) {
     this.world.sfx('ready', this.x); this.world.host.hint?.('ult'); } }
 
   /** `why` is shown on the defeat screen: the player must understand what happened. */
@@ -432,13 +494,14 @@ export class Hero {
   }
 
   frame() {
+    if (this.castT > 0) return `ult${this.castN > 1 ? 2 : ''}_${clamp(Math.ceil((1 - this.castT / this.castLen) * 4), 1, 4)}`;
     if (this.climb) return Math.floor(this.stride / 15) % 2 ? 'run_2' : 'run_4';
     if (this.dashT > 0) return 'run_1';
     if (this.ride) return this.onGround ? 'crouch' : 'jump';
     if (!this.onGround) return 'jump';
     if (this.crouch) return 'crouch';
     if (Math.abs(this.vx) > 18) return `run_${Math.floor(this.stride / 19) % 4 + 1}`;
-    return this.ny && Math.floor(this.t * 1.7) % 2 ? 'idle_2' : 'idle';
+    return (this.ny || this.info.cast) && Math.floor(this.t * 1.7) % 2 ? 'idle_2' : 'idle';
   }
   draw(st, cx) {
     const w = this.world, f = this.frame(), breath = f.startsWith('idle') ? Math.sin(this.t * 2.6) * 0.012 : 0, sq = this.squash * 0.12;
@@ -447,13 +510,16 @@ export class Hero {
     this.pet?.draw(cx, st);
     this.helper?.draw(cx, st);
     if (this.ride) { const b = boardArt(this.ride.id); cx.drawImage(b, Math.round(this.x - 33), Math.round(this.y - 10)); }
-    for (const g of this.trail) st.char({ sheet: this.sheet, frame: g.frame || f, x: g.x, y: g.y, flip: this.dir < 0, alpha: g.a,
+    const i = this.info, hot = this.formT > 0 && i.aura;
+    for (const g of this.trail) st.char({ sheet: this.body, frame: g.frame || f, x: g.x, y: g.y, flip: this.dir < 0, alpha: g.a,
       tint: [g.tint || '#bfe3ff', 0.75], z: -1 });
     const rot = this.lean();
     const blink = this.inv > 0 && !this.dashT && Math.floor(this.t * 18) % 2 ? 0.45 : 1, hat = this.st.hat && !(this.ny
       && this.info.png) ? putHat(this.st.hat) : null;
-    const glow = this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
-    st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : this.sliding ? -3 : 0), flip: this.dir < 0, rot,
+    const glow = hot ? [i.aura, 0.1] : this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
+    if (hot) { st.glow(this.x, this.y - 36, 74 + Math.sin(this.t * 9) * 8, i.aura, 0.55); st.light(this.x, this.y - 36, 150, i.aura, 0.8); }
+    if (this.formT > 0 && this.castT <= 0 && this.id === 'oldgod') drawBeams(st, this);
+    st.char({ sheet: this.body, frame: f, x: this.x, y: this.y - (this.ride ? 9 : this.sliding ? -3 : 0), flip: this.dir < 0, rot,
       sx: 1 + sq - breath,
       sy: 1 - sq + breath, flash: this.flash, alpha: this.gone ? 0 : blink, hat, tint: glow,
       [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: (this.climb && !this.held) || (w.peace && !w.armed) || this.gone
@@ -482,6 +548,29 @@ export class Hero {
     x.scale(1, back ? -1 : 1);
     if (!(k === 'snow' && s.ammo <= 0)) x.drawImage(im, -gx * S, -gy * S, im.width * S, im.height * S);
     x.restore();
+  }
+}
+/** Pictures of the effects come with the first use. */
+const art = {};
+export const fxArt = name => { if (!(name in art)) { art[name] = null; image(`sprites/fx/${name}.png`).then(im => { art[name] = im; },
+  () => {}); } return art[name]; };
+function whip(cx, f, k) {
+  const [[x0, y0], [x1, y1]] = f.pts;
+  for (const [c, w] of [['#3a060c', 9], ['#b3202c', 6], ['#ff5a62', 2]]) { cx.strokeStyle = c; cx.lineWidth = w * (1 - k * 0.6);
+    cx.beginPath(); cx.moveTo(x0, y0); cx.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 40 * (1 - k), x1, y1); cx.stroke(); }
+}
+function drawBeams(st, h) {
+  const cx = st.front.cx, n = Math.floor(h.t * 16) % 4 + 1, beam = fxArt(`laser_beam_${n}`), hit = fxArt(`laser_hit_${n}`),
+    start = fxArt(`laser_start_${n}`);
+  for (const [x, y, len, a] of h.beams()) {
+    cx.save(); cx.translate(x, y); cx.rotate(a);
+    if (beam) for (let i = 0; i < len; i += 16) cx.drawImage(beam, 0, 0, Math.min(16, len - i), 8, i, -3, Math.min(16, len - i), 6);
+    if (start) cx.drawImage(start, -4, -4);
+    cx.restore();
+    const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+    if (hit) cx.drawImage(hit, Math.round(ex - 9), Math.round(ey - 9), 18, 18);
+    for (let d = 20; d < len; d += 90) st.light(x + Math.cos(a) * d, y + Math.sin(a) * d, 60, '#ff5a3a', 0.8);
+    st.glow(ex, ey, 34, '#ff5a3a', 0.8);
   }
 }
 const view = st => (st.sx(1) - st.sx(0));

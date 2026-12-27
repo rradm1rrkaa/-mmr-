@@ -36,7 +36,7 @@ export class Orb {
 class Boss {
   constructor(w, name, hp, o) {
     Object.assign(this, { w: 60, h: 92, vx: 0, vy: 0, dir: -1, t: 0, age: 0, st: 'wait', flash: 0, onGround: false, shown: false,
-      dead: false, markT: 0, slowK: 0, turn: 0, bite: 16, noPlat: true, ...o });
+      dead: false, markT: 0, slowK: 0, turn: 0, bite: 16, noPlat: true, held: 0, knee: 0, ...o });
     this.world = w;
     this.name = name;
     this.hp = this.max = Math.round(hp * bossForce());
@@ -51,7 +51,9 @@ class Boss {
   strike(dmg, o = {}) {
     const w = this.world;
     if (this.dead || !this.shown) return;
-    const k = this.armor(dmg, o);
+    if (o.hold) this.held = Math.max(this.held, o.hold * 0.6);
+    // On the knees there is nothing to hide behind.
+    const k = this.knee > 0 ? Math.max(1.25, this.armor(dmg, o)) : this.armor(dmg, o);
     if (k <= 0) return;
     this.hp -= dmg * k;
     this.flash = 1;
@@ -86,13 +88,30 @@ class Boss {
       } return; }
     if (this.burn > 0) { this.burn -= dt; this.burnT = (this.burnT || 0) + dt; if (this.burnT > 0.3) { this.burnT = 0; this.strike(2.4, {
       quiet: true }); } if (this.dead) return; }
-    const h = w.nearestHero(this.x, this.y), k = w.chill > 0 || this.slowK > 0 ? 0.62 : 1;
+    if (this.fling) { w.carry(this, dt); return; }
+    if (this.held > 0) {
+      this.held -= dt;
+      this.knee = Math.max(0, this.knee - dt);
+      this.vx = 0;
+      if (!this.float) { this.vy += G * dt; w.move(this, dt); }
+      return;
+    }
+    const h = w.nearestHero(this.x, this.y), k = this.slowK > 0 ? 0.62 : 1;
     this.t += dt * k;
     if (!h) { this.vx = approach(this.vx, 0, 500 * dt); return; }
     this[this.st](w, dt * k, h);
     if (!this.float) { this.vy += G * dt; w.move(this, dt * k); }
     if (this.bite && !this.gone && Math.abs(h.x - this.x) < (h.w + this.w) / 2 - 8 && h.y > this.y - this.h + 8
       && h.y - h.h < this.y - 4) h.hurt(this.bite, this.x, this.name);
+  }
+  /** The wall stops the throw: whatever he was going to do is forgotten, only the weak moments go on. */
+  slam() { this.calm(); this.held = Math.max(this.held, 0.9); }
+  /** `knee` seconds on the knees out of `hold` seconds without a single move. */
+  kneel(knee, hold) { this.calm(); this.knee = knee; this.held = hold; this.vx = 0; }
+  calm() {
+    if (this.gone) { this.gone = false; if (this.to !== undefined) this.x = this.to; }
+    this.beams = null;
+    if (!['tired', 'stun', 'rest', 'load', 'wait', 'over'].includes(this.st)) this.go('idle');
   }
   face(h) { this.dir = h.x > this.x ? 1 : -1; }
   waves(w, v = 230, dmg = 14) { for (const s of [-1, 1]) w.shot({ kind: 'floor', team: 'foe', x: this.x + s * 24, y: this.box.floor - 9,
@@ -101,7 +120,8 @@ class Boss {
     w.shadow(this.x, this.y, this.w * 0.5);
     cx.save();
     cx.translate(Math.round(this.x), Math.round(this.y + dy));
-    cx.scale(this.dir * sx, sy);
+    if (this.knee > 0) cx.rotate(this.dir * 0.12);
+    cx.scale(this.dir * sx * (this.knee > 0 ? 1.06 : 1), sy * (this.knee > 0 ? 0.7 : 1));
     cx.globalAlpha = this.flash > 0.55 ? 0.6 : 1;
     cx.drawImage(im, -im.width >> 1, -im.height);
     cx.restore();
@@ -434,7 +454,8 @@ export class Ded extends Boss {
       '#ffe98a', 0.5); }
     if (this.gone || this.away) return;
     w.shadow(this.x, this.y, 22);
-    const down = this.dead || this.st === 'rest', up = this.st === 'stars' || this.st === 'stop' || this.st === 'hands';
+    const down = this.dead || this.st === 'rest' || this.knee > 0, up = !down && ( this.st === 'stars' || this.st === 'stop'
+      || this.st === 'hands');
     const stand = Math.abs(this.vx) > 10 ? `run_${Math.floor(this.age * 6) % 4 + 1}` : 'idle';
     st.char({ sheet: this.sheet, frame: down ? 'crouch' : up ? 'point' : stand, x: this.x, y: this.y, flip: this.dir < 0, sx: 1.18,
       sy: 1.18 + Math.sin(this.age * 2.5) * 0.012, flash: this.flash * 0.8, z: 1,

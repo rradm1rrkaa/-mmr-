@@ -94,7 +94,6 @@ export class Neighbor {
     this.age += dt; this.t += dt; this.sayT -= dt; this.flash = Math.max(0, this.flash - dt * 4);
     this.slowT = Math.max(0, this.slowT - dt);
     if (this.away || w.safe) return;
-    if (w.chill > 0) dt *= 0.45;
     const seen = this.sees(h), near = h ? Math.abs(h.x - this.x) : 999;
     if (seen) {
       this.lost = 0;

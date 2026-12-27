@@ -135,7 +135,7 @@ export default {
     check(button, 'кнопка «Скользи» не работает');
     check(stick[0], `стик вниз на бегу не скользит: ${stick}`);
     out.friend = await p.eval(async () => {
-      const A = await import('./js/modes/arena.js'), w = mmr.app.scenes.runner.world, h = w.me, f = new A.Puppet(w, 'zaya', { x: 100,
+      const A = await import('./js/modes/arena.js'), w = mmr.app.scenes.runner.world, h = w.me, f = new A.Puppet(w, 'naruto', { x: 100,
         y: 300,
         pid: 'q' });
       Object.assign(h, { crouch: true, onGround: true, vx: 330, vy: 0 }); f.accept(A.readHero(A.packHero(h))); f.update(1 / 60);

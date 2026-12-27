@@ -1,10 +1,17 @@
 import { image } from '../core/assets.js';
 import { view } from '../core/view.js';
 import { HEADS } from '../data/heads.js';
+import { HEROES } from '../data/heroes.js';
 import { CAST, FRAMES, figure } from './rig.js';
 import { makeCanvas } from './paint.js';
 
-const PNG_FRAMES = ['idle', 'run_1', 'run_2', 'run_3', 'run_4', 'jump', 'crouch'];
+const PNG_FRAMES = ['idle', 'run_1', 'run_2', 'run_3', 'run_4', 'jump', 'crouch'], four = name => [1, 2, 3, 4].map(n => `${name}_${n}`);
+/** Heroes with a pose for their move have more pictures; a second body has the usual ones and breathes. */
+function framesOf(folder) {
+  const [id, form] = folder.replace('_ny', '').split('_'), h = HEROES[id];
+  return [...PNG_FRAMES, ...(folder.endsWith('_ny') || h?.cast ? ['idle_2'] : []), ...(h?.cast && !form ? four('ult') : []),
+    ...(h?.ult2 && !form ? four('ult2') : [])];
+}
 
 /** Frames of one character, rescaled once per screen size and then drawn one to one. */
 class Sheet {
@@ -32,7 +39,7 @@ class PngSheet extends Sheet {
     super(folder, { w: 64, h: ny ? 96 : 80, base: ny ? 95 : 79, unit: 8 });
     this.ny = ny;
   }
-  load(frames = this.ny ? ['idle', 'idle_2', ...PNG_FRAMES.slice(1)] : PNG_FRAMES) {
+  load(frames = framesOf(this.id)) {
     return Promise.all(frames.map(f => (this.ready[f] ||= image(`sprites/heroes/${this.id}/${f}.png`)
       .then(im => { this.art[f] = im; }, e => { delete this.ready[f]; throw e; }))));
   }

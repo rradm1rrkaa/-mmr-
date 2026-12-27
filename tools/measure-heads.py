@@ -12,7 +12,7 @@ for folder in sorted(glob.glob('sprites/heroes/*')):
         continue
     heads[name] = {}
     for path in sorted(glob.glob(folder + '/*.png')):
-        a = Image.open(path).getchannel('A').point(lambda v: 255 if v > 90 else 0)
+        a = Image.open(path).convert('RGBA').getchannel('A').point(lambda v: 255 if v > 90 else 0)
         top = a.getbbox()[1]
         row = a.crop((0, top + 44, a.width, top + 60)).getbbox()
         frame = os.path.basename(path)[:-4]

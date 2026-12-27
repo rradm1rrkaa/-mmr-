@@ -1,6 +1,6 @@
 import { view } from '../core/view.js';
 import { clamp, damp, dist, rnd, hash, pick, TAU, easeOut } from '../core/util.js';
-import { sfx } from '../core/audio.js';
+import { clip, sfx } from '../core/audio.js';
 import { save } from '../core/save.js';
 import { drawSky, skyAt } from '../art/sky.js';
 import { bakeSolids, fakeWall } from '../art/terrain.js';
@@ -77,7 +77,7 @@ export class World {
   constructor(host, level) {
     Object.assign(this, { host, level, t: 0, foes: [], shots: [], items: [], bits: [], pops: [], fx: [], marks: [], prints: [],
       heroes: [], npcs: [], timers: [], nextId: 1,
-      hold: 0, slow: 1, chill: 0, shaking: 0, flashK: 0, redness: 0, wind: level.wind, cam: { x: 0, y: 0, look: 0 }, near: null,
+      hold: 0, slow: 1, shaking: 0, flashK: 0, redness: 0, wind: level.wind, cam: { x: 0, y: 0, look: 0 }, near: null,
         bag: save.bag, bosses: [], rage: 0, beat: 0, bolt: 0 });
     level.world = this;
     this.dust = level.ground ? C.white : '#8a90b0';
@@ -113,10 +113,17 @@ export class World {
       && y - h < s.y + s.h) return s;
     return null;
   }
+  /** One step of a body. What is very fast goes in several short steps, otherwise it would fly through a thin wall. */
   move(e, dt) {
+    if (e.on && (e.on.dx || e.on.dy)) { e.x += e.on.dx; e.y += e.on.dy; }
+    const n = Math.min(12, Math.max(1, Math.ceil(Math.abs(e.vx) * dt / 12)));
+    let hit = 0;
+    for (let i = 0; i < n; i++) { this.step(e, dt / n); hit ||= e.hitX; }
+    e.hitX = hit;
+  }
+  step(e, dt) {
     const hw = e.w / 2, L = this.level, was = e.onGround;
     e.hitX = 0;
-    if (e.on && (e.on.dx || e.on.dy)) { e.x += e.on.dx; e.y += e.on.dy; }
     let nx = e.x + e.vx * dt;
     for (const s of L.solids) {
       if (s.off || e.y <= s.y + 0.01 || e.y - e.h >= s.y + s.h - 0.01 || nx + hw <= s.x || nx - hw >= s.x + s.w) continue;
@@ -201,6 +208,30 @@ export class World {
     if (f.hp <= 0) this.kill(f, o);
   }
   hitHero(h, dmg, o) { h.lastBy = o.owner; h.hurt(dmg, o.x, o.owner?.name || '', null, o); }
+  /** A blow that carries its victim to the very wall, whichever way it was thrown. */
+  hurl(f, dir, dmg, owner) {
+    if (f.dead || f.gone) return;
+    if (f.info) { if (!f.remote) f.flung = { dir, t: 0.9 }; return; }
+    if (f.slam) f.fling = { dir, t: 4, dmg, owner, v: 900 };
+  }
+  carry(f, dt) {
+    const g = f.fling, half = f.w / 2 + 6, [x0, x1] = f.box ? [f.box.x0, f.box.x1] : [0, this.level.w];
+    g.t -= dt;
+    f.vx = g.dir * g.v;
+    f.vy = f.fly ? 0 : Math.min(60, f.vy);
+    this.move(f, dt);
+    if (Math.random() < 0.8) this.bit(f.x - g.dir * 14, f.y - rnd(f.h), -g.dir * rnd(60, 200), rnd(-40, 40), pick(['#8fe8ff', C.white,
+      '#5aa7f2']), rnd(0.2, 0.5), pick([2, 3]));
+    if (!f.hitX && f.x < x1 - half && f.x > x0 + half && g.t > 0) return;
+    f.fling = null;
+    f.vx = -g.dir * 70;
+    this.shake(0.7);
+    this.sfx('boom', f.x);
+    this.fx.push({ kind: 'ring', x: f.x + g.dir * f.w / 2, y: f.y - f.h / 2, r: 80, t: 0, life: 0.35, c: '#8fe8ff' });
+    this.puff(f.x + g.dir * f.w / 2, f.y - f.h / 2, 22, '#bfe9f7', 210);
+    f.slam();
+    this.damage(f, g.dmg, { owner: g.owner, sharp: true, stun: 1.2 });
+  }
   /** Many small hits on one enemy melt into a single growing number. */
   number(f, dmg) {
     const p = f.numb;
@@ -259,6 +290,11 @@ export class World {
     const mid = this.cam.x + view.vw / 2, d = x === undefined ? 0 : (x - mid) / view.vw;
     if (Math.abs(d) < 1.3) sfx(name, { rate, vol: vol * clamp(1.25 - Math.abs(d), 0, 1), pan: clamp(d, -0.7, 0.7) });
   }
+  /** The recorded voice of a hero, heard from the place where the hero stands. */
+  clip(name, x) {
+    const d = (x - this.cam.x - view.vw / 2) / view.vw;
+    if (Math.abs(d) < 1.3) clip(name, { vol: clamp(1.3 - Math.abs(d), 0, 1), pan: clamp(d, -0.6, 0.6) });
+  }
   bit(x, y, vx, vy, c, life = 0.5, s = 2, g = 0) { if (this.bits.length < 520) this.bits.push({ x, y, vx, vy, c, life, max: life, s, g }); }
   puff(x, y, n, c, v) { for (let i = 0; i < n; i++) { const a = rnd(TAU); this.bit(x + rnd(-5, 5), y + rnd(-4, 2), Math.cos(a) * rnd(v),
     Math.sin(a) * rnd(v) * 0.7 - v * 0.3, c, rnd(0.25, 0.6), pick([2, 2, 3]), 180); } }
@@ -276,14 +312,13 @@ export class World {
     if (this.hold > 0) { this.hold -= dt; dt *= 0.06; }
     dt *= this.slow;
     this.t += dt;
-    this.chill = Math.max(0, this.chill - dt);
     this.shaking = Math.max(0, this.shaking - dt * 1.7);
     this.flashK = Math.max(0, this.flashK - dt * 2);
     this.redness = Math.max(0, this.redness - dt * 1.6);
     this.movers();
     this.heroes.forEach((h, i) => h.update(dt, h.brain ? h.brain(this, h, dt) : i === 0 ? controls : h.ctl));
     const mid = this.cam.x + view.vw / 2, midY = this.cam.y + view.vh / 2;
-    for (const f of this.foes) if (this.awake || (Math.abs(f.x - mid) < view.vw / 2 + 170
+    for (const f of this.foes) if (this.awake || f.fling || (Math.abs(f.x - mid) < view.vw / 2 + 170
       && Math.abs(f.y - midY) < view.vh / 2 + 260)) f.update(this, dt);
     for (const b of this.bosses) b.update(this, dt);
     for (const f of [...this.foes, ...this.bosses]) if (f.markT > 0) f.markT -= dt; // by the clock of the game, not by frames
@@ -412,6 +447,8 @@ export class World {
       return;
     }
     s.life = 0; s.spent = true;
+    if (s.fling) { this.fx.push({ kind: 'ring', x: px, y: py, r: 54, t: 0, life: 0.3, c: '#8fe8ff' }); this.sfx('drop', px);
+      this.shake(0.3); }
     if (s.blast) this.boom(px, py, s.blast, s.dmg, s.team, { owner: s.owner, name: s.name }); else { this.puff(px, py, 5, s.c
       || (s.kind === 'mandarin' ? '#f29a2e' : C.white), 80); if (s.kind === 'snow') this.sfx('splat', px, 1, 0.5); }
     if (s.rain || s.vacuum || s.fork) lineHit(this, s, null);
@@ -425,11 +462,13 @@ export class World {
       s.hits.set(f, s.t);
       if (s.bomb) { s.life = 0; return; }
       const o = { x: s.x - s.vx * 0.05, y: s.y, kick: s.kick, slow: s.slow, burn: s.burn, ice: s.freeze, charm: s.charm, sharp: s.sharp,
-        owner: s.owner, pet: s.pet, kind: s.kind };
+        owner: s.owner, pet: s.pet, kind: s.kind, stun: s.hold, hold: s.hold };
       if (s.blast && !s.mine) { s.life = 0; s.spent = true; this.boom(s.x, s.y, s.blast, s.dmg, s.team, { owner: s.owner, name: s.name });
         return; }
       if (f.info && s.team === 'foe') f.hurt(s.dmg, s.x - s.vx, s.name || 'Снаряд'); else this.damage(f, s.dmg, o);
       if (s.kind === 'word') lineHit(this, s, f);
+      if (s.hold && f.info && !f.remote) f.slowT = s.hold;
+      if (s.fling) this.hurl(f, Math.sign(s.vx) || 1, s.dmg * 0.8, s.owner);
       this.puff(s.x, s.y, 4, s.c || C.white, 90);
       if (s.pierce-- <= 0) { s.life = 0; s.spent = true; return; }
     }
@@ -652,12 +691,6 @@ export class World {
           j < 7; j++) cx.lineTo(ax + (bx - ax) * j / 7 + rnd(-6, 6), ay + (by - ay) * j / 7 + rnd(-6, 6)); cx.lineTo(bx, by); st.light(bx,
           by, 80, '#8fe0ff', 1 - k); st.glow(bx, by, 34, '#8fe0ff', 0.6); }
         cx.stroke();
-      } else if (f.kind === 'paw') {
-        const y = f.y - 150 + easeOut(Math.min(1, k * 2.4)) * 130; cx.globalAlpha = 1 - k * k; cx.fillStyle = C.line;
-          cx.fillRect(f.x - 34, y - 150, 68, 160); cx.beginPath(); cx.arc(f.x, y, 46, 0, 7); cx.fill();
-        cx.fillStyle = '#d98a3f'; cx.fillRect(f.x - 31, y - 150, 62, 150); cx.beginPath(); cx.arc(f.x, y, 43, 0, 7); cx.fill();
-          cx.fillStyle = '#f7b4b0'; cx.beginPath(); cx.arc(f.x, y + 10, 17, 0, 7); cx.fill(); for (const [a, b] of [[-26, -8], [-10, -20],
-          [10, -20], [26, -8]]) { cx.beginPath(); cx.arc(f.x + a, y + b, 8, 0, 7); cx.fill(); }
       } else f.draw?.(cx, f, k, st);
       cx.globalAlpha = 1;
     }

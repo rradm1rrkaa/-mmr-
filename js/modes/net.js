@@ -178,9 +178,10 @@ class Net {
       if (w.me.hurt(num(b, 0, 90), who.x, who.name) && c) w.me.slowT = num(c, 0, 4); } else if (type === 'zap'
       && Array.isArray(a)) w.fx.push({ kind: 'zap', pts: a.slice(0, 4).map(p => [num(p[0], 0, 1500), num(p[1], -300, 800)]), t: 0,
       life: 0.18 });
-    else if (type === 'u' && who) { w.pop(who.x, who.y - 92, who.info.ult, '#f7ec6a', 1.4); w.fx.push({ kind: 'ring', x: who.x,
-      y: who.y - 34, r: 90, t: 0, life: 0.45, c: '#f7ec6a' }); w.sfx('ulti', who.x); if (who.id === 'capybara'
-      && this.mode === 'battle') w.me.slowT = 4; } else if (type === 'p' && who) this.speak(who, num(a, 0, PHRASES.length - 1) | 0);
+    else if (type === 'u' && who) { who.perform(num(a, 1, 2, 1) | 0); w.pop(who.x, who.y - 92, who.info.ult, '#f7ec6a', 1.4); w.fx.push({
+      kind: 'ring', x: who.x,
+      y: who.y - 34, r: 90, t: 0, life: 0.45, c: '#f7ec6a' }); } else if (type === 'p' && who) this.speak(who, num(a, 0,
+        PHRASES.length - 1) | 0);
     else if (type === 'w' && boss) { if (ARMS[b]) this.drop(num(a, 0, 1e6), b, num(c, 0, 1500), num(d, 0, 700));
       } else if (type === 't') w.items = w.items.filter(i => i.n !== a); else if (type === 'd' && this.isHost) this.scored(from, String(a));
     else if (type === 'k' && boss && Array.isArray(a)) { for (const [id, n] of a) { const p = this.players.get(String(id));
@@ -228,7 +229,7 @@ class Net {
     && s.team === 'foe'; if (mine || foe) this.cast(['f', packShot(s), foe ? 1 : 0]); }
   onFire(h, kind) { if (kind === 'garland') { const z = this.world.fx.filter(f => f.kind === 'zap').at(-1); if (z) this.cast(['zap',
     z.pts.map(p => p.map(Math.round))]); } }
-  onUlt() { this.cast(['u']); }
+  onUlt(h, n) { this.cast(['u', n]); }
   onArm(i) { if (i.n) this.cast(['t', i.n]); }
   dropArm() {}
   onGift(n) { this.gifts += n; addGifts(n); }

@@ -3,7 +3,7 @@ export default {
     const p = await open();
     const r = await p.eval(async () => {
       const { ARMS } = await import('./js/data/stuff.js'), out = [];
-      mmr.talk.auto = () => 0; mmr.save().hero = 'zaya';
+      mmr.talk.auto = () => 0; mmr.save().hero = 'hoodie';
       await mmr.goto('story', { fresh: true }); Object.assign(mmr.save().story.flags, { woke: 1, note: 1, tik: 1, gym: 1 });
       for (const kind of Object.keys(ARMS).filter(k => k !== 'java')) {
         mmr.story.go('gym', 'in', true);

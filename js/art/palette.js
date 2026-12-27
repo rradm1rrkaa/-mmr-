@@ -7,13 +7,13 @@ export const C = {
 };
 
 export const RARITY = {
-  common: { name: 'Дефолтная', color: '#8ea3c4', dark: '#4a5284', shape: 'круг', chance: 40 },
-  rare: { name: 'Редкая', color: '#4fd6a8', dark: '#1f5f6b', shape: 'ромб', chance: 28 },
-  super: { name: 'Сверхредкая', color: '#5aa7f2', dark: '#2a4b96', shape: 'щит', chance: 16 },
-  epic: { name: 'Эпическая', color: '#b07cf0', dark: '#56348f', shape: 'шестиугольник', chance: 9 },
-  myth: { name: 'Мифическая', color: '#f0606c', dark: '#7d2a44', shape: 'пламя', chance: 4.5 },
-  legend: { name: 'Легендарная', color: '#f7d24a', dark: '#94631c', shape: 'звезда', chance: 2 },
-  chroma: { name: 'Хроматическая', color: '#ff7ad9', dark: '#5a2a7d', shape: 'корона', chance: 0.5 },
+  common: { name: 'Дефолтная', color: '#8ea3c4', dark: '#4a5284', shape: 'круг', chance: 40, rank: 'D' },
+  rare: { name: 'Редкая', color: '#4fd6a8', dark: '#1f5f6b', shape: 'ромб', chance: 28, rank: 'C' },
+  super: { name: 'Сверхредкая', color: '#5aa7f2', dark: '#2a4b96', shape: 'щит', chance: 16, rank: 'B' },
+  epic: { name: 'Эпическая', color: '#b07cf0', dark: '#56348f', shape: 'шестиугольник', chance: 9, rank: 'A' },
+  myth: { name: 'Мифическая', color: '#f0606c', dark: '#7d2a44', shape: 'пламя', chance: 4.5, rank: 'S' },
+  legend: { name: 'Легендарная', color: '#f7d24a', dark: '#94631c', shape: 'звезда', chance: 2, rank: 'SS' },
+  chroma: { name: 'Хроматическая', color: '#ff7ad9', dark: '#5a2a7d', shape: 'корона', chance: 0.5, rank: 'SSS' },
 };
 export const RARITY_ORDER = Object.keys(RARITY);
 

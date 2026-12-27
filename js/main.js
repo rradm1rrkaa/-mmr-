@@ -1,5 +1,6 @@
 import { app, start, goto, tick, draw } from './core/app.js';
-import { load, save, commit, flush, NS } from './core/save.js';
+import { load, save, commit, flush, isAdmin, NS } from './core/save.js';
+import { newcomers } from './game/admin.js';
 import { listen, input } from './core/input.js';
 import { unlock, sfx, volumes } from './core/audio.js';
 import { play, wakeMusic, music } from './core/music.js';
@@ -60,6 +61,7 @@ addEventListener('unhandledrejection', e => { if (e.reason?.url) { e.preventDefa
 async function run() {
   load();
   if (query.has('fresh')) localStorage.clear();
+  if (isAdmin()) newcomers();
   catchUp();
   bar.style.width = '25%';
   const font = new FontFace('mmr', 'url(assets/mmr.ttf)');

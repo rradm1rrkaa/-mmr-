@@ -35,6 +35,8 @@ export class Foe {
     this.ice = Math.max(0, this.ice - dt);
     this.slow = Math.max(0, this.slow - dt);
     this.charm = Math.max(0, this.charm - dt);
+    this.knee = Math.max(0, (this.knee || 0) - dt);
+    if (this.fling) { w.carry(this, dt); return; }
     if (this.burn > 0) {
       this.burn -= dt;
       this.burnT = (this.burnT || 0) + dt;
@@ -42,7 +44,7 @@ export class Foe {
         this.y - this.h * 0.6, 2, '#ff9a4a', 40); }
       if (this.dead) return;
     }
-    const still = this.ice > 0 || this.stun > 0, k = still ? 0 : this.slow > 0 || w.chill > 0 ? 0.4 : 1;
+    const still = this.ice > 0 || this.stun > 0, k = still ? 0 : this.slow > 0 ? 0.4 : 1;
     this.prey = this.charm > 0 ? w.nearestFoe(this) : w.nearestHero(this.x, this.y);
     if (!still) this[this.kind](w, dt * k, this.prey, k);
     if (!this.fly || still) this.vy += G * dt;
@@ -60,6 +62,9 @@ export class Foe {
       } else for (const h of w.heroes) if (this.touches(h) && !this.stomped(w, h, dt)) h.hurt(this.d.dmg, this.x, this.d.name, this);
     }
   }
+  /** What a throw into a wall and a look of an emperor do to it. */
+  slam() { this.go('idle'); }
+  kneel(knee, hold) { this.knee = knee; this.stun = Math.max(this.stun, hold); this.vx = 0; }
   touches(o) { return Math.abs(o.x - this.x) < (o.w + this.w) / 2 - 3 && o.y > this.y - this.h + 3 && o.y - o.h < this.y - 3; }
   /** Landing on a head hurts the enemy and tosses the hero up. Crystals are the exception: they are sharp. */
   stomped(w, h, dt) {
@@ -229,7 +234,7 @@ export class Foe {
     w.shadow(this.x, this.y, this.w * 0.5, this.fly);
     cx.save();
     cx.translate(x + (this.st === 'lit' ? Math.round(Math.sin(this.age * 60)) : 0), y + (this.kind === 'bat' ? 6 : 1));
-    cx.scale((this.dir < 0 ? -1 : 1) * (this.big || 1), this.big || 1);
+    cx.scale((this.dir < 0 ? -1 : 1) * (this.big || 1), (this.big || 1) * (this.knee > 0 ? 0.72 : 1));
     cx.drawImage(im, -im.width >> 1, -im.height + (this.rimmed ? 3 : 0));
     cx.restore();
     if (this.kind === 'beetle') { st.light(x, y - 24, 70, '#8fe8ff', 0.7); st.glow(x, y - 26, 26, '#4fd6a8', 0.4); }

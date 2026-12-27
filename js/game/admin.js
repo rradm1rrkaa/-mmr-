@@ -4,6 +4,7 @@ import { USABLES } from '../data/stuff.js';
 import { EGGS } from './eggs.js';
 import { openState } from '../story/state.js';
 import { FEATS } from './book.js';
+import { HERO_IDS } from '../data/heroes.js';
 
 /** The account of the presenter: everything is finished and paid for, so every screen can be shown at once. */
 export const RICH = 999999999;
@@ -20,6 +21,11 @@ export function adminSave() {
   s.net.best = 8;
   Object.assign(s.stats, { kills: 412, bosses: 4, gifts: 2348, jumps: 3112, talks: 100, time: 7200, secrets: 5 });
   return s;
+}
+/** Heroes that come with an update belong to the presenter at once. What was put away by hand stays away. */
+export function newcomers() {
+  for (const id of HERO_IDS) if (!save.roster[id]) save.heroes[id] = save.roster[id] = 1;
+  commit();
 }
 /** The purse is full again, whatever has been bought during the show. */
 export function topUp() {

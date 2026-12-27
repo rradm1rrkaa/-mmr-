@@ -38,9 +38,9 @@ export default {
     const p = await open();
     const r = await p.eval(`(async () => {
       const L = await ${mod('game/loot.js')}, K = await ${mod('data/calendar.js')}, s = mmr.save(), out = {};
-      s.gifts = 50; out.poor = L.buy('hero', 'fur'); s.gifts = 99999; const c = L.price('hero', 'capybara'); out.rich = L.buy('hero',
-        'capybara') && s.gifts === 99999 - c; out.twice = L.buy('hero', 'capybara');
-      const before = s.gifts, full = L.costOf('hero', 'capybara'); out.rep = L.grant('hero', 'capybara').repeat === s.gifts - before
+      s.gifts = 50; out.poor = L.buy('hero', 'fur'); s.gifts = 99999; const c = L.price('hero', 'akashi'); out.rich = L.buy('hero',
+        'akashi') && s.gifts === 99999 - c; out.twice = L.buy('hero', 'akashi');
+      const before = s.gifts, full = L.costOf('hero', 'akashi'); out.rep = L.grant('hero', 'akashi').repeat === s.gifts - before
         && s.gifts - before === Math.round(full * 0.4);
       s.earned = 0; out.early = L.claim('free', 1); s.earned = L.STEP * 30; s.premium = false; out.shut = L.claim('prem', 30);
         out.free = !!L.claim('free', 30); out.again = L.claim('free', 30); s.premium = true; out.prem = !!L.claim('prem', 30)
