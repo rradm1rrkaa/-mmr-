@@ -69,7 +69,7 @@ export default {
       out.free = ask();
       press('KeyD', { ctrlKey: false }); mmr.step(25); press('ControlLeft'); mmr.step(3); out.slide = h.slideT > 0; out.ask = ask();
       up('KeyD'); mmr.step(2); out.keys = ['KeyD', 'KeyS', 'KeyR', 'KeyE', 'KeyF', 'KeyG'].map(k => press(k));
-      out.move = mmr.input.down('right'); out.other = ['KeyL', 'F5', 'KeyV'].map(k => press(k)); out.mac = press('KeyD', { ctrlKey: false,
+      out.move = mmr.input.down('right'); out.other = ['KeyL', 'F5', 'KeyB'].map(k => press(k)); out.mac = press('KeyD', { ctrlKey: false,
         metaKey: true }); up('ControlLeft'); mmr.step(1); out.after = ask();
       mmr.input.clear(); mmr.input.tap('pause'); mmr.step(2); out.menu = [mmr.ui.open, ...['KeyD', 'KeyS', 'KeyR'].map(k => press(k))];
       return out;

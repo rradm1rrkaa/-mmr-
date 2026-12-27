@@ -68,7 +68,7 @@ class StoryScene {
     if (h.slots[s.cur]) h.cur = s.cur; // a door does not change what is in the hands
     h.bare = !!s.bare;
     if (s.hp > 0) h.hp = Math.min(h.maxHp, s.hp);
-    h.ultK = s.ult;
+    if (!h.info.cd) h.ultK = s.ult; // a move with a clock of its own is always ready at the start
     w.heroes.push(h);
     this.world = w;
     w.camera(0);

@@ -16,7 +16,7 @@ const HERO_COST = { common: 270, rare: 480, super: 840, epic: 1500, myth: 2550, 
 export const REPEAT = 0.4;
 export const CRATES = {
   box: { name: 'Ящик', cost: 330, coin: 'gifts', about: 'Герой, шапка, питомец, доска или обувь.' },
-  heroBox: { name: 'Ящик героев', cost: 1200, coin: 'gifts', about: 'Всегда герой.' },
+  heroBox: { name: 'Ящик героев', cost: 900, coin: 'gifts', about: 'Всегда герой.' },
   rankBox: { name: 'Ранговый ящик', cost: 400, coin: 'mmr', about: 'Любая вещь за MMR. Рейтинг уменьшится: такова цена.' },
 };
 export const PITY = 20;

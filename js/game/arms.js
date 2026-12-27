@@ -84,9 +84,6 @@ export function drawShot(cx, s, t, st) {
       -0.95, 0.95); cx.stroke(); } cx.restore(); cx.globalAlpha = 1; st.glow(x, y, 40, '#ffe9a0', 0.4 * (1 - k)); break; }
     case 'skate': spin(arm('skate'), t * 22); break;
     case 'blower': cx.fillStyle = C.frost; cx.fillRect(x - 3, y - 3, 6, 6); cx.fillStyle = C.white; cx.fillRect(x - 3, y - 3, 4, 4); break;
-    case 'carrot': cx.save(); cx.translate(x, y); cx.rotate(Math.atan2(s.vy, s.vx)); cx.fillStyle = C.line; cx.fillRect(-9, -4, 17, 8);
-      cx.fillStyle = '#f2902e'; cx.fillRect(-7, -3, 11, 6); cx.fillRect(4, -2, 4, 4); cx.fillStyle = C.mint; cx.fillRect(-10, -3, 3, 6);
-      cx.restore(); break;
     case 'wave': cx.strokeStyle = s.c || C.mint; cx.lineWidth = 2; cx.globalAlpha = clamp(s.life * 2, 0, 1); cx.beginPath(); cx.arc(x, y,
       7, s.a - 1.1, s.a + 1.1); cx.stroke(); cx.globalAlpha = 1; st.glow(x, y, 14, C.mint, 0.4); break;
     case 'rasengan': { const im = fxArt('rasengan'); cx.save(); cx.translate(x, y); cx.rotate(t * 14); cx.imageSmoothingEnabled = true;

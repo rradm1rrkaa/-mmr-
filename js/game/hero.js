@@ -282,7 +282,7 @@ export class Hero {
     if (s.kind === 'java') { throwLine(w, this, this.aim, this.line, this.pow, d.dmg); this.line = this.nextUp;
       this.nextUp = nextLine(this.line); }
     else shoot(w, this, s.kind, this.aim, this.pow);
-    w.onFire?.(this, s.kind);
+    w.host.onFire?.(this, s.kind);
     w.noise?.(this.x, this.y, 300, this, false, 'shot');
     if (s.ammo <= 0 && this.cur > 0) {
       this.slots[this.cur] = null;
@@ -434,7 +434,7 @@ export class Hero {
       w.sfx('spark', this.x);
       return;
     }
-    const near = w.targets(this.team).filter(f => !f.block && dist(f.x, f.y - f.h / 2, this.x, this.y - 34) < 110).sort((a, b) =>
+    const near = w.targets(this.team).filter(f => dist(f.x, f.y - f.h / 2, this.x, this.y - 34) < 110).sort((a, b) =>
       Math.abs(a.x - this.x) - Math.abs(b.x - this.x))[0];
     if (!near) return;
     w.fx.push({ kind: this.id === 'arima' ? 'zap' : 'claw', pts: [[this.x, this.y - 38], [near.x, near.y - near.h / 2]], t: 0, life: 0.2,
@@ -516,8 +516,8 @@ export class Hero {
     const rot = this.lean();
     const blink = this.inv > 0 && !this.dashT && Math.floor(this.t * 18) % 2 ? 0.45 : 1, hat = this.st.hat && !(this.ny
       && this.info.png) ? putHat(this.st.hat) : null;
-    const glow = hot ? [i.aura, 0.1] : this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
-    if (hot) { st.glow(this.x, this.y - 36, 74 + Math.sin(this.t * 9) * 8, i.aura, 0.55); st.light(this.x, this.y - 36, 150, i.aura, 0.8); }
+    const glow = hot ? null : this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
+    if (hot) { st.glow(this.x, this.y - 30, 96 + Math.sin(this.t * 9) * 8, i.aura, 0.2); st.light(this.x, this.y - 36, 150, i.aura, 0.45); }
     if (this.formT > 0 && this.castT <= 0 && this.id === 'oldgod') drawBeams(st, this);
     st.char({ sheet: this.body, frame: f, x: this.x, y: this.y - (this.ride ? 9 : this.sliding ? -3 : 0), flip: this.dir < 0, rot,
       sx: 1 + sq - breath,
@@ -526,7 +526,7 @@ export class Hero {
         || this.bare ? null : (x,
         S) => this.drawArm(x, S),
         z: this === w.me ? 2 : 1 });
-    if (this.shield > 0 || this.has('guard')) { st.over(m => { const k = view(st); m.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.12;
+    if (this.shield > 0) { st.over(m => { const k = view(st); m.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.12;
       m.strokeStyle = '#a9d8ff'; m.lineWidth = 2 * k; m.beginPath(); m.ellipse(st.sx(this.x), st.sy(this.y - 34), 30 * k, 42 * k, 0, 0,
       TAU); m.stroke(); m.globalAlpha = 0.12; m.fillStyle = '#5aa7f2'; m.fill(); }); }
     st.light(this.x, this.y - 40, 92, '#cfd8ff', 0.34);

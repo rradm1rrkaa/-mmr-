@@ -16,14 +16,16 @@ export default {
       // What a crate returns to somebody who already owns everything: it must never pay for the next one.
       const back = only => L.odds(only).reduce((sum, [k, c]) => { const l = L.pool(k, only);
         return sum + c / 100 * l.reduce((q, t) => q + L.repeatOf(t.kind, t.id), 0) / l.length; }, 0);
-      return { plain, hero, real, worst, heroOnly, pass, want: Object.fromEntries(L.odds()), wantHero: Object.fromEntries(L.odds(true)),
+      const empty = [false, true].flatMap(only => L.odds(only).filter(([k]) => !L.pool(k, only).length)).length;
+      return { plain, hero, real, worst, heroOnly, pass, empty, want: Object.fromEntries(L.odds()),
+        wantHero: Object.fromEntries(L.odds(true)),
         back: [back(false), back(true)], cost: [L.CRATES.box.cost, L.CRATES.heroBox.cost] };
     })()`);
     const near = (got, want, where) => Object.entries(want).map(([k, w]) => { const g = (got[k] || 0) / 100,
       err = 3.6 * Math.sqrt(w * (100 - w) / 10000); check(Math.abs(g - w) <= err,
       `${where}, ${k}: ${g}% вместо ${w.toFixed(2)}% (допуск ${err.toFixed(2)})`); return `${k} ${g}/${w.toFixed(1)}`; });
     for (const w of [r.want, r.wantHero]) check(Math.abs(Object.values(w).reduce((a, q) => a + q, 0) - 100) < 1e-9, 'сумма шансов не 100');
-    check(Object.keys(r.want).length === 7, `в обычном ящике есть пустые редкости: ${Object.keys(r.want)}`);
+    check(r.empty === 0, 'в таблице шансов есть редкость, из которой нечему выпасть');
     const rows = near(r.plain, r.want, 'ящик'), heroes = near(r.hero, r.wantHero, 'ящик героев');
     check(r.worst <= 20, `эпик пришлось ждать ${r.worst} ящиков`);
     check(r.heroOnly === 2000, 'из ящика героев выпал не герой');
@@ -94,8 +96,8 @@ export default {
       Object.assign(s, { heroes: { teacher: 1 } });
       await open('Ларёк');
       [...document.querySelectorAll('.window .tabs button')].find(q => q.textContent === 'Герои').click(); await wait(20);
-      const card = [...document.querySelectorAll('.window .card')].find(q => q.textContent.includes('Панк')
-        && !q.textContent.includes('Хрома'));
+      const card = [...document.querySelectorAll('.window .card')].find(q => q.textContent.includes('меллстрой')
+        && !q.textContent.includes('Хромо'));
       out.card = card.textContent; card.click(); await wait(20); out.side = document.querySelector('.try').textContent;
       await shut();
       return out;

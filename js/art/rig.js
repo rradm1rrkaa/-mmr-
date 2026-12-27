@@ -91,53 +91,6 @@ function head(q, x, y, skin, w = 23, h = 31) {
 const nose = (q, x, y, skin) => q.r(x, y, 3, 4, dark(skin, 0.25)).r(x, y, 1, 3, light(skin, 0.2));
 
 const HEAD = {
-  hare(q, x, y, o) {
-    const w = '#eef1f6', lean = o.frame.startsWith('run') ? -5 : o.frame === 'jump' ? 3 : 0;
-    for (const s of [-1, 1]) {
-      q.poly([x + s * 4 - 4, y - 24, x + s * 4 + 4, y - 24, x + s * 6 + 3 + lean, y - 47, x + s * 6 - 3 + lean, y - 47], w);
-      q.poly([x + s * 4 - 2, y - 26, x + s * 4 + 2, y - 26, x + s * 6 + 1 + lean, y - 44, x + s * 6 - 1 + lean, y - 44], '#f0a7ad');
-    }
-    q.e(x, y - 15, 14, 14, w).atop().r(x + 8, y - 30, 8, 32, '#c9d3e6').e(x + 1, y - 8, 7, 5, C.white).atop(false);
-    eye(q, x - 7, y - 18, o, '#2b3357', 4, 6);
-    eye(q, x + 5, y - 18, o, '#2b3357', 4, 6);
-    q.r(x, y - 11, 3, 2, '#e4707c').r(x - 1, y - 8, 2, 1, C.slate).r(x + 2, y - 8, 2, 1, C.slate).r(x, y - 6, 3, o.talk ? 4 : 2, C.white);
-    q.r(x - 11, y - 11, 4, 2, '#f4b9bd').r(x + 9, y - 11, 4, 2, '#f4b9bd');
-  },
-  madk1d(q, x, y, o) {
-    const s = '#eec39a', hair = '#5fd9e8';
-    head(q, x, y, s, 22, 30);
-    q.rr(x - 13, y - 35, 26, 13, '#2b2f4a', 4).r(x - 13, y - 25, 26, 4, '#4a5284').r(x - 3, y - 34, 6, 6, C.mint);
-    for (const [dx, h] of [[-12, 6], [-9, 8], [-5, 5], [4, 5], [8, 7], [11, 5]]) q.r(x + dx, y - 21, 3, h, hair).p(x + dx, y - 21 + h,
-      dark(hair));
-    q.r(x - 10, y - 17, 9, 6, C.line).r(x + 2, y - 17, 9, 6, C.line).r(x - 1, y - 16, 3, 1, C.line);
-    q.r(x - 9, y - 16, 7, 2, '#ff7ad9').r(x + 3, y - 16, 7, 2, '#ff7ad9').r(x - 9, y - 14, 3, 1, C.white).r(x + 3, y - 14, 3, 1, C.white);
-    nose(q, x, y - 11, s);
-    if (o.talk) mouth(q, x - 2, y - 5, o); else q.r(x - 2, y - 5, 7, 1, '#7a3b34').p(x + 5, y - 6, '#7a3b34');
-    q.rr(x - 16, y - 21, 5, 11, C.red).rr(x + 12, y - 21, 5, 11, C.red).l(x - 14, y - 22, x - 8, y - 36, C.line, 2).l(x + 14, y - 22,
-      x + 8, y - 36, C.line, 2);
-  },
-  capybara(q, x, y, o) {
-    const f = '#a8703f', lo = '#7c4e2c';
-    q.rr(x - 12, y - 31, 6, 6, lo, 2).rr(x + 5, y - 31, 6, 6, lo, 2);
-    q.rr(x - 13, y - 28, 26, 26, f, 5).rr(x - 5, y - 18, 21, 17, '#b9824e', 4);
-    q.atop().r(x + 9, y - 30, 8, 30, lo).speck(x - 14, y - 29, 24, 27, '#c08a55', 0.12, 5).r(x - 13, y - 4, 30, 4, lo).atop(false);
-    q.r(x + 8, y - 17, 7, 5, C.line).r(x + 9, y - 17, 2, 1, '#6b5a55').r(x + 2, y - 6, 11, 1, C.line).r(x + 11, y - 11, 1, 5, C.line);
-    if (o.talk) q.r(x + 3, y - 6, 9, 3, '#5a2a2a');
-    q.r(x - 7, y - 20, 6, 2, C.line).r(x - 7, y - 21, 6, 1, lo);
-    q.e(x - 1, y - 34, 6.5, 5.5, '#f29a2e').atop().e(x - 3, y - 36, 2.5, 1.6, '#ffd27a').atop(false).r(x - 2, y - 41, 2, 3, '#3f7a3c')
-      .r(x, y - 41, 4, 2, C.teal);
-  },
-  macan(q, x, y, o) {
-    const s = '#d9a578', hair = '#1d1a26';
-    head(q, x, y, s, 23, 31);
-    q.rr(x - 12, y - 34, 24, 11, hair, 4).r(x - 12, y - 25, 3, 8, hair).r(x + 9, y - 25, 3, 8, hair).r(x - 8, y - 24, 16, 1, '#3a3347');
-    q.atop().r(x - 12, y - 11, 4, 10, hair).r(x + 8, y - 11, 4, 10, hair).r(x - 9, y - 4, 18, 5, hair).r(x - 5, y - 9, 11, 2, hair)
-      .atop(false);
-    q.r(x - 9, y - 20, 7, 2, hair).r(x + 3, y - 20, 7, 2, hair);
-    eye(q, x - 7, y - 17, o); eye(q, x + 4, y - 17, o);
-    nose(q, x, y - 14, s);
-    mouth(q, x - 2, y - 6, o, '#8a4438', 6);
-  },
   floppa(q, x, y, o) {
     const f = '#d98a3f', lo = '#a45f28', hi = '#f0b36a';
     for (const s of [-1, 1]) q.poly([x + s * 13, y - 20, x + s * 3, y - 27, x + s * 11, y - 40], f).poly([x + s * 11, y - 24, x + s * 6,
@@ -274,18 +227,6 @@ const scarf = (q, x, y, w, c) => q.r(x + 1, y, w - 2, 4, c).r(x + w - 7, y + 3, 
 const buttons = (q, x, y, n, c) => { for (let i = 0; i < n; i++) q.r(x, y + i * 4, 2, 2, c); };
 
 export const CAST = {
-  zaya: { skin: '#eef1f6', top: '#3f6fb8', pants: '#2b3357', shoes: C.white, head: HEAD.hare, hat: [0, 29, 22],
-    wear(q, x, y, w) { scarf(q, x, y, w, C.red); q.r(x + 4, y + 9, w - 8, 5, light('#3f6fb8', 0.2)); },
-    back(q, x, y) { q.e(x - 11, y + 13, 4, 4, C.white); } },
-  madk1d: { skin: '#eec39a', top: '#8fdc3c', sleeve: '#8fdc3c', pants: '#23273f', shoes: '#ff7ad9', head: HEAD.madk1d, hat: [0, 35, 26],
-    wear(q, x, y, w) { q.r(x + 6, y, 1, 8, C.white).r(x + 10, y, 1, 8, C.white).r(x + 3, y + 10, w - 6, 4, '#5fa524').r(x + 6, y + 3, 5,
-      5, C.line).r(x + 7, y + 4, 3, 3, C.lemon); } },
-  capybara: { skin: '#a8703f', top: '#e9dfc9', pants: '#8f5c33', shoes: '#5a3a26', head: HEAD.capybara, hat: [-1, 39, 24],
-    wear(q, x, y, w, h) { q.poly([x + 4, y, x + w - 4, y, x + w / 2, y + 10], '#a8703f').r(x, y + h - 6, w, 3, C.mint).r(x + 10,
-      y + h - 6, 3, 6, C.teal); } },
-  macan: { skin: '#d9a578', top: '#1f1f2b', pants: '#2a2c3d', shoes: '#e8e8ee', head: HEAD.macan, hat: [0, 34, 24],
-    wear(q, x, y, w, h) { q.r(x + 4, y, 9, h, '#3a3c50').r(x + 8, y, 1, h, C.mist).l(x + 5, y, x + 8, y + 7, C.gold).l(x + 12, y, x + 9,
-      y + 7, C.gold).e(x + 8.5, y + 8, 2, 2, C.lemon); } },
   floppa: { skin: '#d98a3f', top: '#d98a3f', pants: '#c47732', shoes: '#f7e6cf', gloves: '#f7e6cf', head: HEAD.floppa, hat: [0, 30, 24],
     wear(q, x, y, w, h) { q.e(x + w / 2, y + h * 0.62, 6, 8, '#f7e6cf').r(x + 2, y, w - 4, 3, C.red).e(x + 8.5, y + 4, 2, 2, C.lemon); },
     back(q, x, y, o) { const s = o.blink ? 3 : 0; q.l(x - 8, y + 16, x - 17, y + 11 - s, C.line, 6).l(x - 17, y + 11 - s, x - 18,

@@ -60,7 +60,7 @@ function build() {
     input.aim = Math.hypot(dx, dy) > 16 ? { x: dx, y: dy } : null; });
   for (const t of ['pointerup', 'pointercancel']) fire.addEventListener(t, () => { input.aim = null; });
   n = { zone, fire, jump: key('jump', 'Прыжок', 'jump'), dash: key('dash', 'Рывок', 'dash'), slide: key('slide', 'Скользи', 'slide'),
-    ult: key('ult', 'Приём', 'ult'),
+    ult: key('ult', 'Приём', 'ult'), ult2: key('ult2', 'Hold on', 'ult2'),
     use: key('use', 'Действие', 'use'), item: key('item', '', 'item'), swap: key('swap', 'Оружие', 'swap'),
     board: key('board', 'Доска', 'board'), low: key('low', 'Присесть', 'down'), pause: key('pause', 'II', 'pause'),
       journal: key('journal', 'Журнал', 'journal', book), chat: key('chat', 'Фразы', 'chat', cloud) };
@@ -79,6 +79,8 @@ export function touchFrame() {
   const near = mode !== 'runner' && w.near;
   set('use', near ? near.label : '', v => { n.use.hidden = !v; n.use.textContent = v; });
   set('ult', h.ultK >= 100, v => n.ult.classList.toggle('ready', v));
+  set('two', !!h.info.ult2, v => { n.ult2.hidden = !v; n.ult.textContent = v ? 'Ааахъ' : 'Приём'; });
+  set('ult2', h.ult2K >= 100, v => n.ult2.classList.toggle('ready', v));
   set('fire', !w.peace, v => { n.fire.hidden = !v; });
   set('swap', !w.peace || !!w.armed, v => { n.swap.hidden = !v; });
   set('board', !!h.st.board && !w.noBoard, v => { n.board.hidden = !v; });

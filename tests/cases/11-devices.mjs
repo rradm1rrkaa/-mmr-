@@ -22,6 +22,7 @@ const inspect = touch => {
   for (const n of document.querySelectorAll('.btn, h1, h2, .card b, .big, .hud-goal, .talk .text')) if (shown(n)
     && !n.classList.contains('dot') && n.scrollWidth > n.clientWidth + 2 && n.clientWidth) bad.push(`обрезан текст «${name(n)}»`);
   const zones = ['.hud-me', '.hud-top', '.hud-goal', '.hud-arms', '.hud-items', '.boss', '.tb.fire', '.tb.jump', '.tb.dash', '.tb.ult',
+    '.tb.ult2',
     '.tb.slide', '.tb.swap', '.tb.item', '.tb.board', '.tb.pause', '.tb.journal', '.tb.use', '.tb.low', '.clawside',
       '.clawodds', '.title .top', '.title .logo', '.title .modes', '.title .side'].map(q => [q, document.querySelector(q)])
     .filter(([, n]) => n && shown(n) && n.getBoundingClientRect().width);
@@ -58,6 +59,11 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
   await p.eval(() => { const w = mmr.story.world; w.me.x = w.npcs.find(n => n.id === 'tik').x - 30; mmr.step(10);
     mmr.story.run(w.near.fn); }); await wait(1700);
     await see('диалог');
+  // The hero with two moves has one button more than the others.
+  await p.eval(async () => { mmr.ui.clear(); mmr.talk.auto = () => 0; mmr.talk.busy = false; mmr.save().hero = 'ogbuda';
+    mmr.story.go('town', 'home'); mmr.story.world.me.x = 1690;
+      mmr.input.device = document.documentElement.classList.contains('touch') ? 'touch'
+      : 'keys'; mmr.step(20); }); await see('OG Buda');
   await p.eval(async () => { mmr.ui.clear(); mmr.talk.auto = () => 0; mmr.talk.busy = false; mmr.input.tap('pause'); mmr.step(1); });
     await see('пауза');
   await p.eval(async () => { mmr.ui.clear(); mmr.story.running = false; mmr.story.go('lair', 'boss'); const w = mmr.story.world,

@@ -47,14 +47,15 @@ async function tik(w) {
     w.host.quest('Тик-Тихоныч: найди три шестерни');
     return;
   }
+  // A new day begins with empty hands on any page of the story, also when all the gears are found.
+  if (!s.today.gun) { s.today.gun = 1; await T(`Опять ты, и опять с пустыми руками. День ${s.day}-й. Держи, у меня их ящик.`, {
+    keep: gears() >= 3 }); w.host.giveArm(f.gun || 'mandarin'); if (gears() < 3) return; }
   if (gears() >= 3) {
     await T('Три! Все три! Слышишь? Башня вдохнула. Иди наверх, пока она не передумала.', { keep: true });
     await T(memories() === 5 ? 'И знаешь… я вспомнил, кем он работал. Он работал праздником.' : `Если успеешь, пособирай ещё память. У ` +
       `тебя ${memories()} из 5. Часы можно завести и так, а вот людей…`);
     return;
   }
-  if (!s.today.gun) { s.today.gun = 1; await T(`Опять ты, и опять с пустыми руками. День ${s.day}-й. Держи, у меня их ящик.`);
-    w.host.giveArm(f.gun || 'mandarin'); return; }
   const lines = [
     `Шестерён: ${gears()} из 3. Не торопись, у нас вечность. Но лучше поторопись.`,
     'Мои усы показывают 23:48. Это не укладка, это симптом.',
