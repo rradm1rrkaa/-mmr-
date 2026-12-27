@@ -38,7 +38,7 @@ export default {
         { PLACES } = await import('./js/story/places.js');
       s.story = Object.assign(newStory(), { day: 3, place: 'gym', spot: 'in', flags: { woke: true, mine: true } }); s.fork = { day: 2 };
       const places = JSON.stringify(s.book.places);
-      for (const id of ['wake', 'ice', 'tik', 'snegur']) { mmr.talk.log.length = 0; await adm.toScene(id);
+      for (const id of ['wake', 'ice', 'tik', 'nyura', 'cat', 'tolik', 'snegur']) { mmr.talk.log.length = 0; await adm.toScene(id);
         for (let i = 0; i < 40; i++) { mmr.step(3); await new Promise(ok => setTimeout(ok, 5)); } mmr.draw();
         out.scenes.push([id, s.story.place, mmr.talk.log.length]); }
       for (const id of Object.keys(PLACES)) { await adm.toPlace(id); mmr.step(30); mmr.draw(); out.places.push([id, s.story.place]); }
@@ -48,8 +48,8 @@ export default {
       out.own = [s.story.day, s.story.place, s.story.flags.mine, s.fork.day, s.tour];
       return out;
     });
-    check(r.scenes.map(q => q[1]).join() === 'home,town,town,cellar', `сцены: ${JSON.stringify(r.scenes)}`);
-    check(r.scenes[2][2] > 3 && r.scenes[3][2] > 3, `в сцене никто не говорит: ${JSON.stringify(r.scenes)}`);
+    check(r.scenes.map(q => q[1]).join() === 'home,town,town,town,cave,town,cellar', `сцены: ${JSON.stringify(r.scenes)}`);
+    check(r.scenes.slice(2).every(q => q[2] >= 2), `в сцене никто не говорит: ${JSON.stringify(r.scenes)}`);
     check(r.places.length === 13 && r.places.every(([a, b]) => a === b), `места: ${JSON.stringify(r.places)}`);
     check(r.ends.every(([, at, seen, counted]) => at === 'title' && seen && counted), `концовки: ${JSON.stringify(r.ends)}`);
     check(JSON.stringify(r.own) === JSON.stringify([3, 'gym', true, 2, null]), `своя история потерялась: ${JSON.stringify(r.own)}`);

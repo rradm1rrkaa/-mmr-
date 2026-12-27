@@ -20,6 +20,10 @@ const SCENES = {
   wake: ['Первое утро', () => [Object.assign(newStory(), { place: 'home', spot: 'bed' })]],
   ice: ['Сосед несёт лёд', () => [Object.assign(early('woke', 'note'), { place: 'town', spot: 'home' })]],
   tik: ['Знакомство с часовщиком', () => [Object.assign(early('woke', 'note', 'sawDed'), { place: 'town', spot: 'tik' }), 'tik']],
+  nyura: ['Баба Нюра ищет кота', () => [Object.assign(early('woke', 'note', 'sawDed', 'tik'), { place: 'town', spot: 'nyura' }), 'nyura']],
+  cat: ['Кот Шлёпа в пещере', () => [Object.assign(early('woke', 'note', 'sawDed', 'tik', 'nyura'), { place: 'cave', spot: 'cat' }),
+    'floppa']],
+  tolik: ['Курьер Толик и лёд', () => [Object.assign(early('woke', 'note', 'sawDed', 'tik'), { place: 'town', spot: 'tolik' }), 'tolik']],
   snegur: ['Снегурочка в подвале', () => { const s = openState(); delete s.gears.c; return [Object.assign(s, { place: 'cellar',
     spot: 'snegur' }), 'snegur']; }],
 };
