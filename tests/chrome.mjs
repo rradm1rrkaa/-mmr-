@@ -7,6 +7,7 @@ import { join } from 'node:path';
 const PLACES = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium',
+  '/opt/pw-browsers/chromium',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
 
@@ -19,7 +20,8 @@ export async function launch({ headless = true, args = [] } = {}) {
     '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--autoplay-policy=no-user-gesture-required',
       '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=WebRtcHideLocalIpsWithMdns',
-      ...args, 'about:blank'],
+      // Chrome refuses to start its sandbox for root: that is how containers in the cloud work.
+      ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), ...args, 'about:blank'],
   { stdio: 'ignore' });
   const file = join(dir, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !existsSync(file); i++) await sleep(100);
