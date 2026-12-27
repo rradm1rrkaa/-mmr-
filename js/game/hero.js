@@ -414,7 +414,7 @@ export class Hero {
     const i = this.info, voice = n > 1 ? i.sound2 : i.sound;
     if (i.cast) { this.castN = n; this.castT = this.castLen = i.cast; this.inv = Math.max(this.inv, i.cast + 0.1); }
     if (i.lasts) this.formT = i.lasts + i.cast;
-    if (voice) this.world.clip(voice, this.x); else this.world.sfx(i.form ? 'roar' : 'ulti', this.x);
+    if (voice) this.world.clip(voice, this.x); else this.world.sfx('ulti', this.x);
   }
   /** The body of the moment: the second one is worn while the power lasts. */
   get body() { return this.formT > 0 && this.castT <= 0 && this.second?.art.idle ? this.second : this.sheet; }

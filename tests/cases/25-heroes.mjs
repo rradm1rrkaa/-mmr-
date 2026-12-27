@@ -104,8 +104,9 @@ export default {
     await fight(p, 'oldgod');
     const g = await p.eval(() => { const hp = B.hp; H.ult(1); const at = []; for (let i = 0; i < 7; i++) { mmr.step(60); H.dir = 1;
       at.push(Math.round(hp - B.hp)); if (i === 2) mmr.draw(); }
-      return { at, beams: H.beams().length }; });
+      return { at, beams: H.beams().length, said: LOG.filter(q => q === 'clip:oldgod').length }; });
     check(g.at[1] > 0 && g.at[3] > g.at[1] && g.at[4] > g.at[3] && g.at[6] - g.at[5] < 12, `урон по секундам: ${g.at}`);
+    check(g.said === 1, `голос Старого бога прозвучал ${g.said} раз`);
     await fight(p, 'ogbuda');
     const b = await p.eval(async () => { const { ARMS } = await import('./js/data/stuff.js'), avg = Object.values(ARMS).reduce((n,
       a) => n + a.dmg * (a.pellets || 1), 0) / Object.keys(ARMS).length;

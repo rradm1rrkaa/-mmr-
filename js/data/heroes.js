@@ -21,7 +21,7 @@ export const HEROES = {
   akashi: { name: 'Акаши Сейджуро', role: 'Видит на ход вперёд', rare: 'epic', s: 22, p: 2, h: 4, png: true, voice: 0.9, cast: 0.45,
     ult: 'Абсолют', cd: 20, sound: 'akashi', about: 'Ставит босса на колени на 3 секунды и не даёт двигаться 5. Готово каждые 20 секунд.' },
   oldgod: { name: 'Старый бог', role: 'Старше самой зимы', rare: 'epic', s: 20, p: 2, h: 5, png: true, voice: 0.5, cast: 0.45, lasts: 5,
-    form: 'eyes', ult: 'Старый бог здесь', cd: 18, sound: null,
+    form: 'eyes', ult: 'Старый бог здесь', cd: 18, sound: 'oldgod',
     about: 'Глаза загораются, и из них бьют лазеры: 5 секунд жгут всё, на что смотришь.' },
   fur: { name: 'Игорь Синяк', role: 'Холод к лицу', rare: 'myth', s: 22, p: 2, h: 4, png: true, voice: 1.2,
     ult: 'Минус сорок', about: 'Замораживает всех на экране и стягивает подарки.' },
