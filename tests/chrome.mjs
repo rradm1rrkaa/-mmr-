@@ -79,6 +79,8 @@ class Page {
       this.logs.push(text);
       if (params.type === 'error') this.errors.push(text);
     }
+    // A sound card that gives up under a dozen browsers is the machine's trouble; 13-sound checks that the game survives it.
+    if (method === 'Log.entryAdded' && /error from the audio device/.test(params.entry.text)) return;
     if (method === 'Log.entryAdded' && params.entry.level === 'error') this.errors.push(`${params.entry.text} ${params.entry.url || ''}`);
     if (method === 'Page.loadEventFired') this.loaded?.();
   }

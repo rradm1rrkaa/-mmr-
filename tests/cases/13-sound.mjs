@@ -24,6 +24,21 @@ export default {
     note(`мелодий ${Object.keys(r.songs).length}, пик ${Math.min(...Object.values(r.songs))}–${Math.max(...Object.values(r.songs))}; ` +
       `звуков ${r.sfx}`);
   },
+  async 'звук возвращается с первой клавишей после сбоя звукового устройства'({ page, site, check }) {
+    const p = await page(`${site.url}?show=1&fresh=1&quick=1`, {});
+    await p.until(() => window.mmr?.app.ready, 20000);
+    await p.click(300, 300);
+    await p.eval(async () => { window.A = await import('./js/core/audio.js'); window.M = await import('./js/core/music.js'); A.unlock();
+      M.play('title');
+      window.old = A.audio.ctx; old.dispatchEvent(new Event('error')); });
+    await p.key('KeyL');
+    await p.until(() => A.audio.ctx !== old && A.audio.ctx.state === 'running' && M.music.now === 'title', 15000);
+    const top = await p.eval(async () => { const ac = A.audio.ctx, ear = ac.createAnalyser(), buf = new Float32Array(ear.fftSize = 8192);
+      A.audio.music.connect(ear); let v = 0;
+      for (let i = 0; i < 25; i++) { await new Promise(ok => setTimeout(ok, 60)); ear.getFloatTimeDomainData(buf);
+        for (const q of buf) v = Math.max(v, Math.abs(q)); } return v; });
+    check(top > 0.01, `после сбоя тишина: ${top}`);
+  },
   async 'каждый звук, который просит игра, существует'({ open, check, note }) {
     const p = await open();
     const r = await p.eval(async () => {

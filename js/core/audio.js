@@ -1,8 +1,10 @@
 import { save } from './save.js';
 import { clamp } from './util.js';
 
-let ac = null, out, musicBus, sfxBus, hall, noise;
-export const audio = { get ctx() { return ac; }, get music() { return musicBus; }, get hall() { return hall; }, muffle: null, log: null };
+let ac = null, broken = false, out, musicBus, sfxBus, hall, noise;
+export const audio = { get ctx() { return ac; }, get music() { return musicBus; }, get hall() { return hall; }, muffle: null, log: null,
+  /** Called when the sound had to be built anew: everything that played on the old device starts again. */
+  reborn: [] };
 
 function impulse(seconds) {
   const n = Math.floor(ac.sampleRate * seconds), b = ac.createBuffer(2, n, ac.sampleRate);
@@ -15,10 +17,15 @@ function impulse(seconds) {
 
 /** Browsers allow sound only after a gesture, so this runs from the first key or click. */
 export function unlock() {
-  if (ac) { if (ac.state === 'suspended' && !document.hidden) ac.resume(); return; }
+  if (ac && !broken) { if (ac.state === 'suspended' && !document.hidden) ac.resume(); return; }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
+  const again = !!ac;
+  if (again) ac.close().catch(() => {});
   ac = new Ctx({ latencyHint: 'interactive' });
+  broken = false;
+  // Headphones pulled out or a driver that gave up: the next key press builds the sound anew.
+  ac.addEventListener('error', () => { broken = true; });
   const squeeze = ac.createDynamicsCompressor();
   squeeze.threshold.value = -14;
   squeeze.ratio.value = 5;
@@ -40,6 +47,7 @@ export function unlock() {
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   volumes();
+  if (again) for (const f of audio.reborn) f();
 }
 export function volumes() {
   if (!ac) return;

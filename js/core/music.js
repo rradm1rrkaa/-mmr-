@@ -188,5 +188,6 @@ function pump() {
     next += d;
   }
 }
+audio.reborn.push(() => { gain = null; music.now = ''; });
 /** Sound becomes available only after a gesture: start what was asked for before it. */
 export function wakeMusic() { if (music.want && music.now !== music.want) play(music.want); }
