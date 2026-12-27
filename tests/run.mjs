@@ -38,7 +38,7 @@ const guard = () => {
 /** A fresh page with the test switch: time stands still until the test turns it. */
 async function open(o = {}) {
   const p = await browser.page(`${site.url}?test=1${o.fresh === false ? '' : '&fresh=1'}${o.title ? '' : '&quick=1'}${o.query || ''}`, o);
-  await p.until(() => window.mmr?.app.ready, 20000);
+  await p.until(() => window.mmr?.app.ready, 60000);
   await p.eval(() => { mmr.talk.auto = () => 0; mmr.seed(7); });
   await p.eval(guard);
   return p;

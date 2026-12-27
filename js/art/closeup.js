@@ -24,7 +24,9 @@ export class Slate {
 }
 
 /** The raised arms of the jump frame, in rows of the PNG sets: on the bench real moving arms take their place. */
-const ARMS = [[41, 40, 45, 39.5, 44.5, 35.5, 54, 35.5, 54, 50, 41, 50], [23, 40, 19, 39.5, 19.5, 35.5, 10, 35.5, 10, 50, 23, 50]];
+const ARMS = [[41, 40, 45, 39.5, 46.5, 36, 46.5, 30, 56, 30, 56, 50, 41, 50], [23, 40, 19, 39.5, 17.5, 36, 17.5, 30, 8, 30, 8, 50, 23, 50]],
+  /** The punk's cheeks are as wide as his hands, so there the cut stops lower. */
+  SHORT = [[41, 40, 45, 39.5, 44.5, 36, 56, 36, 56, 50, 41, 50], [23, 40, 19, 39.5, 19.5, 36, 8, 36, 8, 50, 23, 50]];
 /**
  * A figure of any size and turn. (x, y) is the point between the feet, `rot` turns around it, `pivot` lifts the centre of the turn.
  * The picture itself is never redrawn; `noArm` only leaves out the arm that is drawn separately.
@@ -44,7 +46,8 @@ export function person(m, sh, frame, { x, y, k, rot = 0, flip = false, hat = '',
   if (noArm) {
     m.beginPath();
     m.rect(-40 * k, -120 * k, 80 * k, 130 * k);
-    for (const a of ARMS) { for (let i = 0; i < a.length; i += 2) m[i ? 'lineTo' : 'moveTo']((a[i] - 32) * k, (a[i + 1] - 79) * k);
+    for (const a of src.head('jump').w < 18 ? SHORT : ARMS) { for (let i = 0; i < a.length;
+      i += 2) m[i ? 'lineTo' : 'moveTo']((a[i] - 32) * k, (a[i + 1] - 79) * k);
       m.closePath(); }
     m.clip('evenodd');
   }
