@@ -45,7 +45,7 @@ export default {
       const A = await import('./js/core/audio.js'), files = ['game/hero', 'game/world', 'game/foes', 'game/arms', 'game/java',
         'game/ults', 'game/companions', 'game/bosses', 'game/neighbor', 'game/birds', 'game/eggs', 'story/home', 'story/town',
         'story/wild', 'story/house', 'story/tower', 'story/gym', 'story/scene', 'story/arena', 'story/ending', 'modes/runner',
-        'modes/claw', 'modes/net', 'ui/dom', 'ui/talk', 'ui/shop', 'ui/locker', 'ui/crates', 'ui/pass', 'ui/gym', 'ui/code', 'ui/menu',
+        'modes/claw', 'modes/net', 'ui/dom', 'ui/talk', 'ui/shop', 'ui/locker', 'ui/crates', 'ui/pass', 'modes/train', 'ui/code', 'ui/menu',
         'ui/journal', 'ui/settings'], lost = new Set();
       let n = 0;
       for (const f of files) { const t = await (await fetch(`js/${f}.js`)).text(); for (const m of t.matchAll(/sfx\('(\w+)'/g)) { n++;

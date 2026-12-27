@@ -86,7 +86,7 @@ export default {
     await go('town', 1500); await p.eval(() => mmr.story.shop()); await look('ларёк', 'Ларёк Геннадия');
     await go('home', 442); await press('use'); await look('шкафчик', 'Шкафчик');
     await go('house', 1094); await press('use'); await look('замок', 'Кодовый замок');
-    await go('gym', 270); await press('use'); await look('зал', 'Штанга');
+    await go('gym', 270); await press('use'); await new Promise(ok => setTimeout(ok, 500)); await look('зал', 'Жим лёжа');
     await p.eval(async () => { mmr.ui.clear(); await mmr.goto('net'); }); await look('сеть', 'Создать комнату');
     await go('town', 1500); await p.eval(() => { mmr.talk.auto = () => 0; }); await p.eval(async () => { const {
       finale } = await import('./js/story/ending.js'); for (const k of ['january', 'loop', 'remember']) { await mmr.goto('story', {

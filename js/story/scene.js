@@ -160,6 +160,8 @@ class StoryScene {
   shop() { this.pack(); openShop(() => this.refresh()); }
   locker() { this.pack(); openLocker(() => this.refresh()); }
   claw() { this.pack(); goto('claw', { back: 'story' }); }
+  /** The bench or the treadmill, seen from close up. Robots in tests have no fingers for it. */
+  train(kind) { if (talk.auto) return; this.pack(); goto('train', { kind, back: 'story' }); }
   runnerInside() { egg('self'); this.pack(); goto('runner', { back: 'story' }); }
   refresh() { this.reload(); }
   /** Caught: out on the street, and a trap waits where it happened. */

@@ -18,6 +18,7 @@ import './story/title.js';
 import './modes/runner.js';
 import './modes/claw.js';
 import './modes/net.js';
+import './modes/train.js';
 
 const boot = document.getElementById('boot'), bar = boot.querySelector('b'), label = document.getElementById('boot-text');
 const query = new URLSearchParams(location.search);
