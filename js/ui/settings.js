@@ -56,7 +56,7 @@ export function openSettings(back) {
     el('div.col', el('span', 'Сложность истории'), levels),
     toggle('Крупный текст', () => s.big, v => { s.big = v; }),
     toggle('Тряска экрана', () => s.shake > 0, v => { s.shake = v ? 1 : 0; }),
-    toggle('Вспышки', () => s.flash, v => { s.flash = v; }),
+    toggle('Вспышки и пульс', () => s.flash, v => { s.flash = v; }),
     toggle('Помогать целиться', () => s.autoAim, v => { s.autoAim = v; }),
     canFull() ? fullRow() : el('p.dim', 'Чтобы играть во весь экран на iPhone: «Поделиться», потом «На экран Домой».'),
     el('h3.lemon', 'Управление'), el('p.dim',

@@ -9,7 +9,7 @@ import { wallArt, platArt, ladderArt } from '../art/rooms.js';
 import { sprite, makeCanvas } from '../art/paint.js';
 import { arm, gift, GIFT_VALUE, item, bang } from '../art/gear.js';
 import { sheet } from '../art/sheets.js';
-import { C } from '../art/palette.js';
+import { C, mix } from '../art/palette.js';
 import { write, bubble, textScale } from '../core/text.js';
 import { hintKey, input } from '../core/input.js';
 import { Foe } from './foes.js';
@@ -17,6 +17,9 @@ import { drawShot } from './arms.js';
 import { ARMS, GUNS } from '../data/stuff.js';
 import { lineHit } from './java.js';
 import { Birds } from './birds.js';
+import {
+        feel, isLow, quiet, show } from './rage.js';
+import { embers } from '../art/storm.js';
 
 const drawn = new Map();
 const faded = new Map();
@@ -75,7 +78,7 @@ export class World {
     Object.assign(this, { host, level, t: 0, foes: [], shots: [], items: [], bits: [], pops: [], fx: [], marks: [], prints: [],
       heroes: [], npcs: [], timers: [], nextId: 1,
       hold: 0, slow: 1, chill: 0, shaking: 0, flashK: 0, redness: 0, wind: level.wind, cam: { x: 0, y: 0, look: 0 }, near: null,
-        bag: save.bag, bosses: [] });
+        bag: save.bag, bosses: [], rage: 0, beat: 0, bolt: 0 });
     level.world = this;
     this.dust = level.ground ? C.white : '#8a90b0';
     this.soft = !level.ground;
@@ -308,6 +311,7 @@ export class World {
     }
     this.birds?.update(this, dt);
     this.level.tick?.(this, dt);
+    feel(this, dt);
     this.camera(dt);
   }
     /** Residents have small routines: `route(hour)` is the stretch where they are now. They walk, stop, and wait for the hero. */
@@ -505,9 +509,14 @@ export class World {
   draw(st, hour, real) {
     const L = this.level, k = save.settings.shake * this.shaking ** 2 * 7;
     const cx0 = this.cam.x + (k ? Math.sin(real * 71) * k : 0), cy0 = this.cam.y + (k ? Math.cos(real * 83) * k : 0);
-    const sky = skyAt(hour), dark = L.sky && L.sky !== 'cave' && L.sky !== 'mine' ? sky.dark : 1;
-    st.begin(cx0, cy0, L.amb || sky.amb);
-    if (L.sky) drawSky(st.sky.cx, { set: L.sky, h: hour, t: real, camX: st.x, camY: st.y - (L.skyY || 0), glitch: this.host.glitch || 0 });
+    const { rage } = this, sky = skyAt(hour, rage), dark = L.sky && L.sky !== 'cave' && L.sky !== 'mine' ? sky.dark : 1;
+    // Light of the fires on everything, a knock of light with every beat, and for an instant the white of the lightning.
+    let amb = L.amb ? mix(L.amb, '#c0705c', rage * 0.5) : sky.amb;
+    if (rage && !quiet()) amb = mix(mix(amb, '#ffb08a', rage * this.beat * 0.2), '#f6eeff', this.bolt * 0.65);
+    st.begin(cx0, cy0, amb);
+    if (L.sky) drawSky(st.sky.cx, { set: L.sky, h: hour, t: real, camX: st.x, camY: st.y - (L.skyY || 0), glitch: this.host.glitch || 0,
+      rage,
+      bolt: this.bolt, bolts: this.bolts, giant: this.fight?.giant });
     else { st.sky.cx.fillStyle = L.bg; st.sky.cx.fillRect(0, 0, view.vw + 2, view.vh + 2); }
     const cx = st.back.cx, fr = st.front.cx, x0 = st.x - 4, x1 = st.x + view.vw + 6, y0 = st.y - 4, y1 = st.y + view.vh + 6;
     const inView = o => o.x < x1 && o.x + o.w > x0 && o.y < y1 && o.y + (o.h || 20) > y0;
@@ -566,6 +575,7 @@ export class World {
     for (const p of L.props) if (p.z > 1) prop(fr, p);
     for (const f of L.fakes) if (inView(f)) this.drawFake(fr, f);
     if (L.snow) this.weather(fr, st, real, L.snow);
+    if (rage > 0.03) embers(fr, st, real, rage);
     this.overlay(st, real);
     st.end();
     this.finish(view.cx);
@@ -658,7 +668,7 @@ export class World {
       const z = 0.4 + hash(i, 3) * 1.1, sp = 24 + z * 34, x = (hash(i,
         1) * w + t * this.wind * z + Math.sin(t * 0.8 + i) * 9 - st.x * z * 0.8) % w, y = (hash(i, 2) * h + t * sp - st.y * z * 0.8) % h;
       cx.globalAlpha = 0.35 + z * 0.4;
-      cx.fillStyle = C.white;
+      cx.fillStyle = this.rage > 0.4 ? '#dcb9ab' : C.white; // in the light of a fire snow looks like ash
       const s = z > 1.25 ? 3 : z > 0.8 ? 2 : 1;
       cx.fillRect(Math.round(st.x + (x < 0 ? x + w : x) - 30), Math.round(st.y + (y < 0 ? y + h : y) - 15), s, s);
     }
@@ -733,14 +743,10 @@ export class World {
   }
   finish(m) {
     const { W, H } = view;
-    if (this.vig?.W !== W || this.vig?.H !== H) { const g = m.createRadialGradient(W / 2, H * 0.52, H * 0.42, W / 2, H * 0.52,
-      Math.hypot(W, H) * 0.6); g.addColorStop(0, 'rgba(10,12,30,0)'); g.addColorStop(1, 'rgba(10,12,30,0.5)'); this.vig = { W, H, g }; }
-    m.fillStyle = this.vig.g;
-    m.fillRect(0, 0, W, H);
     if (this.flashK > 0) { m.globalAlpha = this.flashK; m.fillStyle = C.white; m.fillRect(0, 0, W, H); }
-    const low = this.me && !this.me.gone && !this.peace && this.me.hp <= this.me.maxHp * 0.34;
-    if (low && save.settings.flash) this.redness = Math.max(this.redness, 0.22 + Math.sin(this.t * 5) * 0.16);
+    if (isLow(this.me) && !this.peace && !quiet()) this.redness = Math.max(this.redness, 0.12 + this.beat * 0.34);
     if (this.redness > 0 && save.settings.flash) { m.globalAlpha = this.redness * 0.24; m.fillStyle = '#c23b47'; m.fillRect(0, 0, W, H); }
     m.globalAlpha = 1;
+    show(this);
   }
 }

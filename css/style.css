@@ -1,4 +1,8 @@
 @font-face { font-family: mmr; src: url(../assets/mmr.ttf); font-display: block; }
+/* Registered colours can flow into one another: the ice of the interface turns into embers within a second */
+@property --night { syntax: "<color>"; inherits: true; initial-value: #1c2138; } @property --navy { syntax: "<color>"; inherits: true; initial-value: #2b3357; } @property --slate { syntax: "<color>"; inherits: true; initial-value: #4a5284; } @property --steel { syntax: "<color>"; inherits: true; initial-value: #6473a3; } @property --mist { syntax: "<color>"; inherits: true; initial-value: #8ea3c4; }
+@property --frost { syntax: "<color>"; inherits: true; initial-value: #b9cbe0; } @property --teal { syntax: "<color>"; inherits: true; initial-value: #2f9089; } @property --mint { syntax: "<color>"; inherits: true; initial-value: #4fd6a8; } @property --glow { syntax: "<color>"; inherits: true; initial-value: #8cf5c0; }
+:root { transition: --night .9s, --navy .9s, --slate .9s, --steel .9s, --mist .9s, --frost .9s, --teal .9s, --mint .9s, --glow .9s; }
 :root {
   --night: #1c2138; --navy: #2b3357; --slate: #4a5284; --steel: #6473a3; --mist: #8ea3c4; --frost: #b9cbe0; --snow: #dfeaf2; --white: #f7fbfa;
   --line: #15131f; --teal: #2f9089; --mint: #4fd6a8; --glow: #8cf5c0; --red: #c23b47; --gold: #d4b02c; --lemon: #f7ec6a;
@@ -16,6 +20,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--line);
 [hidden] { display: none !important; }
 #cv { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; image-rendering: pixelated; touch-action: none; }
 #cv.aim { cursor: none; }
+#corners, #veil { position: fixed; left: 0; top: 0; right: 0; height: var(--stage); pointer-events: none; z-index: 5; background: radial-gradient(circle farthest-corner at 50% 52%, rgba(10, 12, 30, 0) calc(var(--stage) * .42), rgba(10, 12, 30, .5) 120%); }
+#veil { opacity: 0; will-change: opacity; background: radial-gradient(circle farthest-corner at 50% 50%, rgba(90, 10, 8, 0) calc(var(--stage) * .34), rgba(110, 14, 10, .4) 74%, rgba(40, 2, 6, .95) 112%), linear-gradient(to top, rgba(255, 110, 30, .42), rgba(255, 90, 30, 0) 55%); }
 canvas.px, img.px { image-rendering: pixelated; }
 #fade { position: fixed; inset: 0; background: #0c0e1c; opacity: 0; pointer-events: none; transition: opacity .28s; z-index: 60; }
 #fade.on { opacity: 1; }
@@ -131,7 +137,7 @@ button:focus { outline: none; }
 .short .place { top: 60px; font-size: calc(var(--fs) * 1.5); } .touch .toasts { right: auto; left: max(12px, env(safe-area-inset-left)); top: 150px; justify-items: start; }
 .portrait .hud-me { max-width: calc(100% - 110px); } .portrait .hud-me .bar { width: 120px; } .portrait .hud-top > div:last-child { position: fixed; left: 12px; top: 84px; display: flex; gap: 16px; } .portrait .hud-goal { top: var(--goal); width: 92%; max-width: 92%; } .portrait .boss { width: 80%; }
 .portrait.touch .hud-arms { top: calc(var(--goal) + var(--fs) * 2.3 + 16px); } .portrait.touch .tipping .hud-arms { visibility: hidden; } .portrait.touch .hud-line { top: auto; bottom: 62px; white-space: normal; max-width: calc(100% - 20px); }
-.portrait .place { top: auto; bottom: 12px; width: max-content; max-width: 94%; white-space: normal; font-size: calc(var(--fs) * 1.6); } .portrait .boss:not([hidden]) ~ .place { bottom: 62px; } #hud:has(.place) .hud-line { visibility: hidden; } .portrait .toasts { right: auto; left: 12px; top: auto; bottom: 10px; max-width: 94%; }
+.portrait .place { top: auto; bottom: 12px; width: max-content; max-width: 94%; white-space: normal; font-size: calc(var(--fs) * 1.6); } .portrait .boss:not([hidden]) ~ .place { bottom: auto; top: calc(var(--goal) - 16px); } #hud:has(.place) .hud-line { visibility: hidden; } .portrait .toasts { right: auto; left: 12px; top: auto; bottom: 10px; max-width: 94%; }
 
 /* Settings, journal, calendar */
 .set { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(120px, 1.2fr) auto; gap: 14px; align-items: center; min-height: 48px; } .set .btn { grid-column: 2 / 4; } .portrait .set { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto; gap: 8px; } .set input { min-width: 0; }
@@ -234,3 +240,11 @@ input[type=range] { accent-color: var(--mint); height: 32px; width: 100%; }
 .touch .clawodds { font-size: 16px; padding: 10px; gap: 6px; } .touch .clawodds .odds canvas { width: 20px; height: 20px; } .touch .clawodds .odds div { gap: 6px; }
 @media (max-width: 700px) { .short .clawodds { font-size: 12px; } .short .kg { grid-template-columns: repeat(4, 1fr); } .short .kg .big { grid-column: 1 / -1; order: -1; } .short .trainbox { width: 56vw; } } @media (max-width: 380px) { .portrait .clawodds { font-size: 12px; } }
 @media (max-height: 350px) { .short .title .left { padding-top: 48px; gap: 8px; } .short .title .side { gap: 8px; } .short .mode { padding-top: 0; padding-bottom: 4px; } }
+
+/* A boss or the last hearts: the interface turns from ice to embers, the hearts beat together with the picture (--b comes from rage.js) */
+:root.rage { --night: #1f1018; --navy: #3a1a20; --slate: #74322c; --steel: #ad4c39; --mist: #d99f80; --frost: #f5cfa9; --teal: #b9451d; --mint: #ff8d3f; --glow: #ffc06c; }
+#hud { --b: 0; } .rage #cv { image-rendering: auto; will-change: transform; }
+.rage .hearts canvas { transform: scale(calc(1 + var(--b) * .16)); } .lowhp .hearts canvas { transform: scale(calc(1 + var(--b) * .34)); } .rage .hud-me .mug { box-shadow: 0 0 0 4px var(--line), 0 0 calc(8px + var(--b) * 26px) 5px #ff5a2a; }
+.rage .boss .bar { box-shadow: 0 0 calc(6px + var(--b) * 22px) #ff5a2a; transform: scaleY(calc(1 + var(--b) * .3)); } .rage .boss .bar i { background: linear-gradient(#ffd27a, #ff6a2a 45%, #b3201f); } .rage .boss, .rage .place { color: #ffe0b0; }
+.rage .panel { background: linear-gradient(#3a1a22, #1f1018 40%); } .rage .place { background: linear-gradient(rgba(60, 12, 14, .9), rgba(20, 6, 14, .9)); box-shadow: 0 0 0 4px var(--line), 0 0 34px 4px rgba(255, 90, 42, .55); } .rage .hud-goal { background: rgba(52, 16, 20, .74); } .rage .slot { background: rgba(44, 14, 20, .8); }
+.rage .tb { background: rgba(70, 22, 26, .66); box-shadow: 0 0 0 3px rgba(255, 141, 63, .6); } .rage .tb.fire { background: rgba(214, 40, 30, .72); } .rage .tb.jump, .rage .tb.low { background: rgba(196, 92, 24, .68); } .rage.portrait #touch { background: linear-gradient(#3a1a20, #15131f); }

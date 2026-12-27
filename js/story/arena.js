@@ -10,6 +10,9 @@ import { item } from '../art/gear.js';
  * `before(w, boss)` may change the boss by the answer of the player, `quick(w, boss)` prepares him when the presenter skips the talk,
  * `after(w)` gives the reward.
  */
+/** The second line of the sign when a fight begins. */
+const WHO = { archive: 'У него на всё есть возражение', lair: 'Он питается ответами', server: 'Соединение с январём разорвано',
+  roof: 'Двадцать лет дарил чудеса чужим' };
 export function bossRoom(L, { box, zone, gates, song, before, again, quick, after, mmr }) {
   L.arena = box;
   L.fight = { gates, song, before, again, quick, after, mmr };
@@ -27,7 +30,11 @@ export function startFight(w, quick = false) {
     b.onWin = () => winFight(w);
     b.begin();
     play(f.song);
-    hud.place(b.name);
+    hud.place(b.name, WHO[S().place]);
+    // The world answers: thunder at once, not when its turn comes.
+    w.boltIn = 0.5;
+    w.shake(0.5);
+    w.sfx('roar', b.x, 0.8, 0.8);
   });
 }
 function winFight(w) {

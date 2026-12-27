@@ -3,7 +3,7 @@ import { Stage } from './render.js';
 import { input, pollPad } from './input.js';
 
 /** Scenes and the main loop. A scene has update(dt), draw(stage, time) and optional enter(params) / leave(). */
-export const app = { scene: null, stage: null, time: 0, scenes: {}, frozen: () => false, before: [], fps: 60, manual: false };
+export const app = { scene: null, stage: null, time: 0, scenes: {}, frozen: () => false, before: [], changed: [], fps: 60, manual: false };
 
 export function start(canvas) {
   attach(canvas);
@@ -48,6 +48,7 @@ export async function goto(name, params = {}, quick = false) {
   const next = app.scenes[name], turn = {};
   going = turn;
   if (app.scene !== next) app.scene?.leave?.();
+  for (const f of app.changed) f();
   input.clear();
   await next.enter(params);
   if (going !== turn) return;

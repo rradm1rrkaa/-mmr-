@@ -1,5 +1,6 @@
 import { C, mix, dark, light } from './palette.js';
 import { Px, makeCanvas, sprite, lamp } from './paint.js';
+import { clouds, fires, giant as shade, lightning } from './storm.js';
 import { TAU, hash, inv, lerp, clamp, Rng } from '../core/util.js';
 import { view } from '../core/view.js';
 
@@ -15,13 +16,20 @@ const KEYS = [
   { h: 18.2, c: ['#141836', '#212a50', '#3a427a', '#5d5a92', '#8a719f'], amb: '#8790d4', star: 0.9 },
   { h: 19.5, ...NIGHT }, { h: 24, ...NIGHT },
 ];
-/** Everything the picture needs to know about an hour: sky bands, world light, darkness 0..1. */
-export function skyAt(h) {
+/** The sky of a fight for life: a black top, a burning edge. */
+const RAGE = { c: ['#120a18', '#2a1222', '#5c1f24', '#ad4620', '#f08c32'], amb: '#c48a7c' };
+/** Everything the picture needs to know about an hour: sky bands, world light, darkness 0..1. `rage` burns it all, from 0 to 1. */
+export function skyAt(h, rage = 0) {
   h = ((h % 24) + 24) % 24;
   let i = 0;
   while (KEYS[i + 1].h < h) i++;
   const a = KEYS[i], b = KEYS[i + 1], t = inv(a.h, b.h, h), star = lerp(a.star, b.star, t);
-  return { h, c: a.c.map((v, k) => mix(v, b.c[k], t)), amb: mix(a.amb, b.amb, t), star, dark: clamp(star * 1.1, 0, 1) };
+  // The far layers are painted anew with every change of colour, so the change goes by a dozen steps and not by every frame.
+  const c = a.c.map((v, k) => mix(v, b.c[k], t)), amb = mix(a.amb, b.amb, t), k = Math.round(rage * 12) / 12 * 0.92,
+    dark = clamp(star * 1.1, 0, 1);
+  if (!k) return { h, c, amb, star, dark };
+  return { h, c: c.map((v, q) => mix(v, RAGE.c[q], k)), amb: mix(amb, RAGE.amb, k * 0.85), star: star * (1 - k), dark: Math.max(dark,
+    k * 0.85) };
 }
 
 let strip = null, stripKey = '';
@@ -189,8 +197,10 @@ function tile(cx, img, x, y, w) {
 }
 
 /** Time the whole background by the hour: re-tint a strip only when its colours really changed. */
-function drawSet(cx, set, sky, camX, camY, w, h) {
-  for (const l of layersOf(set)) {
+function drawSet(cx, set, sky, camX, camY, w, h, burn = null) {
+  const list = layersOf(set);
+  for (const [i, l] of list.entries()) {
+    if (i === (list.length > 3 ? 2 : 1)) burn?.();
     const key = l.cave ? 'c' : `${sky.amb}${sky.c[3]}`;
     if (l.key !== key) {
       const t = l.tint.getContext('2d');
@@ -240,8 +250,8 @@ function aurora(cx, w, t, k) {
 }
 
 /** Sky, sun, moon, stars, clouds and parallax. `t` is real time in seconds, `h` is the hour in the game. */
-export function drawSky(cx, { set, h, t, camX = 0, camY = 0, glitch = 0 }) {
-  const w = view.vw + 2, H = view.vh + 2, sky = skyAt(h);
+export function drawSky(cx, { set, h, t, camX = 0, camY = 0, glitch = 0, rage = 0, bolt = 0, bolts = 0, giant = null }) {
+  const w = view.vw + 2, H = view.vh + 2, sky = skyAt(h, rage);
   if (set === 'cave' || set === 'mine') {
     cx.fillStyle = set === 'cave' ? '#101830' : '#19141f';
     cx.fillRect(0, 0, w, H);
@@ -272,20 +282,27 @@ export function drawSky(cx, { set, h, t, camX = 0, camY = 0, glitch = 0 }) {
     const k = (h - from) / (to - from);
     if (k < -0.05 || k > 1.05) return;
     const x = lerp(w * 0.08, w * 0.92, k), y = H * 0.56 - Math.sin(clamp(k, 0, 1) * Math.PI) * H * 0.42;
-    cx.globalAlpha = 0.45;
+    cx.globalAlpha = 0.45 * (1 - rage * 0.8);
     cx.drawImage(lamp(color), Math.round(x - 80), Math.round(y - 80), 160, 160);
-    cx.globalAlpha = 1;
+    cx.globalAlpha = 1 - rage * 0.8;
     cx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+    cx.globalAlpha = 1;
   };
   arc(sun(), 7.6, 17, '#ffd98a');
   arc(moon(), h < 12 ? -7.5 : 16.5, h < 12 ? 9 : 33, '#cfd8ff');
   for (let i = 0; i < 5; i++) {
     const x = ((i * 263 + t * (2 + i % 3) - camX * 0.03) % (w + 160) + w + 160) % (w + 160) - 130;
-    cx.globalAlpha = lerp(0.85, 0.2, sky.dark);
+    cx.globalAlpha = lerp(0.85, 0.2, sky.dark) * (1 - rage);
     cx.drawImage(cloud(i), Math.round(x), Math.round(24 + hash(i, 9) * H * 0.26));
   }
   cx.globalAlpha = 1;
-  drawSet(cx, set, sky, camX, camY, w, H);
+  if (rage > 0.02) {
+    if (bolt > 0) { cx.globalAlpha = bolt * 0.3; cx.fillStyle = '#cbb8ff'; cx.fillRect(0, 0, w, H); cx.globalAlpha = 1; }
+    if (giant && bolt > 0.05) shade(cx, w, H, giant, bolts, bolt);
+    clouds(cx, w, t, camX, rage, bolt);
+    if (bolt > 0.15) lightning(cx, w, H, bolts, bolt);
+  }
+  drawSet(cx, set, sky, camX, camY, w, H, rage > 0.02 ? () => fires(cx, w, H, t, camX, rage) : null);
   if (glitch > 0) for (let i = 0; i < 12; i++) if (hash(i, Math.floor(t * 20)) < glitch) { cx.globalAlpha = 0.35;
     cx.fillStyle = i % 2 ? C.mint : '#ff7ad9'; cx.fillRect(0, hash(i, 7, Math.floor(t * 20)) * H, w, 2); cx.globalAlpha = 1; }
   return sky;

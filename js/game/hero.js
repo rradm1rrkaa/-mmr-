@@ -408,6 +408,7 @@ export class Hero {
     if (this.shield > 0) { const s = Math.min(this.shield, dmg); this.shield -= s; dmg -= s; w.sfx('block', this.x); w.pop(this.x,
       this.y - 80, 'щит', '#a9d8ff'); if (dmg <= 0) { this.inv = 0.4; return false; } }
     this.hp -= dmg;
+    this.hitAt = w.t;
     this.inv = 0.95;
     this.flash = 1;
     this.climb = null;

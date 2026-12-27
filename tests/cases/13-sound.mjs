@@ -14,15 +14,20 @@ export default {
         if (!Number.isFinite(v)) return NaN; top = Math.max(top, Math.abs(v)); } } node.disconnect(ear); return top; };
       for (const id of Object.keys(M.music.list)) { M.play(id); const v = await peak(1000, A.audio.music);
         out.songs[id] = Math.round(v * 100) / 100; if (!(v > 0.01 && v < 1)) out.bad.push(`${id} ${v}`); }
-      M.play(''); out.state = ac.state;
+      // The war drums of a fight lie on top of the tune: heard even in the quiet cave, and never through the roof.
+      out.war = {};
+      for (const id of ['final', 'troll', 'cave']) { M.play(id); M.music.rage = 1; const v = await peak(1100, A.audio.music);
+        out.war[id] = Math.round(v * 100) / 100; if (!(v > (id === 'cave' ? out.songs[id] * 1.2 : 0.01)
+          && v < 1)) out.bad.push(`${id} в ярости ${v}`); }
+      M.music.rage = 0; M.play(''); out.state = ac.state;
       const src = await (await fetch('js/core/audio.js')).text(), names = [...src.matchAll(/(?:^|[,{\s])(\w+): \[\[/g)].map(m => m[1]);
       for (const n of names) if (A.hasSfx(n)) { A.sfx(n); out.sfx++; await wait(4); } else out.bad.push(`нет ${n}`);
       return out;
     });
     check(r.state === 'running', `звук ${r.state}`);
     check(!r.bad.length, r.bad.join(', '));
-    note(`мелодий ${Object.keys(r.songs).length}, пик ${Math.min(...Object.values(r.songs))}–${Math.max(...Object.values(r.songs))}; ` +
-      `звуков ${r.sfx}`);
+    note(`мелодий ${Object.keys(r.songs).length}, пик ${Math.min(...Object.values(r.songs))}–${Math.max(...Object.values(r.songs))}, ` +
+      `с боевыми барабанами до ${Math.max(...Object.values(r.war))}; звуков ${r.sfx}`);
   },
   async 'звук возвращается с нажатием клавиши после сбоя звукового устройства'({ page, site, check, note }) {
     const p = await page(`${site.url}?show=1&fresh=1&quick=1`, {});
@@ -51,7 +56,7 @@ export default {
         'game/ults', 'game/companions', 'game/bosses', 'game/neighbor', 'game/birds', 'game/eggs', 'story/home', 'story/town',
         'story/wild', 'story/house', 'story/tower', 'story/gym', 'story/scene', 'story/arena', 'story/ending', 'modes/runner',
         'modes/claw', 'modes/net', 'ui/dom', 'ui/talk', 'ui/shop', 'ui/locker', 'ui/crates', 'ui/pass', 'modes/train', 'ui/code', 'ui/menu',
-        'ui/journal', 'ui/settings'], lost = new Set();
+        'ui/journal', 'ui/settings', 'game/rage', 'ui/account', 'ui/admin', 'ui/book', 'main'], lost = new Set();
       let n = 0;
       for (const f of files) { const t = await (await fetch(`js/${f}.js`)).text(); for (const m of t.matchAll(/sfx\('(\w+)'/g)) { n++;
         if (!A.hasSfx(m[1])) lost.add(`${f}: ${m[1]}`); } }

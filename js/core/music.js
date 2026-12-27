@@ -156,7 +156,7 @@ function compile(id) {
   return (parsed[id] = { ...s, tracks });
 }
 
-export const music = { now: '', want: '', heat: 0, list: SONGS };
+export const music = { now: '', want: '', heat: 0, rage: 0, list: SONGS };
 let step = 0, next = 0, gain = null, timer = 0;
 export function play(id) {
   music.want = id;
@@ -178,15 +178,26 @@ export function play(id) {
 function pump() {
   const ac = audio.ctx;
   if (!ac || ac.state !== 'running' || !gain) return;
-  const s = parsed[music.now], d = 60 / (s.bpm * (1 + music.heat * 0.7)) / 4;
+  const s = parsed[music.now], d = 60 / (s.bpm * (1 + music.heat * 0.7 + music.rage * 0.1)) / 4;
   if (next < ac.currentTime - 0.3) next = ac.currentTime + 0.05;
   while (next < ac.currentTime + 0.24) {
     for (const t of s.tracks) for (const n of t.notes) if (n.at === step % t.size) for (const f of n.f) INST[t.inst](f, next, n.n * d,
       t.vol, gain);
     for (const p of music.heat > 0.5 && s.heat ? s.heat : s.drums) DRUM[p[step % p.length]]?.(next, gain);
+    if (music.rage > 0.35) war(s, step, next, d, music.rage);
     step++;
     next += d;
   }
+}
+/** War drums and a growl under any tune. The growl repeats the bass of the song an octave higher, so it is always in key. */
+function war(s, n, at, d, k) {
+  const bar = s.drums[0]?.length || 16, i = n % bar;
+  if (i === 0 || i === bar / 2 || i === bar * 0.75) {
+    tone({ type: 'sine', f: i ? 88 : 104, f2: 36, len: 0.36, vol: 0.5 * k, at }, gain);
+    tone({ type: 'noise', f: 460, f2: 120, len: 0.2, vol: 0.2 * k, at, q: 0.7 }, gain);
+  }
+  for (const t of s.tracks) if (t.inst === 'bass') for (const q of t.notes) if (q.at === n % t.size) for (const f of q.f) tone({
+    type: 'sawtooth', f: f * 2, len: Math.min(0.6, q.n * d * 0.9), vol: 0.06 * k, at, hold: 0.5, cut: 1100, cut2: 320 }, gain);
 }
 audio.reborn.push(() => { gain = null; music.now = ''; });
 /** Sound becomes available only after a gesture: start what was asked for before it. */

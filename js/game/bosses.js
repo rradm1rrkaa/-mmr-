@@ -359,6 +359,8 @@ export class Ded extends Boss {
       this.y - 120, p === 2 ? 'Пол, замёрзни.' : 'Время, стой!', '#bfe9f7', 1.6); this.onPhase?.(p); }
     if (this.t > 0.7) { const list = this.plan[this.phase]; this.go(list[this.turn++ % list.length]); }
   }
+  /** In the light of a lightning his shadow fills half of the sky. */
+  get giant() { return this.sheet.art?.idle; }
   /** Leaning on the staff, out of breath: the window for the player. */
   rest(w) { this.vx = 0; this.at(1, 0.02, () => w.pop(this.x, this.y - 112, pick(['Уф…', 'Возраст…', 'Сейчас… минуту…']), C.mist, 1.2));
     if (this.t > 2.1) this.go('idle'); }
