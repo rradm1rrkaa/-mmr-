@@ -11,7 +11,7 @@ const word = process.argv[2] || '', only = word === 'all' ? '' : word, began = D
 const site = await serve(), browser = await launch();
 const dir = new URL('./cases/', import.meta.url), results = [];
 const cases = [], SLOW = ['05-house', '06-monkey', '07-reach', '09-claw', '10-net', '11-devices', '12-economy', '13-sound', '14-arms',
-  '15-walk', '16-body', '17-review', '18-wishes'];
+  '15-walk', '16-body', '17-review', '18-wishes', '19-gym'];
 for (const f of readdirSync(dir).sort()) {
   if (!word && SLOW.some(q => f.startsWith(q))) continue;
   const m = await import(new URL(f, dir));
@@ -68,9 +68,11 @@ async function worker(list) {
   }
 }
 const crew = (list, n) => Promise.all(Array.from({ length: Math.min(n, list.length) }, () => worker(list)));
-await crew(busy, Math.max(4, availableParallelism() + 1));
+// JOBS=3 leaves room for another run beside this one.
+const jobs = Number(process.env.JOBS) || Math.max(4, availableParallelism() + 1);
+await crew(busy, jobs);
 // These two live in real time, so they go after the others, two at a time.
-await crew(calm, 2);
+await crew(calm, Math.min(2, jobs));
 await browser.close();
 site.server.close();
 const failed = results.filter(r => r.error).length;
