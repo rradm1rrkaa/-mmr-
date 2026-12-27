@@ -59,6 +59,7 @@ class StoryScene {
     const w = new World(this, L), at = L.spots[spot] || Object.values(L.spots)[0], h = new Hero(w, save.hero, { x: at.x, y: at.y - 1,
       ny: save.ny });
     s.arms.forEach((a, i) => { h.slots[i + 1] = a ? { ...a } : null; });
+    if (h.slots[s.cur]) h.cur = s.cur; // a door does not change what is in the hands
     if (s.hp > 0) h.hp = Math.min(h.maxHp, s.hp);
     h.ultK = s.ult;
     w.heroes.push(h);
@@ -75,6 +76,7 @@ class StoryScene {
   pack() {
     const h = this.world.me, s = S();
     s.arms = [h.slots[1], h.slots[2]];
+    s.cur = h.cur;
     s.hp = Math.max(1, h.hp);
     s.ult = h.ultK;
   }

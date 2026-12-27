@@ -175,7 +175,7 @@ export class Hero {
     this.onGround = false;
     this.squash = -0.8;
     this.world.sfx(name, this.x);
-    this.world.stat?.('jumps', 1);
+    if (this === this.world.me) this.world.stat?.('jumps', 1);
     if (name === 'jump') this.world.puff(this.x, this.y, 5, this.world.dust, 50);
   }
 

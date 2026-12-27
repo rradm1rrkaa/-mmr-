@@ -100,6 +100,7 @@ export class World {
     this.items.push(o);
     return o;
   }
+    stat(k, n) { save.stats[k] = (save.stats[k] || 0) + n; }
   later(t, fn) { this.timers.push({ t, fn }); }
 
   // ---- physics -----------------------------------------------------------------------------------
@@ -674,7 +675,7 @@ export class World {
       }
       const hot = !this.calm && me && this.foes.some(f => !f.barren && !f.soft && dist(f.x, f.y, me.x, me.y) < 220);
       if (u && !this.peaceful && !(hot && (u.hold || u.look))) {
-        const key = hintKey('use'), y = st.sy(u.y - (u.npc ? 92 * (u.npc.scale || 1) + 16 : u.h || 88) + Math.sin(t * 4) * 2),
+        const key = hintKey('use'), y = st.sy(u.y - (u.npc ? u.npc.tall || 92 * (u.npc.scale || 1) + 16 : u.h || 88) + Math.sin(t * 4) * 2),
           px = textScale(), label = u.label;
         m.font = `${12 * px}px mmr`;
         const w = m.measureText(label).width, kw = key ? m.measureText(key).width + 8 * px : 0, x = Math.max(kw + 8,

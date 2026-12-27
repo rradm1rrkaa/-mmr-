@@ -42,11 +42,14 @@ export function goals() {
   if (!f.note) return [['Что за <записка> на холодильнике?', 'home', 'fridge']];
   if (!f.tik) return [['Найди <часовщика> у башни', 'town', 'tik']];
   if (f.dedDown) return [['Реши судьбу часов у <механизма>', 'roof', 'in']];
+  if (gears() >= 3 && s.place === 'roof') return [['Останови <соседа>', 'roof', 'boss']];
   if (gears() >= 3) return [[f.tower ? 'Поднимись на <крышу башни>' : 'Верни шестерни в <башню>', f.tower ? 'tower' : 'town',
     f.tower ? 'up' : 'tower']];
-  if (!g.a) list.push(['Архив за <лесом>: первая шестерня', 'archive', 'in']);
+  if (!g.a) list.push([s.place === 'archive' ? 'Найди <архивариуса>: первая шестерня' : 'Архив за <лесом>: первая шестерня', 'archive',
+    'hall']);
   if (!g.b) {
-    if (i.crowbar) list.push(['Открой ломом <шахту>: вторая шестерня', f.mine ? 'mine' : 'town', f.mine ? 'lair' : 'mine']);
+    if (i.crowbar) list.push([f.mine ? 'Спустись на дно <шахты>: вторая шестерня' : 'Открой ломом <шахту>: вторая шестерня',
+      f.mine ? 'mine' : 'town', f.mine ? 'lair' : 'mine']);
     else if (f.catFound) list.push(['Верни кота <бабе Нюре>', 'town', 'nyura']);
     else if (f.nyura) list.push(['Найди кота Шлёпу: <светящаяся пещера> в лесу', 'cave', 'cat']);
     else list.push(['Поговори с <бабой Нюрой> у панельки', 'town', 'nyura']);

@@ -68,4 +68,19 @@ export default {
       .story?.flags.dedDown]; });
     check(back[0] === 'story' && back[1] === 'roof' && back[2], `к выбору не вернуться: ${back}`);
   },
+  async 'пройдено руками: дверь не меняет оружие в руках, из подвала не выходишь прямо в руки соседу, цель ведёт к боссу'({ open, check }) {
+    const p = await begin(open), r = await p.eval(async () => {
+      const out = {}, s = mmr.save().story; Object.assign(s.flags, { woke: 1, note: 1, sawDed: 1, tik: 1, mine: 1, cellar: 1, l1: 1,
+        l2: 1, l3: 1 }); s.items = { crowbar: 1, key: 1 };
+      mmr.story.go('town', 'home', true); const h = mmr.story.world.me; h.take('icicle'); h.take('garland'); h.pickSlot(1);
+        await mmr.story.travel('forest', 'west');
+      out.arm = mmr.story.world.me.arms.kind; mmr.story.go('house', 'cellar', true); mmr.step(3); const n = mmr.story.world.nb,
+        me = mmr.story.world.me; out.gap = me.x - n.x;
+      for (let i = 0; i < 90; i++) mmr.step(1); out.place = s.place; mmr.story.go('archive', 'in', true); mmr.step(3);
+        out.goal = mmr.story.goalText();
+      s.gears = { a: 1 }; mmr.story.go('mine', 'in', true); mmr.step(3); out.mine = mmr.story.goalText(); return out; });
+    check(r.arm === 'icicle', `после двери в руках ${r.arm}`); check(r.gap > 400 && r.place === 'house',
+      `сосед в ${r.gap} px от выхода из подвала, место ${r.place}`);
+    check(r.goal.startsWith('→') && /архивариуса/.test(r.goal), r.goal); check(/на дно/.test(r.mine), r.mine);
+  },
 };

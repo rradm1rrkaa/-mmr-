@@ -169,7 +169,7 @@ export const archive = {
     // The hall of the know-it-all
     L.plat(1340, 300, 110, 'shelf'); L.plat(1880, 300, 110, 'shelf'); L.plat(1600, 236, 130, 'shelf'); drift(L, 1330, 380); drift(L, 2010,
       380); L.prop('bigdesk', 1665, 380); L.light(1665, 200, 240, '#ffd9a0', 0.7);
-    L.spot('boss', 1190, 380);
+    L.spot('boss', 1190, 380).spot('hall', 1665, 380);
     L.boss = ['archive', 'boss'];
     if (s.gears.a) { L.look(1665, 380,
       'Душнила сидит в углу и тихо читает словарь. Увидел тебя и показал большой палец. Молча. Это прогресс.', {

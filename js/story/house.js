@@ -21,6 +21,7 @@ export const house = {
     nb.now = route;
     nb.routes[route] = (nb.routes[route] || 0) + 1;
     const n = new Neighbor(w, nb, MAP);
+    if (s.spot === 'cellar') Object.assign(n, { x: 420, dir: -1 }); // coming up from the cellar the player gets a moment to look around
     w.bosses.push(n);
     w.nb = n;
     w.noise = (x, y, r, who, loud, why = 'shot') => { if (who === h || !who) n.hear(x, y, r, loud ? 'shot' : why, loud); };
