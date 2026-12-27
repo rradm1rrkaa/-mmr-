@@ -161,7 +161,7 @@ input[type=range] { accent-color: var(--mint); height: 32px; width: 100%; }
 .tap { position: absolute; bottom: 18px; display: grid; place-items: center; height: 26%; min-height: 96px; background: rgba(47, 144, 137, .5); box-shadow: 0 0 0 4px rgba(142, 245, 192, .55); color: var(--white); pointer-events: none; font-size: calc(var(--fs) * 1.4); } .tap.on { background: rgba(79, 214, 168, .9); color: var(--line); }
 .tap.wide { left: 24%; right: 24%; } .tap.lft { left: 16px; width: 34%; } .tap.rgt { right: 16px; width: 34%; }
 .portrait .train { place-items: end center; } .portrait .trainbox { margin: 0; width: 100%; gap: 8px; padding-top: 14px; padding-bottom: 12px; max-height: calc(100dvh - var(--stage) + 118px); overflow: auto; } .portrait .tap { height: auto; top: calc(var(--stage) + 14px); bottom: 16px; } .portrait .tap.wide { left: 16px; right: 16px; } .portrait .tap.lft, .portrait .tap.rgt { width: calc(50% - 24px); }
-.short .trainbox { gap: 7px; padding: 12px 14px; width: min(360px, 48vw); max-height: 96dvh; overflow: auto; } .short .trainbox h2 { display: none; } .short .trainbox .btn { min-height: 40px; }
+.short .trainbox { gap: 5px; padding: 10px 14px 8px; width: min(360px, 48vw); max-height: 96dvh; overflow: auto; } .short .choose h2 { display: none; } .short .trainbox .btn { min-height: 44px; }
 
 /* Network */
 .netbg { background: rgba(12, 14, 30, .55); } .field { background: var(--line); color: var(--white); border: 0; box-shadow: 0 0 0 4px var(--steel); padding: 10px 14px; min-height: 48px; width: 100%; } .field:focus { outline: 4px solid var(--lemon); outline-offset: 4px; } .set2 { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }

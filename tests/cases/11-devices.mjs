@@ -15,7 +15,7 @@ const inspect = touch => {
       || r.width < 43.5)) bad.push(`мелкая кнопка «${name(b)}» ${Math.round(r.width)}×${Math.round(r.height)}`);
     if (!scrolls(b) && (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1)) bad.push(`за краем «${name(b)}»`);
   }
-  for (const n of document.querySelectorAll('.btn, h1, h2, .card b, .hud-goal, .talk .text')) if (shown(n)
+  for (const n of document.querySelectorAll('.btn, h1, h2, .card b, .big, .hud-goal, .talk .text')) if (shown(n)
     && !n.classList.contains('dot') && n.scrollWidth > n.clientWidth + 2 && n.clientWidth) bad.push(`обрезан текст «${name(n)}»`);
   const zones = ['.hud-me', '.hud-top', '.hud-goal', '.hud-arms', '.hud-items', '.boss', '.tb.fire', '.tb.jump', '.tb.dash', '.tb.ult',
     '.tb.swap', '.tb.item', '.tb.board', '.tb.pause', '.tb.journal', '.tb.use', '.tb.low'].map(q => [q, document.querySelector(q)])
@@ -52,9 +52,16 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
   await p.eval(() => { const r = mmr.app.scenes.runner; r.world.me.inv = 0; r.world.me.ride = null; r.world.me.hurt(9999, 0, 'Сугроб');
     mmr.step(3); }); await see('конец забега');
   await p.eval(async () => { mmr.ui.clear(); await mmr.goto('claw'); mmr.step(5); }); await see('хватайка');
+  for (const [kind, name] of [['bench', 'жим'], ['run', 'дорожка']]) {
+    await p.eval(async kind => { mmr.ui.clear(); await mmr.goto('train', { kind, back: 'title' }); mmr.step(40); }, kind);
+    await wait(300); await see(`${name}, выбор`);
+    await p.eval(() => { mmr.app.scenes.train.start(); mmr.step(80); }); await see(`${name}, подход`);
+    await p.eval(() => { const s = mmr.app.scenes.train; for (let i = 0; i < 1800 && s.st !== 'result'; i++) mmr.step(1); });
+    await see(`${name}, итог`);
+  }
   await p.eval(async () => { mmr.ui.clear(); await mmr.goto('net'); mmr.step(5); }); await see('сеть');
   check(!bad.length, bad.slice(0, 14).join('\n    '));
-  note('титул, пять окон, город, диалог, пауза, раннер, хватайка, сеть');
+  note('титул, пять окон, город, диалог, пауза, раннер, хватайка, жим, дорожка, сеть');
 };
 cases['телефон: палец ведёт героя, прыгает и стреляет настоящими касаниями'] = async ({ open, check }) => {
   const p = await open({ w: 844, h: 390, dpr: 3, touch: true });

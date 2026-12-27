@@ -109,7 +109,7 @@ class Train {
     const step = this.bench ? [-20, -5, 5, 20] : [-3, -1, 1, 3];
     const go = btn(this.bench ? 'Лечь под штангу' : 'Встать на дорожку', () => this.start(), 'go', { 'data-first': '' });
     draw();
-    this.panel(el('div.screen.clear.train', el('div.panel.snowy.col.trainbox', el('h2', this.bench ? 'Жим лёжа' : 'Беговая дорожка'),
+    this.panel(el('div.screen.clear.train', el('div.panel.snowy.col.trainbox.choose', el('h2', this.bench ? 'Жим лёжа' : 'Беговая дорожка'),
       el('div.kg', add(step[0]), add(step[1]), big, add(step[2]), add(step[3])), note, info,
       el('p', this.how()), this.bench ? spotter : null, go, btn('Назад в зал', () => this.exit(), 'quiet'))), 0.3);
   }
