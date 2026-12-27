@@ -7,6 +7,16 @@ export const newStory = () => ({
     deaths: 0, lastWhy: '',
   nb: { caught: 0, traps: [], routes: { door: 0, attic: 0, hole: 0 }, wary: 0 }, ending: '',
 });
+/** The story with every door open and every errand done except the last choice: the presenter jumps from here to any place. */
+export const openState = () => {
+  const s = newStory(), yes = list => Object.fromEntries(list.split(' ').map(k => [k, true]));
+  return Object.assign(s, { day: 7, hour: 9, place: 'town', spot: 'tik', ult: 100, cur: 1, items: { crowbar: 1, key: 1 },
+    gears: { a: 1, b: 1, c: 1 }, memory: { photo: 1, drawing: 1, paper: 1, letter: 1, log: 1 }, today: { gun: 1 },
+    arms: [{ kind: 'salute', ammo: 12 }, { kind: 'garland', ammo: 32 }],
+    flags: { ...yes('woke note sawDed tik gena kid nyura tolik gym catFound mine crack hole house houseTip cellar l1 l2 l3 promise rug ' +
+      'rugLook '
+      + 'tower hands scooped hint_photo hint_drawing hint_paper hint_letter hint_log hint_key hint_code'), gun: 'mandarin' } });
+};
 let idle = null;
 /** Before the first launch of the story the title still draws the town, so there is always some state to read. */
 export const S = () => save.story || (idle ||= newStory());
