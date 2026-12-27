@@ -16,14 +16,20 @@ export function readToken(token) {
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), c => c.charCodeAt(0))));
   } catch { return null; }
 }
-/** What a page can check by itself: the token was made by Google, for this game, and is not old. */
-export function goodToken(t, id = keys.google, now = Date.now()) {
-  return !!t && !!id && t.aud === id && /^(https:\/\/)?accounts\.google\.com$/.test(t.iss) && t.exp * 1000 > now
-    && typeof t.email === 'string' && t.email_verified !== false;
+/**
+ * What is wrong with a token, in words for the player, or nothing when it is good: made by Google, for this game, with a real address.
+ * Its date is not checked on purpose. The token has come from Google into this very window a moment ago, it lives for an hour,
+ * and the clock of a computer with a wrong time zone is hours ahead: such a player could never sign in.
+ */
+export function flaw(t, id = keys.google) {
+  if (!t) return 'ответ Google не читается';
+  if (!id || t.aud !== id) return 'ответ Google не для этой игры';
+  if (!/^(https:\/\/)?accounts\.google\.com$/.test(t.iss)) return 'ответ пришёл не от Google';
+  return typeof t.email !== 'string' || t.email_verified === false ? 'Google не подтвердил почту этого аккаунта' : '';
 }
 export async function enterByToken(token, id = keys.google) {
   const t = readToken(token);
-  if (!goodToken(t, id)) return false;
+  if (flaw(t, id)) return false;
   const mail = await digest(t.email), admin = ADMINS.includes(mail);
   signIn({ id: mail.slice(0, 32), name: String(t.given_name || t.name || 'Игрок').slice(0, 24), admin,
     sub: String(t.sub || '') }, admin ? adminSave : null);
@@ -49,12 +55,12 @@ export function google() {
     document.head.append(s);
   }));
 }
-/** Draws the official button into `node` and calls `done(true | false)` after the player has chosen an account. */
+/** Draws the official button into `node` and calls `done(true)` or `done(false, why)` after the player has chosen an account. */
 export async function googleButton(node, done) {
   const { id } = await google();
   // The usual window of Google and not the dialog of the browser (FedCM): it opens everywhere and was tried with the real Google.
   id.initialize({ client_id: keys.google, ux_mode: 'popup', use_fedcm_for_button: false, callback: r => enterByToken(r.credential)
-    .then(done, () => done(false)) });
+    .then(ok => done(ok, ok ? '' : flaw(readToken(r.credential))), e => done(false, e.message)) });
   id.renderButton(node, { type: 'standard', theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'ru',
     width: Math.max(200, Math.min(300, node.clientWidth || 300)) }); // the frame of Google does not shrink by itself on a narrow phone
 }

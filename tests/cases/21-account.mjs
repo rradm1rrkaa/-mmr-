@@ -53,9 +53,10 @@ export default {
     const b = await who(p);
     check(b.admin && b.gifts === 31, `аккаунт забыл прогресс: ${JSON.stringify(b)}`);
   },
-  async 'вход через Google: прогресс гостя переходит в аккаунт, чужие и старые пропуска не принимаются'({ open, check }) {
-    const p = await open({ title: 1, fresh: false }), good = token({});
-    const bad = [token({ aud: 'другая игра' }), token({ iss: 'https://evil.example' }), token({ exp: 1 }), token({ email_verified: false }),
+  async 'вход через Google: прогресс гостя переходит в аккаунт, часы игрока не мешают, чужие пропуска не принимаются'({ open, check }) {
+    // By the clock of a computer that is two hours ahead a token that lives for an hour is long dead. It must be let in all the same.
+    const p = await open({ title: 1, fresh: false }), good = token({ exp: Date.now() / 1000 - 3600 });
+    const bad = [token({ aud: 'другая игра' }), token({ iss: 'https://evil.example' }), token({ email_verified: false }),
       token({ email: 5 }), 'мусор', '', 'a.b.c'];
     const r = await p.eval(async (good, bad) => {
       const A = await import('./js/core/account.js'), out = { bad: [], id: (await import('./js/data/google.js')).GOOGLE_ID };
@@ -63,6 +64,7 @@ export default {
       out.closed = await A.enterByToken(good); // no id in the game yet: nobody can be let in
       A.keys.google = 'test-id';
       for (const t of bad) out.bad.push(await A.enterByToken(t));
+      out.why = bad.map(t => A.flaw(A.readToken(t)));
       // The real library is not needed to check our side: the button hands over a token, the rest is ours.
       window.google = { accounts: { id: { initialize(o) { this.o = o; localStorage.setItem('test-ux', `${o.ux_mode} ${
         o.use_fedcm_for_button}`); }, renderButton(node, look) { out.look = look; const b = document
@@ -73,6 +75,7 @@ export default {
       return out;
     }, good, bad);
     check(r.closed === false && r.bad.every(q => q === false), `приняты плохие пропуска: ${JSON.stringify(r)}`);
+    check(r.why.every(Boolean) && new Set(r.why).size === 4, `причины отказа не названы: ${r.why}`);
     check(!r.id || /^\d+-\w+\.apps\.googleusercontent\.com$/.test(r.id), 'в GOOGLE_ID лежит не Client ID');
     await press(p, 'Войти'); await nap(60);
     await again(p, () => { [...document.querySelectorAll('.gsi button')][0].click(); });

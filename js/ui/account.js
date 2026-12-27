@@ -80,7 +80,7 @@ export function openAccount(back) {
       move(),
       el('div.col.line', el('b.lemon', 'Для ведущего показа'), el('div.row', el('div', { style: { flex: '1 1 200px' } }, code),
         btn('Войти по коду', enter))), note);
-    if (googleReady()) googleButton(spot, ok => { if (ok) again(); else { sfx('deny'); tell('Войти не получилось. Попробуй ещё раз.'); } })
+    if (googleReady()) googleButton(spot, (ok, why) => { if (ok) again(); else { sfx('deny'); tell(`Войти не получилось: ${why}.`); } })
       .catch(e => tell(e.message));
   }
   render();
