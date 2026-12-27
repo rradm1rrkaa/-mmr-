@@ -44,7 +44,8 @@ async function open(o = {}) {
   return p;
 }
 const check = (ok, text) => { if (!ok) throw new Error(text); };
-const CALM = ['10-net', '13-sound'], calm = cases.filter(c => CALM.includes(c.file)), busy = cases.filter(c => !CALM.includes(c.file));
+const CALM = ['10-net', '13-sound'], quiet = c => CALM.includes(c.file) || c.name.includes('в реальном времени'),
+  calm = cases.filter(quiet), busy = cases.filter(c => !quiet(c));
 async function worker(list) {
   for (;;) {
     const c = list.shift();

@@ -175,7 +175,9 @@ class Train {
     this.shake = Math.max(0, this.shake - dt * 3);
     this.stars = Math.max(0, this.stars - dt);
     const g = this.game, away = this.st !== 'setup' && this.st !== 'result';
-    this.mid = damp(this.mid || (view.portrait ? 0.5 : 0.36), view.portrait || away ? 0.5 : 0.36, 5, dt);
+    // On a low screen the window takes more of the width, so the bench moves further to the left.
+    const side = view.portrait ? 0.5 : view.touch ? 0.32 : 0.36;
+    this.mid = damp(this.mid || side, away ? 0.5 : side, 5, dt);
     this.coachX = damp(this.coachX, this.bench ? (this.spot ? 1 : 0) : away ? 1 : 0, 5, dt);
     for (const d of this.drops) { d.t -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 220 * dt; }
     this.drops = this.drops.filter(d => d.t > 0);
@@ -328,7 +330,7 @@ class Train {
     if (lying && !under) reach(q, ox + 45 - X, axis - 8 - Y, bar[0] - 1 - X, bar[1] + 1 - Y, 15, this.colors);
     barbell(q, Math.round(bar[0] - X), Math.round(bar[1] - Y), list);
     this.arms.draw(m, X, Y, k);
-    write(m, `${this.kg} кг`, bar[0] * k, (bar[1] - 20 - list.length) * k, { color: C.lemon });
+    if (!view.portrait || this.st !== 'setup') write(m, `${this.kg} кг`, bar[0] * k, (bar[1] - 20 - list.length) * k, { color: C.lemon });
     this.wet(m, k, ox + 14, axis - 16);
     if (this.stars > 0) this.dizzy(m, k, ox + 14, axis - 22, time);
     this.speak(m, k, cx + (help ? 0 : 4), floor - 74);

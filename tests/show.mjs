@@ -20,7 +20,10 @@ for (let n = 1; n <= times; n++) {
   const walk = async (x, limit = 14000) => { const end = Date.now() + limit, key = (await me())[0] < x ? 'KeyD' : 'KeyA';
     await p.keyDown(key); for (;;) { const [hx, , v] = await me(); if (key === 'KeyD' ? hx >= x : hx <= x) break;
     if (Math.abs(v) < 12) await p.key('Space', 160); if (Date.now() > end) { await p.keyUp(key);
-    throw new Error(`не дошёл до ${x}, стоит на ${Math.round(hx)}`); } await sleep(25); } await p.keyUp(key); await sleep(160); };
+    throw new Error(`не дошёл до ${x}, стоит на ${Math.round(hx)}`); } await sleep(25); } await p.keyUp(key); await sleep(160);
+    // On a busy computer the key comes up late and the hero rolls past the door: step back to it, as a person would.
+    for (let i = 0; i < 12; i++) { const d = x - (await me())[0]; if (Math.abs(d) < 20) break; await p.key(d > 0 ? 'KeyD' : 'KeyA', 45);
+      await sleep(140); } };
   const talkOut = async (answers = []) => { for (let i = 0; i < 60; i++) { const s = await p.eval(() => ({ busy: mmr.talk.busy
     || !!document.querySelector('.screen:not(.thought)'),
       opts: [...document.querySelectorAll('.talk .opts button')].map(b => b.textContent) }));
