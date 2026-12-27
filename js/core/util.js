@@ -58,6 +58,9 @@ export function plural(n, one, few, many) {
 }
 
 export const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+/** 4500 seconds -> '1 ч 15 мин' */
+export const span = s => { const m = Math.max(0, Math.ceil(s / 60)), h = Math.floor(m / 60);
+  return h ? `${h} ч${m % 60 ? ` ${m % 60} мин` : ''}` : `${m} мин`; };
 export const hhmm = h => {
   const m = Math.floor(((h % 24) + 24) % 24 * 60 + 1e-6);
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

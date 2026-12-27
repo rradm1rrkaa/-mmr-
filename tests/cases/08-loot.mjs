@@ -1,35 +1,47 @@
 const mod = path => `import('./js/${path}')`;
 export default {
-  async 'шансы сходятся с таблицей на 10 000 открытий, эпик не позже 20-го'({ open, check, note }) {
+  async 'шансы сходятся с таблицей на 10 000 открытий, эпик не позже 20-го, вещей пасса в ящиках нет'({ open, check, note }) {
     const p = await open();
     const r = await p.eval(`(async () => {
-      const L = await ${mod('game/loot.js')}, P = await ${mod('art/palette.js')}, n = 10000, plain = {}, real = {}, st = { pity: 0 };
-      let gap = 0, worst = 0, heroOnly = 0;
+      const L = await ${mod('game/loot.js')}, P = await ${mod('art/palette.js')}, n = 10000, plain = {}, hero = {}, real = {},
+        st = { pity: 0 }, epic = P.RARITY_ORDER.indexOf('epic');
+      let gap = 0, worst = 0, heroOnly = 0, pass = 0;
       for (let i = 0; i < n; i++) { const k = L.rollRarity(); plain[k] = (plain[k] || 0) + 1; }
+      for (let i = 0; i < n; i++) { const k = L.rollRarity(Math.random, 0, true); hero[k] = (hero[k] || 0) + 1; }
       for (let i = 0; i < n; i++) { const t = L.draw(st); real[t.rare] = (real[t.rare] || 0) + 1; gap++;
-        if (P.RARITY_ORDER.indexOf(t.rare) >= 3) { worst = Math.max(worst, gap); gap = 0; } }
-      const s2 = { pity: 0 }; for (let i = 0; i < 2000; i++) if (L.draw(s2, true).kind === 'hero') heroOnly++;
-      const empty = P.RARITY_ORDER.filter(k => !L.pool(k).length || !L.pool(k, true).length);
-      return { plain, real, worst, heroOnly, empty, want: Object.fromEntries(P.RARITY_ORDER.map(k => [k, P.RARITY[k].chance])),
-        sum: P.RARITY_ORDER.reduce((a, k) => a + P.RARITY[k].chance, 0) };
+        if (L.passThing(t.kind, t.id)) pass++;
+        if (P.RARITY_ORDER.indexOf(t.rare) >= epic) { worst = Math.max(worst, gap); gap = 0; } }
+      const s2 = { pity: 0 }; for (let i = 0; i < 2000; i++) { const t = L.draw(s2, true); if (t.kind === 'hero') heroOnly++;
+        if (L.passThing(t.kind, t.id)) pass++; }
+      // What a crate returns to somebody who already owns everything: it must never pay for the next one.
+      const back = only => L.odds(only).reduce((sum, [k, c]) => { const l = L.pool(k, only);
+        return sum + c / 100 * l.reduce((q, t) => q + L.repeatOf(t.kind, t.id), 0) / l.length; }, 0);
+      return { plain, hero, real, worst, heroOnly, pass, want: Object.fromEntries(L.odds()), wantHero: Object.fromEntries(L.odds(true)),
+        back: [back(false), back(true)], cost: [L.CRATES.box.cost, L.CRATES.heroBox.cost] };
     })()`);
-    check(Math.abs(r.sum - 100) < 1e-9, `сумма шансов ${r.sum}`);
-    check(r.empty.length === 0, `пустые редкости: ${r.empty}`);
-    const rows = Object.entries(r.want).map(([k, w]) => { const got = (r.plain[k] || 0) / 100,
-      err = 3.6 * Math.sqrt(w * (100 - w) / 10000); check(Math.abs(got - w) <= err,
-      `${k}: ${got}% вместо ${w}% (допуск ${err.toFixed(2)})`); return `${k} ${got}/${w}`; });
+    const near = (got, want, where) => Object.entries(want).map(([k, w]) => { const g = (got[k] || 0) / 100,
+      err = 3.6 * Math.sqrt(w * (100 - w) / 10000); check(Math.abs(g - w) <= err,
+      `${where}, ${k}: ${g}% вместо ${w.toFixed(2)}% (допуск ${err.toFixed(2)})`); return `${k} ${g}/${w.toFixed(1)}`; });
+    for (const w of [r.want, r.wantHero]) check(Math.abs(Object.values(w).reduce((a, q) => a + q, 0) - 100) < 1e-9, 'сумма шансов не 100');
+    check(Object.keys(r.want).length === 7, `в обычном ящике есть пустые редкости: ${Object.keys(r.want)}`);
+    const rows = near(r.plain, r.want, 'ящик'), heroes = near(r.hero, r.wantHero, 'ящик героев');
     check(r.worst <= 20, `эпик пришлось ждать ${r.worst} ящиков`);
     check(r.heroOnly === 2000, 'из ящика героев выпал не герой');
-    const top = ['epic', 'myth', 'legend', 'chroma'].reduce((a, k) => a + (r.real[k] || 0), 0) / 100;
+    check(r.pass === 0, `из ящиков выпало вещей пасса: ${r.pass}`);
+    r.back.forEach((b, i) => check(b < r.cost[i] * 0.9,
+      `ящик за ${r.cost[i]} возвращает повторами ${b.toFixed(0)}: его можно открывать вечно`));
+    const top = ['epic', 'myth', 'legend', 'chroma'].reduce((q, k) => q + (r.real[k] || 0), 0) / 100;
     note(`${rows.join(', ')}; с гарантией эпик+ ${top}%, дольше всего ждали эпик ${r.worst} ящиков`);
+    note(`ящик героев: ${heroes.join(', ')}; повторами возвращается ${r.back.map(b => b.toFixed(0)).join(' и ')} из ${r.cost.join(' и ')}`);
   },
   async 'покупка, повтор, пасс и день снега считают честно'({ open, check }) {
     const p = await open();
     const r = await p.eval(`(async () => {
       const L = await ${mod('game/loot.js')}, K = await ${mod('data/calendar.js')}, s = mmr.save(), out = {};
-      s.gifts = 50; out.poor = L.buy('hero', 'punk'); s.gifts = 99999; const c = L.price('hero', 'zaya'); out.rich = L.buy('hero',
-        'zaya') && s.gifts === 99999 - c; out.twice = L.buy('hero', 'zaya');
-      const before = s.gifts; out.rep = L.grant('hero', 'zaya').repeat === s.gifts - before && s.gifts > before;
+      s.gifts = 50; out.poor = L.buy('hero', 'fur'); s.gifts = 99999; const c = L.price('hero', 'capybara'); out.rich = L.buy('hero',
+        'capybara') && s.gifts === 99999 - c; out.twice = L.buy('hero', 'capybara');
+      const before = s.gifts, full = L.costOf('hero', 'capybara'); out.rep = L.grant('hero', 'capybara').repeat === s.gifts - before
+        && s.gifts - before === Math.round(full * 0.4);
       s.earned = 0; out.early = L.claim('free', 1); s.earned = L.STEP * 30; s.premium = false; out.shut = L.claim('prem', 30);
         out.free = !!L.claim('free', 30); out.again = L.claim('free', 30); s.premium = true; out.prem = !!L.claim('prem', 30)
         && !!s.heroes.punk; out.levels = [L.PASS.free.length, L.PASS.prem.length];
@@ -47,6 +59,50 @@ export default {
     check(r.badWeeks === 0, `недель без трёх снежных дней: ${r.badWeeks}`);
     check(r.noMmr === null && r.rank, 'ранговый ящик');
     check(r.snow, 'подарок дня снега выдан не один раз');
+  },
+  async 'вещи пасса не продаются и не бывают товаром дня, Подписка+ только после двух часов игры'({ open, check, note }) {
+    const p = await open({ title: 1 });
+    const r = await p.eval(`(async () => {
+      const L = await ${mod('game/loot.js')}, s = mmr.save(), out = { bought: [], deals: 0, wrong: [] };
+      s.gifts = 9e6;
+      const all = Object.entries(L.KINDS).flatMap(([k, v]) => Object.keys(v.table).filter(id => id !== 'teacher').map(id => [k, id]));
+      const pass = all.filter(([k, id]) => L.passThing(k, id));
+      for (const [k, id] of pass) if (L.buy(k, id)) out.bought.push(id);
+      for (const [k, id] of pass) { const q = L.passThing(k, id); if (L.PASS[q.lane][q.n - 1][k] !== id) out.wrong.push(id); }
+      for (let d = 20000; d < 21000; d++) { const t = L.deal(d); if (L.passThing(t.kind, t.id)) out.deals++; }
+      out.spent = 9e6 - s.gifts; out.pass = pass.length; out.all = all.length;
+      out.free = all.filter(([k, id]) => !L.passThing(k, id)).every(([k, id]) => L.buy(k, id));
+      s.gifts = 9e6; s.premium = false; s.played = L.PLAYED - 1; out.early = L.subscribe(); s.gifts = 10; s.played = L.PLAYED;
+      out.poor = L.subscribe(); s.gifts = L.PREMIUM; out.ok = L.subscribe() && s.premium && s.gifts === 0; out.twice = L.subscribe();
+      return out;
+    })()`);
+    check(!r.bought.length && r.spent === 0, `вещи пасса проданы: ${r.bought}`);
+    check(!r.wrong.length, `уровень пасса указан неверно: ${r.wrong}`);
+    check(r.deals === 0, 'вещь пасса стала товаром дня');
+    check(r.free, 'обычная вещь не продаётся');
+    check(!r.early && !r.poor && r.ok && !r.twice, `Подписка+: ${JSON.stringify(r)}`);
+    note(`только в пассе ${r.pass} вещей из ${r.all}`);
+    // The same rules on the screen: a newcomer sees how long is left, a thing of the pass has no price.
+    const ui = await p.eval(async () => {
+      const wait = ms => new Promise(ok => setTimeout(ok, ms)), s = mmr.save(), out = {};
+      mmr.talk.auto = null;
+      const open = async name => { [...document.querySelectorAll('.title button')].find(q => q.textContent.startsWith(name)).click();
+        await wait(40); mmr.step(2); };
+      const shut = async () => { document.querySelector('.window .close').click(); await wait(20); mmr.step(1); };
+      Object.assign(s, { premium: false, played: 3600, gifts: 9e6 });
+      await open('Пасс'); out.pass = document.querySelector('.window').textContent; await shut();
+      Object.assign(s, { heroes: { teacher: 1 } });
+      await open('Ларёк');
+      [...document.querySelectorAll('.window .tabs button')].find(q => q.textContent === 'Герои').click(); await wait(20);
+      const card = [...document.querySelectorAll('.window .card')].find(q => q.textContent.includes('Панк')
+        && !q.textContent.includes('Хрома'));
+      out.card = card.textContent; card.click(); await wait(20); out.side = document.querySelector('.try').textContent;
+      await shut();
+      return out;
+    });
+    check(ui.pass.includes('Осталось 1 ч'), `в пассе не видно, сколько осталось: ${ui.pass.slice(-160)}`);
+    check(ui.card.includes('Пасс, ур. 30'), `карточка: ${ui.card}`);
+    check(ui.side.includes('Открыть пасс') && !ui.side.includes('Купить'), `боковая панель: ${ui.side}`);
   },
   async 'экраны ларька, шкафчика, ящиков, пасса и настроек открываются и закрываются'({ open, check }) {
     const p = await open({ title: 1 });

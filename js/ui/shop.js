@@ -1,12 +1,13 @@
 import { el, btn, fill, windowOf, pic } from './dom.js';
 import { card, coin, mannequin, rareTag, item } from './things.js';
-import { KINDS, CRATES, buy, deal, owned, price, wear } from '../game/loot.js';
+import { KINDS, CRATES, buy, deal, owned, passThing, price, wear } from '../game/loot.js';
 import { USABLES } from '../data/stuff.js';
 import { RARITY_ORDER } from '../art/palette.js';
 import { save, commit } from '../core/save.js';
 import { sfx } from '../core/audio.js';
 import { hud } from './hud.js';
 import { openCrates } from './crates.js';
+import { openPass } from './pass.js';
 
 const TABS = { ...Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.name])), use: 'Припасы', crate: 'Ящики' };
 const QUIPS = ['Руками не трогать. Ластами можно.', 'Возврату не подлежит. Как вчерашний день.',
@@ -17,8 +18,10 @@ export function openShop(back) {
   let tab = save.gifts < 420 ? 'use' : deal().kind, chosen = null; // an empty purse looks at what it can afford
   const money = el('span'), grid = el('div.grid'), side = el('div.try'), tabs = el('div.tabs'), doll = mannequin(270);
   doll.dress({}); // the first tab may be food: the doll still needs somebody to show
+  // What the battle pass gives stands at the end: it can be looked at and tried on, but not bought.
   const list = () => (tab === 'use' ? Object.keys(USABLES) : Object.keys(KINDS[tab].table).filter(id => id !== 'teacher').sort((a,
-    b) => RARITY_ORDER.indexOf(KINDS[tab].table[a].rare) - RARITY_ORDER.indexOf(KINDS[tab].table[b].rare)));
+    b) => !!passThing(tab, a) - !!passThing(tab, b)
+      || RARITY_ORDER.indexOf(KINDS[tab].table[a].rare) - RARITY_ORDER.indexOf(KINDS[tab].table[b].rare)));
   const pickOne = id => { chosen = id; sfx('hover'); render(); };
   function render() {
     fill(money, coin(save.gifts));
@@ -31,7 +34,7 @@ export function openShop(back) {
         () => { if (save.gifts < c.cost) { sfx('deny'); return; } save.gifts -= c.cost; save[k]++; commit(); sfx('gold'); render(); },
         save.gifts >= c.cost ? 'go' : '', { disabled: save.gifts < c.cost }))),
         btn('Открыть ящики', () => openCrates(render), 'warm'));
-      fill(side, el('p.dim', 'Шансы одинаковы во всех ящиках и показаны рядом с открытием.'));
+      fill(side, el('p.dim', 'Шансы показаны рядом с открытием. Вещей из пасса в ящиках нет.'));
       return;
     }
     grid.className = 'grid';
@@ -40,20 +43,23 @@ export function openShop(back) {
     fill(grid, ...ids.map(id => {
       const have = tab !== 'use' && owned(tab, id), sale = d.kind === tab && d.id === id;
       return card(tab, id, { on: id === chosen, dim: have, sale: sale && !have, foot: have ? el('span.mint',
-        'Куплено') : tab === 'use' ? el('span', el('span.dim', `×${save.bag[id] || 0} `), coin(price(tab, id))) : coin(price(tab, id)),
+        'Есть') : tab !== 'use' && passThing(tab, id) ? el('span.lemon', `Пасс, ур. ${passThing(tab, id).n}`) : tab === 'use' ? el('span',
+          el('span.dim', `×${save.bag[id] || 0} `), coin(price(tab, id))) : coin(price(tab, id)),
         onclick: () => pickOne(id) });
     }));
     const t = tab === 'use' ? USABLES[chosen] : KINDS[tab].table[chosen], have = tab !== 'use' && owned(tab, chosen), p = price(tab,
-      chosen);
+      chosen), pass = tab !== 'use' && passThing(tab, chosen);
     if (tab !== 'use') doll.dress({ [tab]: chosen, ...(tab === 'hero' ? { ny: false } : {}) });
     fill(side, tab === 'use' ? el('div.big', pic(item(chosen))) : doll, el('b.lemon', t.name),
       tab === 'use' ? null : rareTag(t.rare), tab === 'hero' ? el('p', `С ${t.s} · У ${t.p} · Ж ${t.h}`) : null,
       tab === 'hero' ? el('p.mint', t.ult) : null, el('p', t.about),
       have ? btn(save[KINDS[tab].on] === chosen ? 'Уже на тебе' : 'Надеть', () => { if (save[KINDS[tab].on] !== chosen) wear(tab, chosen);
         sfx('take'); render(); }, 'go')
-        : btn(['Купить ', coin(p)], () => { if (!buy(tab, chosen)) { sfx('deny'); hud.toast('Не хватает подарков'); return;
+        : pass ? btn('Открыть пасс', () => openPass(render), 'warm') : btn(['Купить ', coin(p)], () => { if (!buy(tab, chosen)) {
+          sfx('deny'); hud.toast('Не хватает подарков'); return;
           } sfx('quest'); render(); }, save.gifts >= p ? 'go' : '', { disabled: save.gifts < p }),
-      save.gifts < p && !have ? el('p.dim', `Не хватает ${p - save.gifts}`) : null);
+      pass && !have ? el('p.lemon', `Только в батл-пассе: ${pass.lane === 'prem' ? 'Подписка+, ' : ''}уровень ${pass.n}. Не продаётся.`)
+        : save.gifts < p && !have ? el('p.dim', `Не хватает ${p - save.gifts}`) : null);
   }
   render();
   windowOf('Ларёк Геннадия', el('div.shop', el('div.col', tabs, grid), side), { back, wide: true, id: 'shop', extra: [el('span.dim.quip',

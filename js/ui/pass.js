@@ -1,11 +1,13 @@
 import { el, btn, fill, windowOf, pic } from './dom.js';
 import { coin, thingPic, item, gift, box } from './things.js';
-import { KINDS, LEVELS, PASS, PREMIUM, SEASON, STEP, canClaim, claim, passLevel, waiting } from '../game/loot.js';
+import { KINDS, LEVELS, PASS, PREMIUM, PLAYED, SEASON, STEP, canClaim, claim, passLevel, playedEnough, subscribe,
+  waiting } from '../game/loot.js';
 import { USABLES } from '../data/stuff.js';
 import { RARITY } from '../art/palette.js';
-import { save, commit } from '../core/save.js';
+import { save } from '../core/save.js';
 import { sfx } from '../core/audio.js';
 import { hud } from './hud.js';
+import { span } from '../core/util.js';
 
 export const passReady = () => waiting() > 0;
 function rewardOf(r) {
@@ -28,7 +30,7 @@ export function openPass(back) {
       return el(`button.prize-cell${got ? '.got' : ''}${can ? '.can' : ''}${lane === 'prem' && !save.premium ? '.shut' : ''}`, {
         type: 'button', style: { '--rc': c }, ariaLabel: `Уровень ${n}: ${name}`, onclick: () => {
         const r = claim(lane, n);
-        if (!r) { sfx('deny'); if (lane === 'prem' && !save.premium && n <= lv) hud.toast('Это награда премиум-дорожки'); return; }
+        if (!r) { sfx('deny'); if (lane === 'prem' && !save.premium && n <= lv) hud.toast('Это награда по Подписке+'); return; }
         sfx('quest');
         if (r.repeat) hud.toast(`Уже есть. Вместо этого ${r.repeat} подарков`);
         render(true);
@@ -39,13 +41,14 @@ export function openPass(back) {
     fill(body, el('div.row', el('b.lemon', `Уровень ${lv}`), el('div.bar', { style: { flex: 1, height: '22px',
       width: 'auto' } }, el('i', { style: { width: `${part * 100}%` } })), el('span',
       lv >= LEVELS ? 'Пройден!' : `${save.earned % STEP} из ${STEP} MMR`)),
-      el('div.lanes', el('div.side2', el('b', 'Бесплатно'), el('b.lemon', 'Премиум')), track),
+      el('div.lanes', el('div.side2', el('b', 'Бесплатно'), el('b.lemon', 'Подписка+')), track),
       el('div.row', waiting() ? btn(`Забрать всё (${waiting()})`, () => { for (let n = 1; n <= LEVELS; n++) for (const l of ['free',
         'prem']) claim(l, n); sfx('quest'); render(true); }, 'go') : null,
-        save.premium ? el('span.mint', 'Премиум-дорожка открыта') : btn(['Открыть премиум за ', coin(PREMIUM)], () => {
-          if (save.gifts < PREMIUM) { sfx('deny'); return; } save.gifts -= PREMIUM; save.premium = true; commit(); sfx('secret');
-          render(true); }, save.gifts >= PREMIUM ? 'warm' : '', { disabled: save.gifts < PREMIUM }),
-        el('span.dim', 'Только за подарки из игры. Настоящих денег тут нет.')));
+        save.premium ? el('span.mint', 'Подписка+ открыта') : !playedEnough() ? el('span.lemon',
+          `Подписка+ откроется, когда наиграешь 2 часа. Осталось ${span(PLAYED - save.played)}`) : btn(['Подписка+ за ', coin(PREMIUM)],
+          () => { if (!subscribe()) { sfx('deny'); return; } sfx('secret'); render(true); }, save.gifts >= PREMIUM ? 'warm' : '', {
+          disabled: save.gifts < PREMIUM }),
+        el('span.dim', 'Только за подарки из игры. Настоящих денег тут нет. Героев и вещей из пасса нет ни в ларьке, ни в ящиках.')));
     requestAnimationFrame(() => { track.scrollLeft = keep ? at : Math.max(0, lv * 150 - 300); });
   }
   render();

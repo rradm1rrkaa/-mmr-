@@ -1,6 +1,6 @@
 import { el, btn, fill, windowOf } from './dom.js';
 import { card, mannequin, rareTag } from './things.js';
-import { KINDS, owned, wear } from '../game/loot.js';
+import { KINDS, owned, passThing, wear } from '../game/loot.js';
 import { HEROES, VOICE } from '../data/heroes.js';
 import { RARITY_ORDER } from '../art/palette.js';
 import { save, commit } from '../core/save.js';
@@ -17,7 +17,8 @@ export function openLocker(back) {
     fill(tabs, ...Object.entries(KINDS).map(([id, v]) => btn(v.name, () => { tab = id; render(); },
       id === tab ? 'go' : 'quiet')));
     fill(grid, ...ids.map(id => { const own = owned(tab, id), on = save[k.on] === id; return card(tab, id, { on, dim: !own,
-      foot: el(`span${on ? '.mint' : '.dim'}`, on ? 'Надето' : own ? 'Есть' : 'Не найдено'), onclick: () => { if (!own) { sfx('deny');
+      foot: el(`span${on ? '.mint' : '.dim'}`, on ? 'Надето' : own ? 'Есть' : passThing(tab,
+        id) ? `Пасс, уровень ${passThing(tab, id).n}` : 'Не найдено'), onclick: () => { if (!own) { sfx('deny');
       return; } wear(tab, id); sfx('take'); if (tab === 'hero') { for (let i = 0; i < 4; i++) setTimeout(() => blip(HEROES[id].voice),
       i * 70); } render(); } }); }));
     const h = HEROES[save.hero], st = statsOf(save.hero), worn = tab !== 'hero' && save[k.on] ? k.table[save[k.on]] : null;

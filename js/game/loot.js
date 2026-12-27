@@ -11,11 +11,11 @@ export const KINDS = {
   pet: { name: 'Питомцы', table: PETS, own: 'pets', on: 'pet' }, board: { name: 'Доски', table: BOARDS, own: 'boards', on: 'board' },
   shoe: { name: 'Обувь', table: SHOES, own: 'shoes', on: 'shoe' },
 };
-const HERO_COST = { common: 540, rare: 960, super: 1680, epic: 3000, myth: 5100, legend: 9000, chroma: 18000 };
-/** A repeat turns into gifts: roughly a third of what the thing costs in the stall. */
-export const REPEAT = { common: 90, rare: 150, super: 260, epic: 520, myth: 950, legend: 1800, chroma: 3900 };
+const HERO_COST = { common: 270, rare: 480, super: 840, epic: 1500, myth: 2550, legend: 4500, chroma: 9000 };
+/** A repeat gives back forty percent of the price: `repeatOf` is the only place that knows it. */
+export const REPEAT = 0.4;
 export const CRATES = {
-  box: { name: 'Ящик', cost: 330, coin: 'gifts', about: 'Любая вещь: герой, шапка, питомец, доска или обувь.' },
+  box: { name: 'Ящик', cost: 330, coin: 'gifts', about: 'Герой, шапка, питомец, доска или обувь.' },
   heroBox: { name: 'Ящик героев', cost: 900, coin: 'gifts', about: 'Всегда герой.' },
   rankBox: { name: 'Ранговый ящик', cost: 400, coin: 'mmr', about: 'Любая вещь за MMR. Рейтинг уменьшится: такова цена.' },
 };
@@ -24,7 +24,15 @@ export const PITY = 20;
 const things = [];
 for (const [kind, k] of Object.entries(KINDS)) for (const [id, t] of Object.entries(k.table)) if (id !== 'teacher') things.push({ kind,
   id, name: t.name, rare: t.rare, about: t.about });
-export const pool = (rare, heroOnly) => things.filter(t => t.rare === rare && (!heroOnly || t.kind === 'hero'));
+/** What the battle pass gives is not sold and does not drop: `kind:id` -> { lane, n }. Filled below, next to the pass itself. */
+const EXCLUSIVE = {};
+export const passThing = (kind, id) => EXCLUSIVE[`${kind}:${id}`] || null;
+export const pool = (rare, heroOnly) => things.filter(t => t.rare === rare && (!heroOnly || t.kind === 'hero') && !passThing(t.kind, t.id));
+/** Some rarities have no heroes outside the pass. Their share goes to the others, and this table is what the player sees. */
+export function odds(heroOnly = false, from = 0) {
+  const list = RARITY_ORDER.slice(from).filter(r => pool(r, heroOnly).length), all = list.reduce((n, r) => n + RARITY[r].chance, 0);
+  return list.map(r => [r, RARITY[r].chance / all * 100]);
+}
 export const owned = (kind, id) => (id === 'teacher' && kind === 'hero') || !!save[KINDS[kind].own][id];
 export function costOf(kind, id) {
   if (kind === 'hero') return HERO_COST[HEROES[id].rare];
@@ -32,22 +40,22 @@ export function costOf(kind, id) {
 }
 
 /** One roll of the table shown to the player. Nothing else changes the odds except the promise "epic or better by the 20th box". */
-export function rollRarity(random = Math.random, from = 0) {
-  const list = RARITY_ORDER.slice(from), all = list.reduce((n, r) => n + RARITY[r].chance, 0);
-  let x = random() * all;
-  for (const r of list) { x -= RARITY[r].chance; if (x < 0) return r; }
-  return list.at(-1);
+export function rollRarity(random = Math.random, from = 0, heroOnly = false) {
+  const list = odds(heroOnly, from);
+  let x = random() * 100;
+  for (const [r, chance] of list) { x -= chance; if (x < 0) return r; }
+  return list.at(-1)[0];
 }
 export function draw(state, heroOnly = false, random = Math.random) {
   state.pity++;
-  const epic = RARITY_ORDER.indexOf('epic'), rare = rollRarity(random, state.pity >= PITY ? epic : 0);
+  const epic = RARITY_ORDER.indexOf('epic'), rare = rollRarity(random, state.pity >= PITY ? epic : 0, heroOnly);
   if (RARITY_ORDER.indexOf(rare) >= epic) state.pity = 0;
   const list = pool(rare, heroOnly);
   return list[Math.floor(random() * list.length)];
 }
+export const repeatOf = (kind, id) => Math.round(costOf(kind, id) * REPEAT);
 export function grant(kind, id) {
-  const rare = KINDS[kind].table[id].rare;
-  if (owned(kind, id)) { save.gifts += REPEAT[rare]; commit(); return { repeat: REPEAT[rare] }; }
+  if (owned(kind, id)) { const back = repeatOf(kind, id); save.gifts += back; commit(); return { repeat: back }; }
   save[KINDS[kind].own][id] = 1;
   commit();
   return { repeat: 0 };
@@ -64,7 +72,7 @@ export function openCrate(type) {
 }
 /** One thing a day costs thirty percent less: the same for everybody, computed from the date. */
 export function deal(day = dayNumber()) {
-  const list = things.filter(t => t.rare !== 'chroma');
+  const list = things.filter(t => t.rare !== 'chroma' && !passThing(t.kind, t.id));
   return { ...list[Math.floor(hash(day, 77) * list.length)], off: 0.3 };
 }
 export function price(kind, id) {
@@ -72,6 +80,7 @@ export function price(kind, id) {
   return d.kind === kind && d.id === id ? Math.round(full * (1 - d.off)) : full;
 }
 export function buy(kind, id) {
+  if (passThing(kind, id)) return false;
   const p = price(kind, id);
   if (save.gifts < p || (kind !== 'use' && owned(kind, id))) return false;
   save.gifts -= p;
@@ -96,6 +105,18 @@ export const PASS = {
     b(), t(3), g(270), { hero: 'hoodie' }, b(2), g(300), { board: 'edge' }, u('cocoa', 4), { pet: 'dragon' },
     g(360), b(2), { shoe: 'springs' }, g(420), { heroBox: 1 }, { hat: 'crown' }, b(2), g(480), { board: 'rocket' }, { hero: 'punk' }],
 };
+for (const lane of ['free', 'prem']) PASS[lane].forEach((r, i) => { for (const k of Object.keys(KINDS)) if (r[k]) EXCLUSIVE[
+  `${k}:${r[k]}`] = { lane, n: i + 1 }; });
+/** The second lane is for those who really play: it can be opened only after two hours in the game. */
+export const PLAYED = 7200;
+export const playedEnough = () => save.played >= PLAYED;
+export function subscribe() {
+  if (save.premium || !playedEnough() || save.gifts < PREMIUM) return false;
+  save.gifts -= PREMIUM;
+  save.premium = true;
+  commit();
+  return true;
+}
 export const passLevel = () => Math.min(LEVELS, Math.floor(save.earned / STEP));
 export const canClaim = (lane, n) => n <= passLevel() && !save.claimed[lane][n] && (lane === 'free' || save.premium);
 export function claim(lane, n) {
