@@ -30,6 +30,8 @@ const inspect = touch => {
     b.bottom) - Math.max(a.top, b.top); if (x > 5
     && y > 5) bad.push(`${zones[i][0]} перекрывает ${zones[j][0]} на ${Math.round(x)}×${Math.round(y)}`); }
   if (document.documentElement.scrollWidth > W + 1) bad.push('страница шире экрана');
+  for (const n of document.querySelectorAll('.window')) { const r = n.getBoundingClientRect(); // something wide inside pushes it apart
+    if (r.left < -1 || r.right > W + 1) bad.push(`окно шире экрана на ${Math.round(Math.max(-r.left, r.right - W))}`); }
   return bad;
 };
 const cases = {};
@@ -39,6 +41,11 @@ for (const [title, size] of Object.entries(SIZES)) cases[`${title}: ничего
     !!size.touch)) bad.push(`${where}: ${b}`); };
   await p.eval(() => { Object.assign(mmr.save(), { gifts: 1234, mmr: 640, board: 'plywood', boards: { plywood: 1 } });
     mmr.talk.auto = null; });
+  // The sign-in window is measured as it is with Google: its button is a frame of a fixed size, ten pixels wider on each side.
+  await p.eval(async () => { (await import('./js/core/account.js')).keys.google = 'test-id'; window.google = { accounts: { id: {
+    initialize() {}, disableAutoSelect() {}, renderButton(node, o) { const f = document.createElement('div'); f.className = 'gframe';
+      Object.assign(f.style, { width: `${o.width + 20}px`, height: '44px', margin: '-2px -10px', background: '#1a73e8' });
+      node.append(f); } } } }; });
   await see('титул');
   for (const n of ['Пасс', 'Шкафчик', 'Ларёк', 'Ящики', 'Книжка', 'Войти', 'Настройки']) { await p.eval(n => {
     [...document.querySelectorAll('.title button')].find(q => q.textContent.startsWith(n)).click(); }, n); await wait(80); await see(n);

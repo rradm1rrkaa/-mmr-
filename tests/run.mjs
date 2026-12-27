@@ -40,6 +40,8 @@ async function open(o = {}) {
   const p = await browser.page(`${site.url}?test=1${o.fresh === false ? '' : '&fresh=1'}${o.title ? '' : '&quick=1'}${o.query || ''}`, o);
   await p.until(() => window.mmr?.app.ready, 60000);
   await p.eval(() => { mmr.talk.auto = () => 0; mmr.seed(7); });
+  // With a real id the sign-in window would call Google, and Google does not know the address of a test.
+  await p.eval(async () => { (await import('./js/core/account.js')).keys.google = ''; });
   await p.eval(guard);
   return p;
 }

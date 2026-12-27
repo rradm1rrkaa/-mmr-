@@ -58,7 +58,7 @@ export default {
     const bad = [token({ aud: 'другая игра' }), token({ iss: 'https://evil.example' }), token({ exp: 1 }), token({ email_verified: false }),
       token({ email: 5 }), 'мусор', '', 'a.b.c'];
     const r = await p.eval(async (good, bad) => {
-      const A = await import('./js/core/account.js'), out = { bad: [] };
+      const A = await import('./js/core/account.js'), out = { bad: [], id: (await import('./js/data/google.js')).GOOGLE_ID };
       Object.assign(mmr.save(), { gifts: 432, runner: { best: 900, runs: 4 } });
       out.closed = await A.enterByToken(good); // no id in the game yet: nobody can be let in
       A.keys.google = 'test-id';
@@ -72,12 +72,22 @@ export default {
       return out;
     }, good, bad);
     check(r.closed === false && r.bad.every(q => q === false), `приняты плохие пропуска: ${JSON.stringify(r)}`);
+    check(!r.id || /^\d+-\w+\.apps\.googleusercontent\.com$/.test(r.id), 'в GOOGLE_ID лежит не Client ID');
     await press(p, 'Войти'); await nap(60);
     await again(p, () => { [...document.querySelectorAll('.gsi button')][0].click(); });
     const a = await who(p);
     check(a.name === 'Маша' && !a.admin && a.gifts === 432 && a.title.includes('Маша') && !a.title.includes('Пульт'), JSON.stringify(a));
     const kept = await p.eval(() => JSON.stringify(localStorage));
     check(!kept.includes('player@example.com'), 'адрес почты лежит в браузере открытым текстом');
+    // The button of Google is a frame that does not shrink by itself: on the narrowest phone it must not leave the screen.
+    const q = await open({ title: 1, w: 320, h: 568, dpr: 2, touch: true, context: undefined });
+    await q.eval(async () => { (await import('./js/core/account.js')).keys.google = 'test-id'; mmr.talk.auto = null;
+      window.google = { accounts: { id: { initialize() {}, renderButton(node, look) { const f = document.createElement('div');
+        f.id = 'frame'; Object.assign(f.style, { width: `${look.width}px`, height: '40px' }); node.append(f); } } } }; });
+    await press(q, 'Войти'); await nap(80);
+    const f = await q.eval(() => { const r = document.querySelector('#frame').getBoundingClientRect(),
+      w = document.querySelector('.window').getBoundingClientRect(); return [r.left, r.right, w.right, innerWidth].map(Math.round); });
+    check(f[0] > 0 && f[1] - f[0] >= 200 && f[1] < f[2] && f[2] <= f[3], `кнопка Google на экране 320 точек: ${f}`);
   },
   async 'прогресс на Google Диске: первый раз сохраняется, на другом устройстве игра спрашивает, какой оставить'({ open, check }) {
     const p = await open({ title: 1, fresh: false }), log = [];

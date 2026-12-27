@@ -55,6 +55,6 @@ export async function googleButton(node, done) {
   id.initialize({ client_id: keys.google, ux_mode: 'popup', use_fedcm_for_button: true, callback: r => enterByToken(r.credential)
     .then(done, () => done(false)) });
   id.renderButton(node, { type: 'standard', theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'ru',
-    width: 300 });
+    width: Math.max(200, Math.min(300, node.clientWidth || 300)) }); // the frame of Google does not shrink by itself on a narrow phone
 }
 export const forgetGoogle = () => window.google?.accounts?.id?.disableAutoSelect();

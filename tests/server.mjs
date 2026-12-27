@@ -21,8 +21,9 @@ export function serve(port = 0) {
       if (!file.startsWith(normalize(ROOT))) throw new Error('outside');
       const body = await readFile(file);
       sent.bytes += body.length;
+      // The last header is what Google asks for when its sign-in is tried on localhost.
       res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store',
-        'content-length': body.length });
+        'content-length': body.length, 'referrer-policy': 'no-referrer-when-downgrade' });
       res.end(body);
     } catch { res.writeHead(404); res.end('not found'); }
   });
@@ -32,5 +33,5 @@ export function serve(port = 0) {
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
   const { url } = await serve(Number(process.argv[2]) || 8080);
-  console.log(`mmr.exe: ${url}`);
+  console.log(`mmr.exe: ${url.replace('127.0.0.1', 'localhost')}`); // Google lets in from localhost and not from 127.0.0.1
 }
