@@ -32,7 +32,8 @@ const COACH = {
     'Он даже не заметил, что ты старался.'],
   rack: ['Чисто. Уважаю.', 'Поставил. Молодец.'], run: ['Колени выше!', 'Дыши носом!', 'Не смотри на цифры!', 'Руками работай!'],
   trip: ['Ноги перепутал!', 'Левая, правая, это не сложно!'], fly: ['Выход найден. Через стену.', 'Дорожка сильнее. Пока что.',
-    'Красиво пошёл!'], done: ['Финиш! Попей воды.', 'Добежал! Никуда, но быстро.'],
+    'Красиво пошёл!'], done: ['Финиш! Попей воды.', 'Добежал! Никуда, но быстро.'], early: ['Уже всё? Лента только разогрелась.',
+      'Сошёл сам. Тоже техника.'],
 };
 const WORDS = [[0.35, 'Разминка: сила от такого не растёт', 'dim'], [0.6, 'Легко. Можно много повторов', 'mint'], [0.86,
   'Рабочий вес, то что надо', 'mint'], [1.001, 'Тяжело. Страховка пригодится', 'lemon'],
@@ -144,6 +145,7 @@ class Train {
   }
   stop() {
     if (!this.game || this.game.over || this.st === 'fall') return;
+    if (this.st === 'unrack' || this.game.st === 'count') { this.setup(); return; } // nothing has begun yet
     if (this.bench && this.game.st !== 'top') { this.say('Дожми, потом поставишь!', 1.4); return; }
     if (this.bench) this.game.rack(); else { this.game.st = 'done'; this.game.over = true; }
   }
@@ -190,7 +192,6 @@ class Train {
     if (input.pressed('jump') || input.pressed('fire')) this.tap();
     const ev = g.update(dt);
     music.heat = g.st === 'push' ? clamp(g.e / Math.max(1, g.need), 0, 1) : 0;
-    
     if (g.st === 'push' && Math.random() < dt * 9 * g.need) this.sweat();
     if (g.st === 'push' && g.t > 1.6 && this.wordsT <= 0) this.say(g.need > 1.35 ? COACH.heavy[0] : pick(COACH.hard), 1.4);
     if (ev === 'rep' || (ev === 'rack' && g.reps === 15 && this.shown < 15)) { this.shown = g.reps; sfx('ok', {
@@ -215,7 +216,7 @@ class Train {
     if (g.st === 'run' && g.t > 4 && this.wordsT <= -2) this.say(pick(COACH.run), 1.5);
     if (g.thrown) { this.st = 'fall'; this.t = 0; this.body = { x: 0, y: 0, vx: -90 - g.belt * 5, vy: -130 - g.belt * 3, rot: 0,
       spin: -8 - g.belt * 0.3, down: false }; sfx('dash'); sfx('hurt'); this.say(pick(COACH.fly), 3); return; }
-    if (g.over) { sfx('quest'); this.say(pick(COACH.done), 2.4); this.done(); }
+    if (g.over) { sfx('quest'); this.say(pick(g.t < RUN_TIME - 0.1 ? COACH.early : COACH.done), 2.4); this.done(); }
   }
   /** Off the belt, head over heels, into the mats and flat on the floor. */
   fall(dt) {
@@ -243,19 +244,17 @@ class Train {
       || g.t < RUN_TIME - 0.1 ? 0 : Math.floor(g.dist / g.t * 3.6 + 0.5), counted = setsLeft() > 0, r = finish(this.kind, g.score, record);
     this.st = 'result';
     music.heat = 0;
-    
     if (r.fresh) { earn(10, 'рекорд в зале'); sfx('secret'); } else sfx(r.d > 0 ? 'quest' : 'no');
     const unit = bench ? 'кг' : 'км/ч', name = bench ? 'Сила' : 'Скорость';
     const lift = g.crushed ? 'Придавило' : g.reps ? `${g.reps} × ${g.weight} кг` : 'Не пошло';
-    const title = bench ? lift : g.thrown ? 'Вылет с дорожки' : 'Добежал!';
+    const title = bench ? lift : g.thrown ? 'Вылет с дорожки' : g.t < RUN_TIME - 0.1 ? 'Сошёл сам' : 'Добежал!';
     const story = bench ? (g.crushed ? 'Штанга осталась на груди. Со страховкой такого не будет.' : g.helped ? 'Последний повтор ' +
       'вытянул тренер, он не считается.' : g.reps ? 'Штанга на стойках, всё чисто.' : 'Ни одного повтора.')
       : `${Math.round(g.dist)} м за ${Math.round(g.t)} с${g.thrown ? '. Ноги не успели за лентой.' : '.'}`;
     const grow = r.d > 0 ? el('p.mint',
       `${name} +${r.d.toFixed(2)}. Максимум: ${r.was === r.now ? r.now : `${r.was} → ${r.now}`} ${unit}`) : el('p.dim',
       !counted ? 'Сегодня мышцы уже выросли, приходи завтра. Рекорды считаются всегда.' : g.score > 0
-      ? 'Выше некуда: это потолок.' : 'Прироста нет: нужен вес посерьёзнее или хотя бы один повтор.'.replace('нужен вес посерьёзнее ' +
-        'или хотя бы один повтор', bench ? 'нужен вес посерьёзнее и хотя бы один повтор' : 'беги быстрее и дольше'));
+      ? 'Выше некуда: это потолок.' : `Прироста нет: ${bench ? 'нужен вес посерьёзнее и хотя бы один повтор' : 'беги быстрее и дольше'}.`);
     this.panel(el('div.screen.clear.train', el('div.panel.snowy.col.trainbox', el('h2', title), el('p', story), grow,
       r.fresh ? el('p.lemon', pic(item('dumbbell')), ` Новый рекорд: ${record} ${unit}!`) : null,
       el('p.dim', `Подходов с приростом сегодня: ${setsLeft()} из ${SETS}`), btn('Ещё подход', () => this.setup(), 'go', {

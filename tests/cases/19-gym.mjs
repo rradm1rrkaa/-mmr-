@@ -66,6 +66,11 @@ export default {
       mmr.app.scenes.train.exit(); }); await nap(250);
     const c = await p.eval(() => { mmr.step(5); return [mmr.app.name, mmr.save().story.place, Math.abs(mmr.story.world.me.x - 420)]; });
       check(c[0] === 'story' && c[1] === 'gym' && c[2] < 5, `вышел: ${c}`);
+    const d = await p.eval(async () => { const hud = !document.querySelector('#hud, .hud')?.hidden, s = mmr.app.scenes.train;
+      await mmr.goto('train', { kind: 'run', back: 'title' }); s.start(); mmr.step(40); s.stop();
+      const early = s.st; s.start(); mmr.step(260); s.stop(); mmr.step(3); return { hud, early,
+        title: document.querySelector('.trainbox h2').textContent }; });
+    check(d.hud && d.early === 'setup' && d.title === 'Сошёл сам', `остановка: ${JSON.stringify(d)}`);
     note(`24 шага клавишами, лента ${a.belt.toFixed(0)} км/ч`);
   },
   async 'телефон и геймпад: две половины экрана, большая кнопка, LB и RB'({ open, check }) {
