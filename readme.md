@@ -56,7 +56,7 @@
 
 Пока номер приложения не вписан, кнопки Google в игре нет. Включить его может только владелец, бесплатно:
 
-1. Открой [Google Auth Platform](https://console.developers.google.com/auth/overview) и создай проект, например `mmr-exe`.
+1. Открой [Google Auth Platform](https://console.developers.google.com/auth/overview) и создай проект, например `mmr-exe`. Если Google просит двухэтапную аутентификацию, включи её в [настройках аккаунта](https://myaccount.google.com/security): без неё в консоль не пускают.
 2. **Get started**: имя `mmr.exe`, почта для связи, аудитория **External**. Не **Personal**: тогда войти сможет только создатель проекта, и поменять это потом нельзя.
 3. На [странице Clients](https://console.developers.google.com/auth/clients) нажми **Create client**, тип **Web application**. В **Authorized JavaScript origins** добавь три адреса, без пути и без косой черты в конце: `https://rradm1rrkaa.github.io`, `http://localhost`, `http://localhost:8080`.
 4. Скопируй **Client ID** в `js/data/google.js`, в кавычки у `GOOGLE_ID`. Он не секретный: Google принимает его только с этих адресов. **Client secret** игре не нужен, в репозиторий его не клади.
