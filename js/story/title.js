@@ -10,10 +10,12 @@ import town from './town.js';
 import { openTitle, closeTitle } from '../ui/menu.js';
 import { hud } from '../ui/hud.js';
 import { egg } from '../game/eggs.js';
+import { endTour } from '../game/admin.js';
 
 /** The title is the real town square in the evening with the chosen hero in it. */
 class Title {
   async enter() {
+    endTour();
     this.build();
     hud.hide();
     this.dress();
@@ -21,7 +23,8 @@ class Title {
     play('title');
     const now = new Date();
     if (now.getHours() === 23 && now.getMinutes() === 48) egg('midnight');
-    this.onSky ||= e => { if (app.scene === this && !e.target.closest?.('.btn') && Math.hypot(e.clientX / innerWidth - this.moonAt[0],
+    this.onSky ||= e => { if (app.scene === this && this.moonAt && !e.target.closest?.('.btn')
+      && Math.hypot(e.clientX / innerWidth - this.moonAt[0],
       e.clientY / innerHeight - this.moonAt[1]) < 0.06) egg('moon'); };
     addEventListener('pointerdown', this.onSky);
   }

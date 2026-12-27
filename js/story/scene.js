@@ -55,6 +55,7 @@ class StoryScene {
   go(place, spot, quiet = false) {
     const s = S(), def = PLACES[place], L = new Level(place, def.meta(s));
     s.place = place;
+    if (!s.tour) save.book.places[place] = 1;
     s.spot = spot;
     def.build(L, s, this);
     const got = (s.today.got ||= {}), taken = (got[place] ||= []);
@@ -147,6 +148,7 @@ class StoryScene {
   remember(id) {
     if (S().memory[id]) return;
     S().memory[id] = 1;
+    save.book.memories[id] = 1;
     save.stats.secrets++;
     sfx('secret');
     this.world.flash(0.3);

@@ -2,6 +2,7 @@ import { el, btn, windowOf, confirmBox } from './dom.js';
 import { save, commit, wipe } from '../core/save.js';
 import { volumes, sfx } from '../core/audio.js';
 import { ACTION_NAMES, DEFAULT_KEYS, bound, keyName, listeners } from '../core/input.js';
+import { canFull, isFull, setFull, watchFull } from '../core/full.js';
 import { LEVELS } from '../story/scene.js';
 
 export function applySettings() {
@@ -22,6 +23,12 @@ function toggle(name, get, set, on = 'Да', off = 'Нет') {
   const b = btn(get() ? on : off, () => { set(!get()); b.textContent = get() ? on : off; b.classList.toggle('go', get()); change(); },
     get() ? 'go' : '');
   return el('div.set', el('span', name), b);
+}
+/** The label follows the real state: the browser may refuse, and Esc leaves full screen without asking the button. */
+function fullRow() {
+  const b = btn('Нет', () => setFull(!isFull()));
+  watchFull(b, on => { b.textContent = on ? 'Да' : 'Нет'; b.classList.toggle('go', on); });
+  return el('div.set', el('span', 'Во весь экран'), b);
 }
 export function openSettings(back) {
   const s = save.settings, keys = el('div.keys-list');
@@ -51,8 +58,7 @@ export function openSettings(back) {
     toggle('Тряска экрана', () => s.shake > 0, v => { s.shake = v ? 1 : 0; }),
     toggle('Вспышки', () => s.flash, v => { s.flash = v; }),
     toggle('Помогать целиться', () => s.autoAim, v => { s.autoAim = v; }),
-    document.documentElement.requestFullscreen ? toggle('Во весь экран', () => !!document.fullscreenElement, v => {
-      if (v) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }) : null,
+    canFull() ? fullRow() : el('p.dim', 'Чтобы играть во весь экран на iPhone: «Поделиться», потом «На экран Домой».'),
     el('h3.lemon', 'Управление'), el('p.dim',
       'Нажми на клавишу, чтобы поменять. Мышь: прицел и огонь, правая кнопка: коронный приём, колесо: оружие.'), keys,
     btn('Вернуть клавиши как было', () => { s.keys = {}; commit(); drawKeys(); }),

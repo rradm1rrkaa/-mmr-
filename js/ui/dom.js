@@ -88,12 +88,14 @@ function move(root, dx, dy) {
   if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); sfx('hover'); }
 }
 
+/** On a phone only the cross stays: the word would push it to a line of its own. */
+export const closeBtn = (shut, word = 'Назад') => btn(['✕', el('span.word', word)], shut, 'close quiet', { ariaLabel: word });
 export function windowOf(title, body, { back, extra = [], cls = '', id = '', pause = true, wide = false } = {}) {
   const node = el('div.screen'), box = el(`div.panel.snowy.window${cls ? `.${cls}` : ''}`, { style: wide ? {
     width: 'min(1240px, 100%)' } : {} });
   const s = { node };
   const shut = () => { ui.hide(s.ref); back?.(); };
-  box.append(el('div.head', el('h2', title), ...extra, btn('✕ Назад', shut, 'close quiet', { ariaLabel: 'Закрыть' })), el('div.body',
+  box.append(el('div.head', el('h2', title), ...extra, closeBtn(shut)), el('div.body',
     body));
   node.append(box);
   s.ref = ui.show(node, { back: shut, id, pause });

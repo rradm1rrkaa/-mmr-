@@ -1,0 +1,11 @@
+{
+  "name": "mmr.exe: вечное 31 декабря",
+  "short_name": "mmr.exe",
+  "lang": "ru",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "background_color": "#1c2138",
+  "theme_color": "#1c2138",
+  "icons": [{ "src": "assets/favicon.png", "sizes": "any", "type": "image/png", "purpose": "any" }]
+}

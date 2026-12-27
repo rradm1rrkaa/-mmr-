@@ -8,11 +8,13 @@ import { shoot } from './arms.js';
 import { nextLine, throwLine } from './java.js';
 import { ULTS } from './ults.js';
 import { Pet } from './companions.js';
+import { save } from '../core/save.js';
 import { HEART, powerOf, runSpeed, statsOf } from './stats.js';
 
 export const G = 1150;
-const JUMP = 470, JUMP2 = 415;
-export const IDLE = { left: 0, right: 0, up: 0, down: 0, jump: 0, jumpHeld: 0, dash: 0, use: 0, useHeld: 0, fire: 0, ult: 0, item: 0,
+const JUMP = 470, JUMP2 = 415, SLIDE = 0.6; // seconds of a slide
+export const IDLE = { left: 0, right: 0, up: 0, down: 0, jump: 0, jumpHeld: 0, dash: 0, slide: 0, slideHeld: 0, use: 0, useHeld: 0,
+  fire: 0, ult: 0, item: 0,
   nextItem: 0, board: 0, slot: -1, wheel: 0, aim: null };
 
 export class Hero {
@@ -22,6 +24,7 @@ export class Hero {
     this.world = world;
     this.st = statsOf(id, o.wear, o.fair);
     this.wear = o.wear;
+    this.fair = !!o.fair;
     this.ny = o.ny ?? false;
     this.sheet = sheet(this.info.png && this.ny ? `${id}_ny` : id);
     this.sheet.load().catch(e => world.host.fail?.(e));
@@ -36,7 +39,8 @@ export class Hero {
     this.line = nextLine();
     this.nextUp = nextLine(this.line);
     this.ultK = o.fair ? 0 : 40;
-    Object.assign(this, { cool: 0, inv: 0, coyote: 0, buffer: 0, jumps: 1, dashT: 0, dashCd: 0, crouch: false, climb: null, stride: 0,
+    Object.assign(this, { cool: 0, inv: 0, coyote: 0, buffer: 0, jumps: 1, dashT: 0, dashCd: 0, slideT: 0, slideCd: 0, slideBuf: 0,
+      crouch: false, climb: null, stride: 0,
       flash: 0, recoil: 0,
       buffs: {}, shield: 0, onGround: false, lock: 0, hidden: null, gone: false, drop: 0, trail: [], held: 0, santa: 0, compile: 0,
         ride: null, bare: false, boardCd: 0, squash: 0, t: rnd(9) });
@@ -58,7 +62,8 @@ export class Hero {
   update(dt, ctl) {
     const w = this.world;
     this.t += dt;
-    for (const k of ['cool', 'inv', 'dashCd', 'dashBuf', 'ladCd', 'drop', 'santa', 'boardCd', 'slowT', 'noise']) this[k] = Math.max(0,
+    for (const k of ['cool', 'inv', 'dashCd', 'dashBuf', 'slideCd', 'slideBuf', 'ladCd', 'drop', 'santa', 'boardCd', 'slowT',
+      'noise']) this[k] = Math.max(0,
       (this[k] || 0) - dt);
     this.flash = Math.max(0, this.flash - dt * 5);
     this.recoil = Math.max(0, this.recoil - dt * 9);
@@ -83,6 +88,7 @@ export class Hero {
     this.buffer = c.jump ? 0.13 : this.buffer - dt;
     if (c.board) this.toggleBoard();
     if (c.dash) this.dashBuf = 0.12;
+    if (c.slide) this.slideBuf = 0.2; // asked for in the air, it begins with the landing
 
     const lad = w.ladderAt(this.x, this.y - 22);
     if (!this.climb && lad && (c.up || (c.down && !this.onGround) || (c.down && w.ladderAt(this.x, this.y + 6) && this.onPlat))
@@ -92,6 +98,7 @@ export class Hero {
     // A ladder is left by a dash, by a jump or by holding a side for a moment.
     if (this.climb && this.dashBuf > 0 && this.dashCd <= 0) { this.climb = null; this.ladCd = 0.25; }
     if (this.climb) {
+      this.slideT = 0;
       const l = this.climb, v = (c.down ? 1 : 0) - (c.up ? 1 : 0);
       this.sideT = dir && !v ? (this.sideT || 0) + dt : 0;
       if (this.sideT > 0.16) { this.climb = null; this.sideT = 0; this.ladCd = 0.25; this.vx = dir * this.speed * 0.7; this.vy = 0;
@@ -110,13 +117,17 @@ export class Hero {
       return;
     }
 
-    const wantLow = c.down && this.onGround && !this.ride;
+    // From a standstill the key only crouches: there is nothing to slide with yet.
+    if (this.slideBuf > 0 && this.onGround && !this.slideT && !this.slideCd && !this.dashT && !this.ride
+      && (dir || w.pace || Math.abs(this.vx) > 60)) this.slide(dir || this.dir);
+    const wantLow = (c.down || c.slideHeld || this.slideT > 0) && this.onGround && !this.ride;
     if (wantLow || (this.crouch && w.blocked(this.x, this.y, 18, 60))) this.crouch = true; else this.crouch = false;
     this.h = this.crouch ? 42 : 60;
 
     if (this.dashBuf > 0 && this.dashCd <= 0) {
       this.dashBuf = 0;
       this.dashT = 0.17;
+      this.slideT = 0;
       this.dashDir = dir || this.dir;
       this.dashCd = 0.75 * this.st.dash;
       this.inv = Math.max(this.inv, 0.26);
@@ -131,7 +142,8 @@ export class Hero {
       this.dir = this.dashDir;
       this.trail.push({ x: this.x, y: this.y, a: 0.5, frame: 'run_1' });
       if (this.dashT <= 0) this.vx = this.dashDir * this.speed;
-    } else {
+    } else if (this.slideT > 0) this.glide(dt, dir);
+    else {
       const max = this.speed * (this.crouch && !w.pace ? 0.42 : 1), to = dir * max;
       this.vx = approach(this.vx, to, (dir ? (this.onGround ? 1500 : 1050) : this.onGround ? (w.icy ? 260 : 1900) : 520) * dt);
       if (dir) this.dir = dir;
@@ -165,9 +177,47 @@ export class Hero {
       }
     }
   }
+  /** A slide: low, fast and losing speed. Whoever stands in the way is knocked off their feet, shells fly over the head. */
+  slide(dir) {
+    const w = this.world;
+    this.slideBuf = 0;
+    this.slideT = SLIDE;
+    this.slideDir = this.dir = dir;
+    this.slideV = Math.max(Math.abs(this.vx), this.speed * 1.75);
+    this.slid = new Set();
+    w.sfx('slide', this.x);
+    w.noise?.(this.x, this.y, 150 * this.st.quiet, this, false, 'step');
+    if (this === w.me) w.stat?.('slides', 1);
+  }
+  glide(dt, dir) {
+    const w = this.world, end = this.speed * 0.6;
+    this.slideT = Math.max(0, this.slideT - dt);
+    this.dir = this.slideDir;
+    // In the runner the road sets the speed, everywhere else the slide loses it on the way.
+    this.vx = this.slideDir * (w.pace ? this.speed : end + (this.slideV - end) * this.slideT / SLIDE);
+    this.spray();
+    for (const f of w.targets(this.team)) {
+      if (f.info || f.block || this.slid.has(f) || Math.abs(f.x - this.x) > (f.w + this.w) / 2 + 10 || f.y < this.y - 30
+        || f.y - f.h > this.y) continue;
+      this.slid.add(f);
+      this.inv = Math.max(this.inv, 0.2);
+      w.damage(f, 14 * this.pow, { x: this.x - this.slideDir * 20, y: this.y, kick: 300, stun: 0.6, owner: this, sharp: true });
+    }
+    // A wall, a step off the edge and the opposite key end it before its time.
+    if (this.hitX === this.slideDir || (!this.onGround && this.coyote <= 0) || dir === -this.slideDir) this.slideT = 0;
+    if (!this.slideT) this.slideCd = 0.35;
+  }
+  spray() {
+    const w = this.world, n = Math.floor(this.t * 20);
+    w.bit(this.x + this.dir * 8, this.y - 2, -this.dir * rnd(30, 140), rnd(-120, -30), w.dust, rnd(0.25, 0.5), pick([2, 2, 3]), 320);
+    if (n !== this.sprayN && this.slideT > 0) { this.sprayN = n; this.trail.push({ x: this.x, y: this.y, a: 0.3, frame: 'crouch' }); }
+  }
+  /** On the endless road crouching looks like sliding too: the legs cannot run when the knees are at the chin. */
+  get sliding() { return this.slideT > 0 || (this.world.pace && this.crouch && this.onGround); }
   leap(v, name) {
     // A jump cuts the dash short instead of being eaten by it.
     if (this.dashT > 0) { this.dashT = 0; this.vx = this.dashDir * this.speed; }
+    if (this.slideT > 0) { this.slideT = 0; this.slideCd = 0.35; } // the speed of a slide goes into the jump
     this.vy = -v * Math.sqrt(this.st.jump);
     this.rising = true;
     this.buffer = 0;
@@ -289,6 +339,7 @@ export class Hero {
     if (this.ride) { this.ride = null; w.sfx('back', this.x); return; }
     if (!this.st.board || w.noBoard) return;
     if (this.boardCd > 0) { w.pop(this.x, this.y - 84, `Доска: ${Math.ceil(this.boardCd)} с`, C.mist); return; }
+    this.slideT = 0;
     this.ride = { id: this.st.board, t: 10 };
     this.boardCd = 26;
     w.sfx('ready', this.x);
@@ -346,6 +397,7 @@ export class Hero {
   hurt(dmg, fromX, why = '', foe = null) {
     const w = this.world;
     if (this.inv > 0 || this.gone || this.hidden || this.lock > 0 || w.safe || this.has('turbo')) return false;
+    if (save.god && this === w.me && !this.fair) { w.pop(this.x, this.y - 80, 'мимо', C.mint); this.inv = 0.6; return false; }
     if (this.ride) { this.breakBoard(); return false; }
     if (foe && this.st.hat === 'santa' && this.santa <= 0) {
       this.santa = 8; this.inv = 0.8;
@@ -359,6 +411,7 @@ export class Hero {
     this.inv = 0.95;
     this.flash = 1;
     this.climb = null;
+    this.slideT = 0;
     const k = fromX === undefined ? 0 : this.x >= fromX ? 1 : -1;
     if (!w.pace) this.vx = k * 210;
     this.vy = w.pace ? Math.min(this.vy, -120) : -190;
@@ -397,7 +450,8 @@ export class Hero {
     const blink = this.inv > 0 && !this.dashT && Math.floor(this.t * 18) % 2 ? 0.45 : 1, hat = this.st.hat && !(this.ny
       && this.info.png) ? putHat(this.st.hat) : null;
     const glow = this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
-    st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : 0), flip: this.dir < 0, rot, sx: 1 + sq - breath,
+    st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : this.sliding ? -3 : 0), flip: this.dir < 0, rot,
+      sx: 1 + sq - breath,
       sy: 1 - sq + breath, flash: this.flash, alpha: this.gone ? 0 : blink, hat, tint: glow,
       [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: (this.climb && !this.held) || (w.peace && !w.armed) || this.gone
         || this.bare ? null : (x,
@@ -412,6 +466,7 @@ export class Hero {
   /** How far the body tilts: this replaces the poses that the PNG sets do not have. */
   lean() {
     if (this.dashT > 0) return 0.3 * this.dashDir;
+    if (this.sliding) return -0.36 * this.dir; // feet first
     if (this.climb) return Math.sin(this.stride / 10) * 0.05;
     if (!this.onGround) return clamp(this.vx / 1500, -0.12, 0.12) + (this.flash > 0 ? -0.2 * this.dir : 0);
     return this.ride ? 0.05 * this.dir : clamp(this.vx / 4200, -0.05, 0.05);

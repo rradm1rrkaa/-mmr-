@@ -89,6 +89,7 @@ export const roof = {
         await say('ded', 'Уходи. Последний раз по-соседски прошу.', { name: 'Дед Отмороз' });
         await say('me', mine('boss'));
       },
+      quick: (w, b) => { b.sheet = sheet('moroz'); },
       again: (w, b) => { b.sheet = sheet('moroz'); return say('ded', 'Опять ты. Упрямый, весь в меня. Ну, держись.', {
         name: 'Дед Отмороз' }); },
       async after(w) {

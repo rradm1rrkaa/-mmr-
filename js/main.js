@@ -1,5 +1,5 @@
 import { app, start, goto, tick, draw } from './core/app.js';
-import { load, save, flush, NS } from './core/save.js';
+import { load, save, commit, flush, NS } from './core/save.js';
 import { listen, input } from './core/input.js';
 import { unlock, sfx, volumes } from './core/audio.js';
 import { play, wakeMusic, music } from './core/music.js';
@@ -14,6 +14,8 @@ import { watchers } from './game/progress.js';
 import { hud } from './ui/hud.js';
 import { item } from './art/gear.js';
 import { touchFrame } from './ui/touch.js';
+import { catchUp, look } from './game/book.js';
+import './core/full.js';
 import './story/title.js';
 import './modes/runner.js';
 import './modes/claw.js';
@@ -28,6 +30,16 @@ app.frozen = () => ui.paused;
 app.before.push(touchFrame);
 app.before.push(() => { ui.update(); if (input.pressed('mute')) { save.settings.mute = !save.settings.mute; volumes();
   hud.toast(save.settings.mute ? 'Звук выключен' : 'Звук включён'); } });
+/** The clock of play: menus and pauses do not count. Once a second the book looks whether something has been finished. */
+let second = 0;
+app.before.push(dt => {
+  if (app.name === 'title' || !app.scene || document.hidden || ui.paused) return;
+  save.played += dt;
+  if ((second += dt) < 1) return;
+  second = 0;
+  for (const f of look()) { hud.toast(`В книжке: ${f.name}`, item('star')); sfx('secret'); }
+  if (save.played % 20 < 1) commit();
+});
 watchers.push(({ got, rank }) => {
   if (save.earned === got) hud.toast('MMR это рейтинг и валюта. Каждый заработанный двигает батл-пасс', item('mmr'));
   if (rank) { hud.toast(`Новый ранг: ${rank.name}`, item('mmr')); sfx('quest'); }
@@ -48,6 +60,7 @@ addEventListener('unhandledrejection', e => { if (e.reason?.url) { e.preventDefa
 async function run() {
   load();
   if (query.has('fresh')) localStorage.clear();
+  catchUp();
   bar.style.width = '25%';
   const font = new FontFace('mmr', 'url(assets/mmr.ttf)');
   await Promise.race([font.load().then(f => document.fonts.add(f)), new Promise(ok => setTimeout(ok, 4000))]).catch(() => {
