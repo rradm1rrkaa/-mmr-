@@ -56,11 +56,15 @@
 
 Пока номер приложения не вписан, кнопки Google в игре нет. Включить его может только владелец, бесплатно:
 
-1. Открой [страницу Clients](https://console.developers.google.com/auth/clients) в Google Cloud и создай проект, например `mmr-exe`.
-2. Консоль попросит заполнить данные приложения: имя `mmr.exe`, почта для связи, аудитория **External**. Пока приложение в режиме **Testing**, войти могут только адреса из списка тестовых пользователей. Чтобы пустить всех, на странице **Audience** нажми **Publish app**.
-3. **Create client**, тип **Web application**. В **Authorized JavaScript origins** добавь три адреса, без пути и без косой черты в конце: `https://rradm1rrkaa.github.io`, `http://localhost`, `http://localhost:8080`.
-4. Скопируй **Client ID** в `js/data/google.js`, в кавычки у `GOOGLE_ID`. Он не секретный: Google принимает его только с этих адресов.
-5. Для сохранения на Диске включи **Google Drive API** (APIs & Services, Library) и на странице **Data Access** добавь право `https://www.googleapis.com/auth/drive.appdata`.
+1. Открой [Google Auth Platform](https://console.developers.google.com/auth/overview) и создай проект, например `mmr-exe`.
+2. **Get started**: имя `mmr.exe`, почта для связи, аудитория **External**. Не **Personal**: тогда войти сможет только создатель проекта, и поменять это потом нельзя.
+3. На [странице Clients](https://console.developers.google.com/auth/clients) нажми **Create client**, тип **Web application**. В **Authorized JavaScript origins** добавь три адреса, без пути и без косой черты в конце: `https://rradm1rrkaa.github.io`, `http://localhost`, `http://localhost:8080`.
+4. Скопируй **Client ID** в `js/data/google.js`, в кавычки у `GOOGLE_ID`. Он не секретный: Google принимает его только с этих адресов. **Client secret** игре не нужен, в репозиторий его не клади.
+5. Подожди: Google применяет эти настройки от пяти минут до нескольких часов. После этого войти может любой.
+
+Чтобы игроки могли хранить прогресс на своём Диске, нужно ещё три шага: включи [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), на странице [Data Access](https://console.developers.google.com/auth/scopes) добавь право `https://www.googleapis.com/auth/drive.appdata`, а на странице [Audience](https://console.developers.google.com/auth/audience) нажми **Publish app**. Пока приложение в режиме **Testing**, Диском могут пользоваться только тестовые пользователи из списка на этой странице, и доступ им придётся подтверждать заново каждые семь дней. На сам вход это не влияет.
+
+Если Google пишет `origin_mismatch`, адрес в шаге 3 не совпал: проверь косую черту и путь в конце или подожди ещё.
 
 На своём компьютере открывай игру как `http://localhost:8080/`: с адресом `127.0.0.1` Google не пустит.
 
