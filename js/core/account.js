@@ -52,7 +52,8 @@ export function google() {
 /** Draws the official button into `node` and calls `done(true | false)` after the player has chosen an account. */
 export async function googleButton(node, done) {
   const { id } = await google();
-  id.initialize({ client_id: keys.google, ux_mode: 'popup', use_fedcm_for_button: true, callback: r => enterByToken(r.credential)
+  // The usual window of Google and not the dialog of the browser (FedCM): it opens everywhere and was tried with the real Google.
+  id.initialize({ client_id: keys.google, ux_mode: 'popup', use_fedcm_for_button: false, callback: r => enterByToken(r.credential)
     .then(done, () => done(false)) });
   id.renderButton(node, { type: 'standard', theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'ru',
     width: Math.max(200, Math.min(300, node.clientWidth || 300)) }); // the frame of Google does not shrink by itself on a narrow phone

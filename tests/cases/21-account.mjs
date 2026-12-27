@@ -64,7 +64,8 @@ export default {
       A.keys.google = 'test-id';
       for (const t of bad) out.bad.push(await A.enterByToken(t));
       // The real library is not needed to check our side: the button hands over a token, the rest is ours.
-      window.google = { accounts: { id: { initialize(o) { this.o = o; }, renderButton(node, look) { out.look = look; const b = document
+      window.google = { accounts: { id: { initialize(o) { this.o = o; localStorage.setItem('test-ux', `${o.ux_mode} ${
+        o.use_fedcm_for_button}`); }, renderButton(node, look) { out.look = look; const b = document
         .createElement('button'); b.textContent = 'Войти с Google'; b.onclick = () => this.o.callback({ credential: good });
           node.append(b); },
         disableAutoSelect() {} } } };
@@ -78,6 +79,7 @@ export default {
     const a = await who(p);
     check(a.name === 'Маша' && !a.admin && a.gifts === 432 && a.title.includes('Маша') && !a.title.includes('Пульт'), JSON.stringify(a));
     const kept = await p.eval(() => JSON.stringify(localStorage));
+    check(kept.includes('popup false'), 'кнопка Google должна открывать обычное окно: диалог браузера открывается не везде');
     check(!kept.includes('player@example.com'), 'адрес почты лежит в браузере открытым текстом');
     // The button of Google is a frame that does not shrink by itself: on the narrowest phone it must not leave the screen.
     const q = await open({ title: 1, w: 320, h: 568, dpr: 2, touch: true, context: undefined });
