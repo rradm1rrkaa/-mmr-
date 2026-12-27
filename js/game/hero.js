@@ -39,13 +39,13 @@ export class Hero {
     Object.assign(this, { cool: 0, inv: 0, coyote: 0, buffer: 0, jumps: 1, dashT: 0, dashCd: 0, crouch: false, climb: null, stride: 0,
       flash: 0, recoil: 0,
       buffs: {}, shield: 0, onGround: false, lock: 0, hidden: null, gone: false, drop: 0, trail: [], held: 0, santa: 0, compile: 0,
-        ride: null, boardCd: 0, squash: 0, t: rnd(9) });
+        ride: null, bare: false, boardCd: 0, squash: 0, t: rnd(9) });
     if (this.st.pet && !o.fair) this.pet = new Pet(this, this.st.pet);
   }
   get speed() {
     const b = this.buffs;
     if (this.world.pace) return this.world.pace * (b.fast ? 1.25 : 1) * (this.ride ? 1.2 : 1);
-    return runSpeed(this.st.s) * (b.fast?.k || 1) * (this.ride ? 1.55 : 1) * (this.slowT > 0 ? 0.5 : 1);
+    return runSpeed(this.st.s) * (b.fast?.k || 1) * (this.ride ? 1.55 : this.bare ? 1.12 : 1) * (this.slowT > 0 ? 0.5 : 1);
   }
   get pow() { return powerOf(this.st.p) * (this.buffs.power?.k || 1); }
   get tempo() { return this.buffs.tempo?.k || 1; }
@@ -182,22 +182,29 @@ export class Hero {
   arming(dt, c) {
     const w = this.world;
     if (c.slot >= 0 && this.slots[c.slot]) this.pickSlot(c.slot);
-    if (c.wheel) { let n = this.cur; do n = (n + (c.wheel > 0 ? 1 : 2)) % 3; while (!this.slots[n]); this.pickSlot(n); }
+    // The wheel goes through everything the hero carries and through empty hands.
+    if (c.wheel) { const list = [0, 1, 2].filter(n => this.slots[n]).concat(-1), at = list.indexOf(this.bare ? -1 : this.cur),
+      n = list[(at + (c.wheel > 0 ? 1 : list.length - 1)) % list.length]; if (n < 0) this.putAway(true); else this.pickSlot(n); }
+    if (c.hands) this.putAway(!this.bare);
+    if (c.fire && this.bare && !w.peace) this.putAway(false); // the first shot takes the weapon out by itself
+    if (c.fire && w.armed && this.cool <= 0 && this === w.me) { this.cool = 1.8; w.pop(this.x, this.y - 88, 'Дома не стреляю', C.mist); }
     if (this.slots[0].kind === 'java' && this.slots[0].ammo < ARMS.java.mag) {
       this.compile += dt * (this.held && this.cur === 0 ? 1.1 : 2) * this.tempo;
       if (this.compile > 1) { this.compile = 0; this.slots[0].ammo++; if (this === w.me) w.sfx('compile', this.x); }
     }
-    if (c.aim) this.aim = Math.atan2(c.aim.y, c.aim.x);
-    else if (!c.keepAim) this.aim = this.dir > 0 ? 0 : Math.PI;
+    if (c.aim && !this.bare) this.aim = Math.atan2(c.aim.y, c.aim.x);
+    else if (!c.keepAim || this.bare) this.aim = this.dir > 0 ? 0 : Math.PI;
     this.held = c.fire;
-    if (c.fire || Math.abs(Math.cos(this.aim)) > 0.25 && c.aim && !(c.left || c.right)) { if (!this.dashT
+    if (!this.bare) if (c.fire || Math.abs(Math.cos(this.aim)) > 0.25 && c.aim && !(c.left || c.right)) { if (!this.dashT
       && !this.ride) this.dir = Math.cos(this.aim) >= 0 ? 1 : -1; }
     if (c.fire && this.cool <= 0 && !w.peace) this.fire();
     if (c.ult) this.ult();
     if (c.item) this.useItem();
     if (c.nextItem) this.nextItem();
   }
-  pickSlot(n) { if (n !== this.cur && this.slots[n]) { this.cur = n; this.world.sfx('click', this.x); } }
+  pickSlot(n) { if ((n !== this.cur || this.bare) && this.slots[n]) { this.cur = n; this.bare = false; this.world.sfx('click', this.x); } }
+  /** Nothing in the hands: running is easier, and the first shot brings the weapon back. */
+  putAway(on) { if (this.bare !== on) { this.bare = on; this.world.sfx(on ? 'door' : 'click', this.x, 1.6, 0.4); } }
   fire() {
     const w = this.world, s = this.arms, d = ARMS[s.kind];
     if (s.ammo <= 0) { this.cool = 0.35; if (this === w.me) w.sfx('empty', this.x); if (this === w.me
@@ -392,7 +399,8 @@ export class Hero {
     const glow = this.has('power') ? ['#ffd95e', 0.22] : this.has('rainbow') ? [rainbow(this.t), 0.28] : null;
     st.char({ sheet: this.sheet, frame: f, x: this.x, y: this.y - (this.ride ? 9 : 0), flip: this.dir < 0, rot, sx: 1 + sq - breath,
       sy: 1 - sq + breath, flash: this.flash, alpha: this.gone ? 0 : blink, hat, tint: glow,
-      [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: (this.climb && !this.held) || w.peace || this.gone ? null : (x,
+      [Math.sin(this.aim) < -0.3 ? 'under' : 'extra']: (this.climb && !this.held) || (w.peace && !w.armed) || this.gone
+        || this.bare ? null : (x,
         S) => this.drawArm(x, S),
         z: this === w.me ? 2 : 1 });
     if (this.shield > 0 || this.has('guard')) { st.over(m => { const k = view(st); m.globalAlpha = 0.5 + Math.sin(this.t * 6) * 0.12;

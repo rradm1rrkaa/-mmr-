@@ -59,6 +59,9 @@ export function putHat(id) {
 }
 
 const ITEMS = {
+  hand: [20, 20, q => q.rr(5, 7, 10, 9, C.red, 2).r(5, 4, 2, 5, C.red).r(8, 2, 2, 6, C.red).r(11, 3, 2, 6, C.red).r(14, 5, 2, 5, C.red)
+    .r(2, 9, 4, 3, C.red).r(5, 15,
+    10, 4, C.white).r(5, 18, 10, 1, C.frost).r(7, 9, 5, 2, light(C.red))],
   mandarin: [18, 18, q => q.e(9, 10, 7, 6.5, '#f29a2e').atop().e(7, 8, 3, 2.5, '#ffc266').e(13, 13, 4, 4, '#d97a1e').atop(false).r(8, 1,
     2, 3, '#5a3b2c').r(10, 2, 4, 2, C.teal)],
   cocoa: [18, 20, q => q.rr(2, 7, 12, 12, C.red, 2).r(3, 7, 10, 3, '#5a3020').r(13, 9, 3, 6, C.red).r(5, 7, 3, 2, C.white).r(9, 8, 2, 2,

@@ -4,12 +4,13 @@ import { view } from './view.js';
 export const DEFAULT_KEYS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight'], use: ['KeyE', 'Enter'], ult: ['KeyQ'], item: ['KeyF'], nextItem: ['KeyC'],
-  board: ['KeyG'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], swap: ['KeyR'], journal: ['Tab'], chat: ['KeyT'],
+  board: ['KeyG'], w1: ['Digit1'], w2: ['Digit2'], w3: ['Digit3'], hands: ['KeyX'], swap: ['KeyR'], journal: ['Tab'], chat: ['KeyT'],
   pause: ['Escape', 'KeyP'], mute: ['KeyM'],
 };
 export const ACTION_NAMES = {
   left: 'Влево', right: 'Вправо', up: 'Вверх', down: 'Присесть', jump: 'Прыжок', dash: 'Рывок', use: 'Действие', ult: 'Коронный приём',
-  item: 'Предмет', nextItem: 'Другой предмет', board: 'Сноуборд', swap: 'Сменить оружие', journal: 'Журнал', chat: 'Фразы', mute: 'Звук',
+  item: 'Предмет', nextItem: 'Другой предмет', board: 'Сноуборд', swap: 'Сменить оружие', hands: 'Пустые руки', journal: 'Журнал',
+    chat: 'Фразы', mute: 'Звук',
 };
 const NICE = {
   Space: 'Пробел', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc', Enter: 'Enter', Tab: 'Tab',

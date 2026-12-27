@@ -105,6 +105,7 @@ button:focus { outline: none; }
 .hud-arms { left: max(12px, env(safe-area-inset-left)); bottom: 12px; display: flex; gap: 10px; align-items: flex-end; }
 .slot { position: relative; width: 84px; height: 62px; background: rgba(21, 19, 31, .78); box-shadow: 0 0 0 3px var(--slate); display: grid; place-items: center; } .slot.on { box-shadow: 0 0 0 3px var(--lemon); background: rgba(43, 51, 87, .92); }
 .slot canvas { max-width: 72px; height: 34px; object-fit: contain; margin-top: -14px; } .slot .am { position: absolute; right: 5px; bottom: 1px; } .slot .kb { position: absolute; left: 5px; top: 0; color: var(--mist); }
+.slot.hand { width: 58px; } .slot.hand canvas { height: 32px; margin-top: 4px; } .touch .slot.hand { display: none; }
 .hud-line { left: max(9px, env(safe-area-inset-left)); bottom: 82px; color: var(--glow); white-space: nowrap; background: rgba(18, 21, 44, .84); box-shadow: 0 0 0 3px rgba(21, 19, 31, .8); padding: 1px 10px 4px; } .hud-line .dim { color: var(--frost); } .hud-line:empty { display: none; }
 .hud-items { right: max(12px, env(safe-area-inset-right)); bottom: 12px; display: flex; gap: 10px; }
 .boss { left: 50%; bottom: 14px; transform: translateX(-50%); width: min(520px, 46%); text-align: center; } .boss .bar { width: 100%; height: 20px; } .boss .bar i { background: linear-gradient(#ff8a8a, var(--red)); }

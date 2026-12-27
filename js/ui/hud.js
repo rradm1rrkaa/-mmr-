@@ -65,11 +65,13 @@ export const hud = {
     this.set('goal', info.goal || '', v => { n.goal.replaceChildren(...String(v).split(/(<.*?>)/).map(s => (s[0] === '<' ? el('b',
       s.slice(1, -1)) : s))); });
     this.set('peace', !!info.unarmed, v => { n.arms.hidden = v; });
-    this.set('arms', [hero.cur, ...hero.slots.map(s => s && [s.kind, s.ammo])], ([cur, ...slots]) => {
+    this.set('arms', [hero.bare ? -1 : hero.cur, ...hero.slots.map(s => s && [s.kind, s.ammo])], ([cur, ...slots]) => {
       n.arms.replaceChildren(...slots.map((s, i) => (s ? el(`div.slot${i === cur ? '.on' : ''}`, el('span.kb', String(i + 1)),
-        pic(arm(s[0])), el('span.am', String(s[1]))) : el('div.slot', el('span.kb', String(i + 1))))));
+        pic(arm(s[0])), el('span.am', String(s[1]))) : el('div.slot', el('span.kb', String(i + 1))))),
+        el(`div.slot.hand${cur < 0 ? '.on' : ''}`, el('span.kb', hintKey('hands')), pic(item('hand'))));
     });
-    this.set('line', hero.base === 'java' && hero.cur === 0 && !info.unarmed ? [hero.line.code, hero.line.tip, hero.line.c] : null, v => {
+    this.set('line', hero.base === 'java' && hero.cur === 0 && !hero.bare && !info.unarmed ? [hero.line.code, hero.line.tip,
+      hero.line.c] : null, v => {
       n.line.replaceChildren(...(v ? [el('span', { style: { color: v[2] } }, v[0]), el('span.dim', ` ${v[1]}`)] : [])); });
     const it = hero.item;
     this.set('item', [it, it && hero.bag[it], hero.st.board && Math.ceil(hero.boardCd)], ([k, c, b]) => {

@@ -42,7 +42,7 @@ export class Puppet extends Hero {
     if (dist(this.x, this.y, x, y) > 170) { this.x = x; this.y = y; }
     this.dir = bits & 1 ? 1 : -1;
     this.onGround = !!(bits & 2); this.crouch = !!(bits & 4); this.dashT = bits & 8 ? 0.05 : 0; this.gone = !!(bits & 16);
-      this.shield = bits & 32 ? 10 : 0; this.inv = bits & 64 ? 0.2 : 0;
+      this.shield = bits & 32 ? 10 : 0; this.inv = bits & 64 ? 0.2 : 0; this.bare = !!(bits & 128);
     this.dashDir = this.dir;
     this.h = this.crouch ? 42 : 60;
     this.aim = aim; this.hp = hp;
@@ -72,14 +72,15 @@ export class Puppet extends Hero {
 }
 /** What a state message carries: see Puppet.accept. */
 export function packHero(h) {
-  const on = [h.dir > 0, h.onGround, h.crouch, h.dashT > 0, h.gone, h.shield > 0, h.inv > 0.3].reduce((n, v, i) => n | (v ? 1 << i : 0), 0);
+  const on = [h.dir > 0, h.onGround, h.crouch, h.dashT > 0, h.gone, h.shield > 0, h.inv > 0.3, h.bare].reduce((n, v,
+    i) => n | (v ? 1 << i : 0), 0);
   return [...[h.x, h.y, h.vx, h.vy].map(Math.round), on, Math.round(h.aim * 100) / 100, Math.round(h.hp), KIND.indexOf(h.arms.kind),
     h.arms.ammo];
 }
 export const num = (v, lo, hi, d = 0) => (Number.isFinite(v) ? clamp(v, lo, hi) : d);
 export function readHero(m) {
   if (!Array.isArray(m) || m.length < 9 || m.some(v => !Number.isFinite(v))) return null;
-  return [num(m[0], 0, W), num(m[1], -400, 900), num(m[2], -900, 900), num(m[3], -900, 900), m[4] & 127, num(m[5], -7, 7), num(m[6], 0,
+  return [num(m[0], 0, W), num(m[1], -400, 900), num(m[2], -900, 900), num(m[3], -900, 900), m[4] & 255, num(m[5], -7, 7), num(m[6], 0,
     400), num(m[7], 0, KIND.length - 1) | 0, num(m[8], 0, 200) | 0];
 }
 

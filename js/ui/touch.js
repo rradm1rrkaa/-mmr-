@@ -71,7 +71,7 @@ export function touchFrame() {
   set('use', near ? near.label : '', v => { n.use.hidden = !v; n.use.textContent = v; });
   set('ult', h.ultK >= 100, v => n.ult.classList.toggle('ready', v));
   set('fire', !w.peace, v => { n.fire.hidden = !v; });
-  set('swap', h.slots.filter(Boolean).length > 1 && !w.peace, v => { n.swap.hidden = !v; });
+  set('swap', !w.peace || !!w.armed, v => { n.swap.hidden = !v; });
   set('board', !!h.st.board && !w.noBoard, v => { n.board.hidden = !v; });
   set('item', h.item ? `${h.item}${h.bag[h.item]}` : '', v => { n.item.hidden = !v; if (v) n.item.replaceChildren(pic(item(h.item)),
     el('span', `×${h.bag[h.item]}`)); });

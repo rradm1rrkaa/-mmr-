@@ -14,7 +14,7 @@ export function readControls(w) {
     jumpHeld: i.down('jump') || (i.down('up') && !atLadder), dash: i.pressed('dash'), use: i.pressed('use'), useHeld: i.down('use'),
       fire: i.down('fire'), ult: i.pressed('ult'),
     item: i.pressed('item'), nextItem: i.pressed('nextItem'), board: i.pressed('board'), slot: slots.findIndex(s => i.pressed(s)),
-      wheel: i.wheel || (i.pressed('swap') ? 1 : 0), aim: null,
+      wheel: i.wheel || (i.pressed('swap') ? 1 : 0), hands: i.pressed('hands'), aim: null,
   };
   if (i.stick.x) { c.left = i.stick.x < -0.3; c.right = i.stick.x > 0.3; }
   if (Math.abs(i.stick.y) > 0.5) { c.down = i.stick.y > 0.5; c.up = i.stick.y < -0.5; }
@@ -41,7 +41,7 @@ export function autoAim(w, h, r) {
 }
 let spin = 0;
 export function crosshair(w, st) {
-  const cv = view.cv, on = input.device === 'keys' && input.mouse.seen && !w.peace && !save.settings.autoAim;
+  const cv = view.cv, on = input.device === 'keys' && input.mouse.seen && !w.peace && !w.me?.bare && !save.settings.autoAim;
   cv.classList.toggle('aim', on);
   if (!on || !w.me || w.me.gone) return;
   const m = view.cx, k = Math.max(2, Math.round(view.dpr * 2)), x = Math.round(input.mouse.x), y = Math.round(input.mouse.y),

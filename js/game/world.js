@@ -343,6 +343,7 @@ export class World {
   grabArm(i, h, force) {
     if (i.taken || (!force && h.slots[1] && h.slots[2] && !h.slots.some(s => s?.kind === i.id))) return;
     i.taken = true;
+    if (force) h.bare = false;
     const old = h.take(i.id, i.ammo);
     this.sfx('take', h.x);
     this.pop(h.x, h.y - 86, i.label, C.lemon, 1.1);
@@ -680,6 +681,8 @@ export class World {
         m.font = `${12 * px}px mmr`;
         const w = m.measureText(label).width, kw = key ? m.measureText(key).width + 8 * px : 0, x = Math.max(kw + 8,
           Math.min(view.W - w - 8, st.sx(u.x) - (w - kw) / 2));
+        m.fillStyle = 'rgba(18, 21, 44, .74)';
+        m.fillRect(x - (key ? kw + 7 * px : 5 * px), y - 12 * px, w + (key ? kw + 13 * px : 10 * px), 18 * px);
         if (key) { m.fillStyle = C.line; m.fillRect(x - kw - 5 * px, y - 10 * px, kw + 2 * px, 14 * px); m.fillStyle = C.mint;
           m.fillRect(x - kw - 4 * px, y - 9 * px, kw, 11 * px); m.fillStyle = C.teal; m.fillRect(x - kw - 4 * px, y + 2 * px, kw, px);
           m.fillStyle = C.line; m.fillText(key, x - kw, y); }
